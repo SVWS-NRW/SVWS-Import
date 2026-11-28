@@ -1,3 +1,5 @@
+import { parseJaNein } from '@/models/SchuelerLernabschnitt'
+
 /** Request-Body für POST /jahrgaenge/create (JahrgangCreateRequest) */
 export interface JahrgangCreateRequest {
   kuerzel: string
@@ -56,6 +58,8 @@ export interface JahrgangAsdKataloge {
   /** ID → Kürzel über alle Historien-Einträge, auch für nicht mehr aktuelle IDs */
   jahrgangKuerzelById: Map<number, string>
   schulgliederungen: Map<string, number>
+  /** ASD-Kürzel → Bezeichnung des Jahrgangs laut Katalog */
+  jahrgangTextByKuerzel: Map<string, string>
 }
 
 function parseIntOrNull(raw: string): number | null {
@@ -63,12 +67,6 @@ function parseIntOrNull(raw: string): number | null {
   if (!s) return null
   const n = Number(s)
   return Number.isInteger(n) ? n : null
-}
-
-function parseBool(raw: string, defaultVal: boolean): boolean {
-  const s = raw.trim().toLowerCase()
-  if (!s) return defaultVal
-  return s === 'true' || s === '1' || s === 'ja' || s === 'x'
 }
 
 /** Liefert die Validierungsfehler einer Zeile; ohne Kataloge werden die Kürzel nicht aufgelöst. */
@@ -84,6 +82,7 @@ export function validateJahrgangRow(row: JahrgangImportRow, kataloge?: JahrgangA
   const asd = row.kuerzelStatistik.trim()
   if (!asd) errors.push('Statistik-Kürzel fehlt')
   else if (kataloge && !kataloge.jahrgaenge.has(asd)) errors.push(`Statistik-Kürzel "${asd}" ist kein gültiger ASD-Jahrgang`)
+  if (row.istSichtbar.trim() && parseJaNein(row.istSichtbar) === null) errors.push(`Sichtbar „${row.istSichtbar.trim()}“ ist kein J/N-Wert`)
   const gl = row.kuerzelSchulgliederung.trim()
   if (gl && kataloge && !kataloge.schulgliederungen.has(gl)) errors.push(`Schulgliederung "${gl}" unbekannt`)
   for (const [field, label] of [
@@ -109,7 +108,8 @@ export function jahrgangImportToApi(row: JahrgangImportRow, kataloge: JahrgangAs
     idFolgejahrgang: parseIntOrNull(row.idFolgejahrgang),
     idBildungsstufe: parseIntOrNull(row.idBildungsstufe),
     anzahlRestabschnitte: parseIntOrNull(row.anzahlRestabschnitte),
-    istSichtbar: parseBool(row.istSichtbar, true),
+    // Ohne Angabe sichtbar; unverständliche Werte meldet schon die Prüfung
+    istSichtbar: parseJaNein(row.istSichtbar) ?? true,
     gueltigVon: parseIntOrNull(row.gueltigVon),
     gueltigBis: parseIntOrNull(row.gueltigBis),
   }

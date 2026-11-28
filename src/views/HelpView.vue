@@ -46,7 +46,7 @@
             <strong>Import-Assistent (Wizard)</strong>
           </div>
           <p>Geführter 5-Schritte-Ablauf mit automatischer Spaltenerkennung. Ideal für den Einstieg oder unbekannte Dateistrukturen. Spaltenbezeichnungen müssen nicht exakt stimmen — das System erkennt viele Alternativen automatisch.</p>
-          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten · Fächer</p>
+          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten · Fächer · Jahrgänge</p>
           <p class="path-route"><code>/#/wizard</code></p>
         </div>
         <div class="path-card">
@@ -843,11 +843,16 @@
     <div id="jahrgaenge" class="format-section">
       <h3>
         <i class="pi pi-calendar section-icon" /> Jahrgänge
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Jahrgangsstufen anlegen.
         Beispieldatei: <code>jahrgaenge.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> auch für <code>Jahrgaenge.dat</code>. Pflicht sind Kürzel und
+        Statistik-Kürzel; eine fehlende Bezeichnung wird aus dem ASD-Katalog eingetragen.
       </p>
       <table class="field-table">
         <thead>
@@ -860,7 +865,7 @@
           <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Vollständige Bezeichnung, z.&nbsp;B. <code>Jahrgang 5</code></td></tr>
           <tr><td><code>sortierung</code></td><td>Zahl</td><td>Anzeigereihenfolge</td></tr>
           <tr><td><code>kuerzelSchulgliederung</code></td><td>Text</td><td>Kürzel der Schulgliederung aus dem Katalog, z.&nbsp;B. <code>***</code></td></tr>
-          <tr><td><code>istSichtbar</code></td><td>Boolean</td><td>Standard: <code>true</code></td></tr>
+          <tr><td><code>istSichtbar</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; Standard: sichtbar</td></tr>
           <tr><td><code>anzahlRestabschnitte</code></td><td>Zahl</td><td>Verbleibende Schulabschnitte bis zum Abschluss (0–41)</td></tr>
           <tr><td><code>idBildungsstufe</code></td><td>Zahl</td><td>Interne ID der Bildungsstufe</td></tr>
           <tr><td><code>idFolgejahrgang</code></td><td>Zahl</td><td>Interne ID des Folgejahrgangs</td></tr>

@@ -304,7 +304,10 @@ export function fetchJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
 }
 
 async function loadJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
-  const data = await fetchAllInOne()
+  return jahrgangAsdKataloge(await fetchAllInOne())
+}
+
+function jahrgangAsdKataloge(data: AllinoneResponse): JahrgangAsdKataloge {
   const toMap = (katalog: AllinoneKatalog | undefined): Map<string, number> => {
     const map = new Map<string, number>()
     for (const entry of (katalog?.daten ?? [])) {
@@ -320,7 +323,13 @@ async function loadJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
       if (h.kuerzel && typeof h.id === 'number') jahrgangKuerzelById.set(h.id, h.kuerzel.trim())
     }
   }
+  const jahrgangTextByKuerzel = new Map<string, string>()
+  for (const entry of (data['Jahrgaenge']?.daten ?? [])) {
+    const h = currentHistorie(entry)
+    if (h?.kuerzel && h.text) jahrgangTextByKuerzel.set(h.kuerzel.trim(), h.text)
+  }
   return {
+    jahrgangTextByKuerzel,
     jahrgaenge: toMap(data['Jahrgaenge']),
     jahrgangKuerzelById,
     schulgliederungen: toMap(data['Schulgliederung']),
@@ -561,6 +570,7 @@ export async function loadKataloge(): Promise<ImportKataloge> {
 
   const allinone = allinoneResult.status === 'fulfilled' ? allinoneResult.value : undefined
   if (allinone?.Nationalitaeten) kataloge.nationalitaetenById  = parseNationalitaetenById(allinone.Nationalitaeten)
+  if (allinone?.Jahrgaenge)      kataloge.jahrgangAsd          = jahrgangAsdKataloge(allinone)
   if (allinone?.Verkehrssprache) kataloge.verkehrssprachenById = parseVerkehrssprachenById(allinone.Verkehrssprache)
   if (religionenResult.status === 'fulfilled') {
     kataloge.religionen = buildReligionMap(withReligionKuerzel(religionenResult.value, allinone?.Religion))

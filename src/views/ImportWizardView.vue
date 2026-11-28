@@ -240,7 +240,7 @@ async function goNext(): Promise<void> {
   if (wizardStore.currentStep === 'mapping') {
     const { rawData, columnMapping, selectedModule } = wizardStore
     if (!rawData || !columnMapping || !selectedModule) return
-    wizardStore.setMappedRows(applyMapping(rawData, columnMapping, selectedModule))
+    wizardStore.setMappedRows(applyMapping(rawData, columnMapping, selectedModule, wizardStore.context))
     wizardStore.advanceStep()
     return
   }

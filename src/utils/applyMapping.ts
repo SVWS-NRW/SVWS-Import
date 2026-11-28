@@ -1,11 +1,12 @@
 import type { RawImportData } from '@/models/RawImportData'
 import type { ColumnMapping } from '@/models/ColumnMapping'
-import type { ImportModule, MappedRow } from '@/models/ImportSchema'
+import type { ImportModule, MappedRow, ImportContext } from '@/models/ImportSchema'
 
 export function applyMapping(
   rawData: RawImportData,
   mapping: ColumnMapping,
   module: ImportModule,
+  context: ImportContext = {},
 ): MappedRow[] {
   const sourceToTarget = new Map<string, string>()
   for (const a of mapping.assignments) {
@@ -26,13 +27,15 @@ export function applyMapping(
       row[targetKey] = rawRow[srcCol] ?? ''
     }
 
+    if (module.ergaenzeZeile) Object.assign(row, module.ergaenzeZeile(row as MappedRow, context))
+
     const errors: string[] = []
     for (const field of module.fields) {
       const value = String(row[field.key] ?? '').trim()
       if (field.required && !value) {
         errors.push(`${field.label}: Pflichtfeld fehlt`)
       } else if (field.validate && value) {
-        const err = field.validate(value)
+        const err = field.validate(value, context)
         if (err) errors.push(`${field.label}: ${err}`)
       }
     }

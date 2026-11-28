@@ -85,7 +85,7 @@ const showOnlyErrors = ref(false)
 function fieldError(field: FieldDefinition, value: unknown): string | null {
   const v = String(value ?? '').trim()
   if (field.required && !v) return `${field.label}: Pflichtfeld fehlt`
-  if (field.validate && v) return field.validate(v)
+  if (field.validate && v) return field.validate(v, wizardStore.context)
   return null
 }
 

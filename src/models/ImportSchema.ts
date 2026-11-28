@@ -1,3 +1,5 @@
+import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
+
 export type FieldType = 'string' | 'date' | 'number' | 'enum' | 'boolean'
 
 export type EntityType = 'schueler' | 'lehrer' | 'klassen' | 'kurse' | 'jahrgaenge' | 'faecher' | 'betriebe'
@@ -25,7 +27,8 @@ export interface FieldDefinition {
   aliases: string[]
   enumOptions?: EnumOption[]
   hint?: string
-  validate?: (value: string) => string | null
+  /** context: Kataloge für Prüfungen, die vom Server abhängen */
+  validate?: (value: string, context?: ImportContext) => string | null
 }
 
 export interface OrtKatalogEintrag {
@@ -54,6 +57,8 @@ export interface ImportKataloge {
   klassen?: Map<string, number>
   /** kuerzel.toLowerCase() → id */
   jahrgaenge?: Map<string, number>
+  /** ASD-Kataloge zum Anlegen von Jahrgängen */
+  jahrgangAsd?: JahrgangAsdKataloge
 }
 
 export interface ImportContext {
@@ -82,6 +87,8 @@ export interface ImportModule {
   /** IDs von Modulen, die vor diesem importiert sein müssen (z.B. Stammdaten vor Lernabschnitt) */
   requiredModules?: string[]
   toApiPayload?: (row: MappedRow, context: ImportContext) => unknown
+  /** Abgeleitete Werte, die nach der Zuordnung eingetragen und in „Prüfen“ angezeigt werden */
+  ergaenzeZeile?: (row: MappedRow, context: ImportContext) => Record<string, string>
   /** Modul noch nicht implementiert — im Wizard sichtbar, aber nicht wählbar */
   comingSoon?: boolean
 }

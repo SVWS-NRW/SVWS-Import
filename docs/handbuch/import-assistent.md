@@ -11,7 +11,7 @@ Den Assistenten erreichen Sie über **„Import-Assistent“** oben in der Navig
 
 ## Verfügbare Module
 
-Nutzbar sind **Schüler-** und **Lehrerstammdaten** sowie **[Fächer](faecher-anlegen.md)**. Klassen, Jahrgänge und Betriebe sind als **„In Vorbereitung“** gekennzeichnet und noch nicht wählbar. Verwenden Sie dafür die gleichnamigen Kacheln im Import-Bereich.
+Nutzbar sind **Schüler-** und **Lehrerstammdaten** sowie **[Fächer](faecher-anlegen.md)** und **[Jahrgänge](jahrgaenge-anlegen.md)**. Klassen und Betriebe sind als **„In Vorbereitung“** gekennzeichnet und noch nicht wählbar. Verwenden Sie dafür die gleichnamigen Kacheln im Import-Bereich.
 
 ## Schrittfolge im Assistenten
 

@@ -130,11 +130,11 @@ h2 {
   gap: 0.6rem;
   min-height: 8rem;
   padding: 1.25rem 0.75rem;
-  border: 2px solid var(--p-surface-border);
+  border: 2px solid var(--p-content-border-color);
   border-radius: 12px;
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
 }
 
 .import-card:hover {
@@ -146,8 +146,8 @@ h2 {
   background: var(--p-primary-50);
 }
 
-:global(.dark) .import-card.active {
-  background: color-mix(in srgb, var(--p-primary-color) 18%, var(--p-surface-card));
+.dark .import-card.active {
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
 }
 
 .card-icon {

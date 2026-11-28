@@ -1137,8 +1137,8 @@ function scrollTo(id: string) {
   flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.75rem 1rem;
-  background: var(--p-surface-card);
-  border: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
 }
 
@@ -1222,13 +1222,13 @@ function scrollTo(id: string) {
   border: 1px solid #bbf7d0;
 }
 
-:global(.dark) .path-badge.wizard {
+.dark .path-badge.wizard {
   color: #a5b4fc;
   background: rgba(99, 102, 241, 0.15);
   border-color: rgba(99, 102, 241, 0.3);
 }
 
-:global(.dark) .path-badge.direct {
+.dark .path-badge.direct {
   color: #86efac;
   background: rgba(22, 163, 74, 0.15);
   border-color: rgba(22, 163, 74, 0.3);
@@ -1248,7 +1248,7 @@ function scrollTo(id: string) {
   margin-left: 0.25rem;
 }
 
-:global(.dark) .required-badge {
+.dark .required-badge {
   color: var(--p-primary-300);
   background: color-mix(in srgb, var(--p-primary-color) 15%, transparent);
   border-color: var(--p-primary-700);
@@ -1263,9 +1263,9 @@ function scrollTo(id: string) {
 
 .path-card {
   padding: 1.25rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   font-size: 0.875rem;
 }
 
@@ -1308,7 +1308,7 @@ function scrollTo(id: string) {
 .field-table td {
   padding: 0.5rem 0.75rem;
   text-align: left;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .field-table th {
@@ -1317,16 +1317,16 @@ function scrollTo(id: string) {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
 }
 
 .field-table tbody tr:hover {
-  background: var(--p-surface-hover);
+  background: var(--p-content-hover-background);
 }
 
 .field-table code {
   padding: 0.1rem 0.35rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border-radius: 3px;
   font-family: monospace;
   font-size: 0.82rem;
@@ -1335,7 +1335,7 @@ function scrollTo(id: string) {
 
 /* Category rows in field tables */
 .cat-row td {
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   font-weight: 600;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -1357,9 +1357,9 @@ function scrollTo(id: string) {
 
 .note-card {
   padding: 1rem 1.25rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   font-size: 0.875rem;
 }
 
@@ -1377,7 +1377,7 @@ function scrollTo(id: string) {
 
 .note-card code {
   padding: 0.1rem 0.3rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border-radius: 3px;
   font-family: monospace;
   font-size: 0.82rem;

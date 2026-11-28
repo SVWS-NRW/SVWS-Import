@@ -105,7 +105,9 @@ const columnDefs: ColDef<MappedRow>[] = [
     ...colWidth(field),
     cellStyle: params => {
       const err = fieldError(field, params.value)
-      return err ? { background: '#fee2e2', color: '#991b1b' } : null
+      // Leere Werte statt null, damit AG Grid die Markierung nach einer Korrektur wieder entfernt
+      if (!err) return { background: '', color: '' }
+      return isDark.value ? { background: '#7f1d1d', color: '#fecaca' } : { background: '#fee2e2', color: '#991b1b' }
     },
     tooltipValueGetter: params => fieldError(field, params.value) ?? undefined,
   })),
@@ -169,6 +171,11 @@ function isExternalFilterPresent(): boolean {
 function doesExternalFilterPass(node: IRowNode<MappedRow>): boolean {
   return node.data ? !node.data._valid : true
 }
+
+// Zellfarben werden nur beim Zeichnen bestimmt → beim Wechsel von Hell/Dunkel neu zeichnen
+watch(isDark, () => {
+  gridApi.value?.redrawRows()
+}, { flush: 'post' })
 
 watch(showOnlyErrors, () => {
   gridApi.value?.onFilterChanged()
@@ -247,7 +254,7 @@ onUnmounted(() => {
 .stat.ready   { color: var(--p-green-500); }
 
 .stat-sep {
-  color: var(--p-surface-border);
+  color: var(--p-content-border-color);
   font-size: 1rem;
 }
 

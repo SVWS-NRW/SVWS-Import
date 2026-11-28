@@ -124,6 +124,21 @@ html, body {
   height: 100%;
 }
 
+/* Dezent abgesetzte Flächen wie Tabellenköpfe und Etiketten; PrimeVue hat dafür keine passende Variable */
+:root {
+  --app-surface-subtle: var(--p-surface-100);
+}
+
+:root.dark {
+  --app-surface-subtle: var(--p-surface-800);
+}
+
+/* Grundfarben der Seite im Dark Mode; PrimeVue setzt sie nicht selbst */
+html.dark {
+  background: var(--p-surface-900);
+  color: var(--p-text-color);
+}
+
 .p-tooltip .p-tooltip-text {
   font-size: 0.85rem;
   padding: 0.3rem 0.5rem;
@@ -200,8 +215,8 @@ html, body {
   gap: 1.5rem;
   padding: 0 1.5rem;
   height: 60px;
-  background: var(--p-surface-card);
-  border-bottom: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border-bottom: 1px solid var(--p-content-border-color);
   flex-shrink: 0;
 }
 
@@ -235,6 +250,12 @@ html, body {
   color: var(--p-primary-color);
 }
 
+/* --p-primary-50 ist auch im Dark Mode fast weiß */
+.dark .nav-link:hover,
+.dark .nav-link.router-link-active {
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+}
+
 .nav-conn {
   margin-left: auto;
   display: flex;
@@ -259,7 +280,6 @@ html, body {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--p-surface-ground);
 }
 
 .dark-mode-fab {

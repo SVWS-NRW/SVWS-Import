@@ -310,8 +310,8 @@ function rowLabel(row: MappedRow): string {
 /* ── Zusammenfassung ──────────────────────────────────────────────────────── */
 
 .summary-card {
-  background: var(--p-surface-card);
-  border: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -321,7 +321,7 @@ function rowLabel(row: MappedRow): string {
   align-items: center;
   gap: 0.75rem;
   padding: 0.45rem 0.9rem;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
   font-size: 0.9rem;
 }
 
@@ -401,8 +401,8 @@ function rowLabel(row: MappedRow): string {
 }
 
 .error-list {
-  background: color-mix(in srgb, var(--p-red-500) 5%, var(--p-surface-card));
-  border: 1px solid color-mix(in srgb, var(--p-red-500) 30%, var(--p-surface-border));
+  background: color-mix(in srgb, var(--p-red-500) 5%, var(--p-content-background));
+  border: 1px solid color-mix(in srgb, var(--p-red-500) 30%, var(--p-content-border-color));
   border-radius: 6px;
   overflow: hidden;
 }
@@ -415,7 +415,7 @@ function rowLabel(row: MappedRow): string {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--p-red-500);
-  border-bottom: 1px solid color-mix(in srgb, var(--p-red-500) 20%, var(--p-surface-border));
+  border-bottom: 1px solid color-mix(in srgb, var(--p-red-500) 20%, var(--p-content-border-color));
 }
 
 .error-item {
@@ -423,7 +423,7 @@ function rowLabel(row: MappedRow): string {
   gap: 0.5rem;
   padding: 0.4rem 0.85rem;
   font-size: 0.9rem;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .error-item:last-child { border-bottom: none; }

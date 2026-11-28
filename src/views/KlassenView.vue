@@ -475,7 +475,7 @@ h2 {
   padding: 0.15rem 0.5rem;
 }
 
-:global(.dark) .section-badge {
+.dark .section-badge {
   background: var(--p-surface-700, #374151);
 }
 

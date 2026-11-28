@@ -78,9 +78,17 @@ export const useWizardStore = defineStore('wizard', () => {
     // Mapping zurücksetzen, wenn das Modul wechselt
     columnMapping.value = null
     mappedRows.value = []
+    completedSteps.value = new Set()
   }
 
   function setRawData(data: RawImportData): void {
+    // Eine Zuordnung verweist auf Spaltennamen: Sie gilt nur weiter, wenn die neue Datei dieselben Spalten hat.
+    // Sonst blieben die Felder in „Prüfen“ leer, obwohl Schritt 3 sie als zugeordnet anzeigt.
+    const spalten = (d: RawImportData | null) => JSON.stringify(d?.columns.map(c => c.name))
+    if (spalten(data) !== spalten(rawData.value)) columnMapping.value = null
+    // Zeilen und erledigte Schritte gehören zur bisherigen Datei
+    mappedRows.value = []
+    completedSteps.value = new Set()
     rawData.value = data
   }
 

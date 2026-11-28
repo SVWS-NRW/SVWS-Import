@@ -92,8 +92,8 @@ function fieldClass(field: FieldDefinition) {
 
 <style scoped>
 .target-list {
-  background: var(--p-surface-card);
-  border: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   overflow: hidden;
   font-size: 0.8rem;
@@ -106,8 +106,8 @@ function fieldClass(field: FieldDefinition) {
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
-  background: var(--p-surface-section);
-  border-bottom: 1px solid var(--p-surface-border);
+  background: var(--app-surface-subtle);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .target-title {
@@ -123,7 +123,7 @@ function fieldClass(field: FieldDefinition) {
 /* ── Category ────────────────────────────────────────────────────────────── */
 
 .target-category {
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .target-category:last-child {
@@ -137,7 +137,7 @@ function fieldClass(field: FieldDefinition) {
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--p-text-muted-color);
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
 }
 
 /* ── Field row ───────────────────────────────────────────────────────────── */
@@ -202,8 +202,8 @@ function fieldClass(field: FieldDefinition) {
   font-size: 0.78rem;
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
-  background: var(--p-surface-ground);
-  border: 1px solid var(--p-surface-border);
+  background: var(--app-surface-subtle);
+  border: 1px solid var(--p-content-border-color);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -89,9 +89,9 @@ function onSelect(value: string | null | undefined) {
 <style scoped>
 .column-card {
   padding: 0.55rem 0.85rem;
-  border: 2px solid var(--p-surface-border);
+  border: 2px solid var(--p-content-border-color);
   border-radius: 6px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
@@ -119,7 +119,7 @@ function onSelect(value: string | null | undefined) {
   height: 9px;
   border-radius: 50%;
   flex-shrink: 0;
-  background: var(--p-surface-border);
+  background: var(--p-content-border-color);
   transition: background 0.15s;
 }
 
@@ -139,9 +139,9 @@ function onSelect(value: string | null | undefined) {
   font-size: 0.8rem;
   padding: 0.15rem 0.45rem;
   border-radius: 4px;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   color: var(--p-text-muted-color);
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   flex-shrink: 0;
 }
 

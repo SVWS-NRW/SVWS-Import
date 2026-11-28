@@ -435,9 +435,9 @@ h2 {
 }
 
 .panel {
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   padding: 0.75rem 1rem;
   display: flex;
   flex-direction: column;
@@ -478,7 +478,7 @@ h2 {
   gap: 0.4rem;
   margin: 0;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 6px;
   font-size: 0.9rem;
 }

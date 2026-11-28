@@ -289,14 +289,14 @@ function goBack(): void {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid var(--p-surface-border);
+  border: 2px solid var(--p-content-border-color);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--p-text-muted-color);
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   flex-shrink: 0;
   transition: border-color 0.2s, background 0.2s, color 0.2s;
 }
@@ -311,6 +311,10 @@ function goBack(): void {
   border-color: var(--p-primary-color);
   background: var(--p-primary-50);
   color: var(--p-primary-color);
+}
+
+.dark .wizard-step.is-done .step-dot {
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
 }
 
 .step-label {
@@ -332,7 +336,7 @@ function goBack(): void {
   /* begrenzte Länge, damit die Schritte als Block in der Mitte stehen */
   flex: 0 1 7rem;
   height: 2px;
-  background: var(--p-surface-border);
+  background: var(--p-content-border-color);
   margin: 0 0.5rem;
   min-width: 1rem;
   transition: background 0.2s;
@@ -440,10 +444,10 @@ function goBack(): void {
   text-align: center;
   gap: 0.4rem;
   padding: 1rem 0.75rem;
-  border: 2px solid var(--p-surface-border);
+  border: 2px solid var(--p-content-border-color);
   border-radius: 8px;
   cursor: pointer;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -458,7 +462,7 @@ function goBack(): void {
 }
 
 .module-card.coming-soon:hover {
-  border-color: var(--p-surface-border);
+  border-color: var(--p-content-border-color);
 }
 
 .coming-soon-badge {
@@ -470,7 +474,7 @@ function goBack(): void {
   padding: 0.15rem 0.5rem;
 }
 
-:global(.dark) .coming-soon-badge {
+.dark .coming-soon-badge {
   background: var(--p-surface-700, #374151);
 }
 
@@ -479,8 +483,8 @@ function goBack(): void {
   background: var(--p-primary-50);
 }
 
-:global(.dark) .module-card.active {
-  background: color-mix(in srgb, var(--p-primary-color) 15%, var(--p-surface-card));
+.dark .module-card.active {
+  background: color-mix(in srgb, var(--p-primary-color) 15%, transparent);
 }
 
 @media (max-width: 900px) {
@@ -534,8 +538,8 @@ function goBack(): void {
   display: flex;
   align-items: center;
   padding: 0.6rem 1.5rem;
-  border-top: 1px solid var(--p-surface-border);
-  background: var(--p-surface-card);
+  border-top: 1px solid var(--p-content-border-color);
+  background: var(--p-content-background);
   flex-shrink: 0;
 }
 

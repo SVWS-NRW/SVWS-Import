@@ -2328,7 +2328,7 @@ h2 {
   gap: 0.5rem;
   padding: 0.75rem 1rem;
   background: var(--p-surface-50, #f9fafb);
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
 }
 
@@ -2415,7 +2415,7 @@ h2 {
 .panel {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -2426,7 +2426,7 @@ h2 {
   gap: 0.5rem;
   padding: 0.6rem 0.9rem;
   background: var(--p-surface-100, #f3f4f6);
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
   flex-shrink: 0;
 }
 
@@ -2497,7 +2497,7 @@ h2 {
   gap: 0.5rem;
   padding: 0.55rem 0.9rem;
   cursor: pointer;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
   transition: background 0.15s;
   font-size: 0.95rem;
 }
@@ -2571,7 +2571,7 @@ h2 {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -2619,7 +2619,7 @@ h2 {
   gap: 0.45rem;
   padding: 0.4rem 0.6rem;
   cursor: pointer;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 6px;
   font-size: 0.95rem;
   user-select: none;
@@ -2633,7 +2633,7 @@ h2 {
 }
 
 .schueler-row--assigned {
-  border-color: color-mix(in srgb, var(--p-primary-color) 40%, var(--p-surface-border));
+  border-color: color-mix(in srgb, var(--p-primary-color) 40%, var(--p-content-border-color));
   background: color-mix(in srgb, var(--p-primary-color) 5%, transparent);
 }
 

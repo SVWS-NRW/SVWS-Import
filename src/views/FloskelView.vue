@@ -945,9 +945,9 @@ h2 {
 }
 
 .panel {
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   padding: 0.75rem 1rem;
   display: flex;
   flex-direction: column;
@@ -1008,9 +1008,9 @@ h2 {
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.75rem;
-  border: 1.5px solid var(--p-surface-border);
+  border: 1.5px solid var(--p-content-border-color);
   border-radius: 20px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
   font-size: 0.88rem;
@@ -1029,8 +1029,8 @@ h2 {
   color: var(--p-primary-700);
 }
 
-:global(.dark) .gruppe-chip.active {
-  background: color-mix(in srgb, var(--p-primary-color) 18%, var(--p-surface-card));
+.dark .gruppe-chip.active {
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
   color: var(--p-primary-300);
 }
 
@@ -1055,7 +1055,7 @@ h2 {
   font-weight: 600;
 }
 
-:global(.dark) .chip-count {
+.dark .chip-count {
   background: var(--p-surface-700, #374151);
 }
 
@@ -1065,7 +1065,7 @@ h2 {
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.75rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border: 1px solid var(--p-primary-color);
   border-radius: 6px;
   font-size: 0.9rem;
@@ -1236,9 +1236,9 @@ h2 {
 
 .aktion-btn {
   padding: 0.25rem 0.5rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 4px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   color: var(--p-text-color);
   font-size: 0.85rem;
   cursor: pointer;

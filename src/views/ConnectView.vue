@@ -229,11 +229,10 @@ async function handleConnect(): Promise<void> {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: var(--p-surface-ground);
 }
 
 .connect-card {
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   border-radius: 12px;
   padding: 2rem;
   width: calc(100% - 2rem);

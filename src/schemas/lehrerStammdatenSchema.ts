@@ -1,4 +1,4 @@
-import { parseJaNein, jaNeinFehler } from '@/utils/jaNein'
+import { parseJaNein, pruefeJaNeinFeld } from '@/utils/jaNein'
 import type { ImportModule, MappedRow, ImportContext } from '@/models/ImportSchema'
 import type { LehrerStammdaten, PersonalTyp } from '@/models/Lehrer'
 import { normalisiereDatum, splitStrasseHausnummer } from '@/utils/csvParser'
@@ -228,7 +228,7 @@ export const lehrerStammdatenSchema: ImportModule = {
       type: 'boolean',
       aliases: ['istsichtbar', 'sichtbar'],
       hint: 'J/N; leer = ja',
-      validate: v => jaNeinFehler([[v, 'Sichtbar']])[0] ?? null,
+      validate: pruefeJaNeinFeld,
     },
     {
       key: 'istRelevantFuerStatistik',
@@ -238,7 +238,7 @@ export const lehrerStammdatenSchema: ImportModule = {
       type: 'boolean',
       aliases: ['istrelevantfuerstatistik', 'statistik-relevant', 'statistikrelevant', 'relevantfuerstatistik'],
       hint: 'J/N; leer = ja',
-      validate: v => jaNeinFehler([[v, 'Statistikrelevant']])[0] ?? null,
+      validate: pruefeJaNeinFeld,
     },
   ],
 

@@ -1,4 +1,4 @@
-import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
+import type { JahrgangAsdKataloge, JahrgangDetails } from '@/models/Jahrgaenge'
 
 export type FieldType = 'string' | 'date' | 'number' | 'enum' | 'boolean'
 
@@ -57,6 +57,8 @@ export interface ImportKataloge {
   klassen?: Map<string, number>
   /** kuerzel.toLowerCase() → id */
   jahrgaenge?: Map<string, number>
+  /** Daten der Schule zum Anlegen von Klassen */
+  klassenSchule?: { jahrgaenge: JahrgangDetails[]; lehrkraefte: { id: number; kuerzel: string }[] }
   /** ASD-Kataloge zum Anlegen von Jahrgängen */
   jahrgangAsd?: JahrgangAsdKataloge
 }
@@ -87,6 +89,12 @@ export interface ImportModule {
   /** IDs von Modulen, die vor diesem importiert sein müssen (z.B. Stammdaten vor Lernabschnitt) */
   requiredModules?: string[]
   toApiPayload?: (row: MappedRow, context: ImportContext) => unknown
+  /** Eigener Versand statt toApiPayload, wenn ein einzelner POST nicht genügt. Eine ID bei Misserfolg heißt: angelegt, Folgeschritt fehlgeschlagen */
+  sende?: (row: MappedRow, context: ImportContext) => Promise<{ success: boolean; id?: number; error?: string }>
+  /** Beim Hochladen zusätzlich benötigte Daten; schlägt das Laden fehl, bleibt der Wizard in Schritt 1 */
+  ladeKataloge?: () => Promise<Partial<ImportKataloge>>
+  /** Der Zielabschnitt muss vor dem Senden gewählt werden */
+  brauchtAbschnitt?: boolean
   /** Abgeleitete Werte, die nach der Zuordnung eingetragen und in „Prüfen“ angezeigt werden */
   ergaenzeZeile?: (row: MappedRow, context: ImportContext) => Record<string, string>
   /** Modul noch nicht implementiert — im Wizard sichtbar, aber nicht wählbar */

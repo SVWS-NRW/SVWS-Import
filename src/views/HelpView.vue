@@ -46,7 +46,7 @@
             <strong>Import-Assistent (Wizard)</strong>
           </div>
           <p>Geführter 5-Schritte-Ablauf mit automatischer Spaltenerkennung. Ideal für den Einstieg oder unbekannte Dateistrukturen. Spaltenbezeichnungen müssen nicht exakt stimmen — das System erkennt viele Alternativen automatisch.</p>
-          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten · Fächer · Jahrgänge</p>
+          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten · Fächer · Jahrgänge · Klassen</p>
           <p class="path-route"><code>/#/wizard</code></p>
         </div>
         <div class="path-card">
@@ -765,11 +765,16 @@
     <div id="klassen" class="format-section">
       <h3>
         <i class="pi pi-sitemap section-icon" /> Klassen
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Klassen für ein bestimmtes Schuljahr und einen Abschnitt anlegen.
         Beispieldatei: <code>klassen.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> auch für <code>Klassen.dat</code>. Jahrgänge und Lehrkräfte müssen
+        vorhanden sein; unbekannte Kürzel sind Fehler. Den Zielabschnitt wählen Sie vor dem Senden.
       </p>
       <table class="field-table">
         <thead>

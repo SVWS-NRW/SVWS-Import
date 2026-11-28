@@ -39,7 +39,7 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 - Unterricht (Klassen-, Kurs- und Schülerunterricht)
 - Teilleistungen: Katalog der Teilleistungsarten
 
-Im Wizard sind Schüler- und Lehrerstammdaten, Fächer und Jahrgänge nutzbar. Klassen und Betriebe sind dort als „In Vorbereitung“ gekennzeichnet (`comingSoon: true`) und nicht wählbar. Ihren Schemas fehlen Zielfelder und `toApiPayload`, für Betriebe außerdem der Eintrag in `ENTITY_ENDPOINTS`.
+Im Wizard sind Schüler- und Lehrerstammdaten, Fächer, Jahrgänge und Klassen nutzbar. Betriebe sind dort als „In Vorbereitung“ gekennzeichnet (`comingSoon: true`) und nicht wählbar. Ihren Schemas fehlen Zielfelder und `toApiPayload`, für Betriebe außerdem der Eintrag in `ENTITY_ENDPOINTS`.
 
 ### Reiter der Schülerdaten
 
@@ -313,6 +313,7 @@ Der Weg über `schemas/`:
 3. Felddefinitionen inkl. Validierungsregeln und `toApiPayload` ergänzen
    - `validate(value, context)` kann gegen die beim Hochladen geladenen Kataloge prüfen (`context.kataloge`)
    - `ergaenzeZeile` trägt abgeleitete Werte ein, die in „Prüfen“ sichtbar sind (Beispiel: `jahrgaengeSchema.ts`)
+   - `ladeKataloge` lädt beim Hochladen Daten der Schule, `sende` ersetzt den einzelnen POST bei mehreren Aufrufen, `brauchtAbschnitt` verlangt die Wahl des Zielabschnitts (Beispiel: `klassenSchema.ts`). Liefert `sende` bei einem Fehler eine ID, gilt der Datensatz als angelegt und wird nicht erneut gesendet
 4. Modul im Wizard auswählen und End-to-End testen
 
 Wenn ein neuer Entitätstyp einen neuen SVWS-Endpunkt benötigt:

@@ -119,13 +119,14 @@ export const useWizardStore = defineStore('wizard', () => {
     mappedRows.value = mappedRows.value.filter(r => r._id !== id)
   }
 
-  function markSent(id: string, serverError?: string): void {
+  /** angelegt: Der Datensatz ist trotz Fehler auf dem Server und darf nicht erneut gesendet werden */
+  function markSent(id: string, serverError?: string, angelegt = false): void {
     const idx = mappedRows.value.findIndex(r => r._id === id)
     if (idx !== -1) {
       const updated = [...mappedRows.value]
       updated[idx] = {
         ...updated[idx],
-        _sent: !serverError,
+        _sent: !serverError || angelegt,
         _serverError: serverError,
         _errors: serverError ? [serverError] : [],
       }

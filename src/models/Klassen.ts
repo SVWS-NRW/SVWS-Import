@@ -1,4 +1,5 @@
 import { parseJaNein, jaNeinFehler } from '@/utils/jaNein'
+import type { JahrgangDetails } from '@/models/Jahrgaenge'
 
 export interface KlasseApiPayload {
   kuerzel: string
@@ -47,6 +48,24 @@ export interface KlasseImportRow {
   beginnSommersemester: string
   jahr: string
   abschnitt: string
+}
+
+/** „05“ und „5“ meinen denselben Jahrgang */
+function normalisiereJahrgang(s: string): string {
+  return s.trim().toLowerCase().replace(/^0+/, '') || '0'
+}
+
+/** Jahrgang der Schule zum schulinternen oder Statistik-Kürzel */
+export function findeKlassenJahrgang(jahrgaenge: JahrgangDetails[], kuerzel: string): JahrgangDetails | undefined {
+  const gesucht = normalisiereJahrgang(kuerzel)
+  return jahrgaenge.find(j =>
+    normalisiereJahrgang(j.kuerzel ?? '') === gesucht ||
+    normalisiereJahrgang(j.kuerzelStatistik ?? '') === gesucht,
+  )
+}
+
+export function findeKlassenlehrer<T extends { id: number; kuerzel: string }>(lehrkraefte: T[], kuerzel: string): T | undefined {
+  return lehrkraefte.find(l => l.kuerzel.toLowerCase() === kuerzel.trim().toLowerCase())
 }
 
 /** Prüft die Angaben, für die der SVWS-Server feste Regeln hat; leere Werte sind erlaubt */

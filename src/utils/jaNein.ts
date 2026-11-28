@@ -6,6 +6,11 @@ export function parseJaNein(raw: string | null | undefined): boolean | null {
   return null
 }
 
+/** Feldprüfung für den Wizard; er stellt der Meldung selbst die Feldbezeichnung voran */
+export function pruefeJaNeinFeld(wert: string): string | null {
+  return !wert.trim() || parseJaNein(wert) !== null ? null : 'J/N, ja/nein oder true/false erwartet'
+}
+
 /**
  * Fehlertexte für ausgefüllte, aber unverständliche Ja/Nein-Angaben. Leere Werte sind kein Fehler.
  * felder: Paare aus Wert und Bezeichnung.

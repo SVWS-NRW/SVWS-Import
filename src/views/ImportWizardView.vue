@@ -227,8 +227,10 @@ async function goNext(): Promise<void> {
         parseRawFile(selectedFile.value),
         loadKataloge(),
       ])
+      const modulKataloge = await wizardStore.selectedModule?.ladeKataloge?.()
       wizardStore.setRawData(rawData)
-      wizardStore.setContext({ kataloge })
+      // Der Zielabschnitt wird je Datei neu vorgeschlagen
+      wizardStore.setContext({ kataloge: { ...kataloge, ...modulKataloge }, idSchuljahresabschnitt: undefined })
       wizardStore.advanceStep()
     } catch (e) {
       parseError.value = toAppError(e, 'ImportWizard').messageUser

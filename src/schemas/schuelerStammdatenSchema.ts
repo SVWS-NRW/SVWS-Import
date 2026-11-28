@@ -1,4 +1,4 @@
-import { jaNeinFehler } from '@/utils/jaNein'
+import { pruefeJaNeinFeld } from '@/utils/jaNein'
 import type { ImportModule, MappedRow, ImportContext } from '@/models/ImportSchema'
 import type { SchuelerNeu, Geschlecht, SchuelerStatus } from '@/models/Schueler'
 import { resolveReligionId } from '@/services/katalogService'
@@ -13,6 +13,7 @@ const dateValidate = (v: string): string | null => {
 export const schuelerStammdatenSchema: ImportModule = {
   id: 'schueler-stammdaten',
   entityType: 'schueler',
+  brauchtAbschnitt: true,
   moduleType: 'stammdaten',
   label: 'Schüler Stammdaten',
   description: 'Grunddaten: Name, Geburtsdatum, Geschlecht, Adresse, Schulstatus',
@@ -167,7 +168,7 @@ export const schuelerStammdatenSchema: ImportModule = {
       type: 'string',
       aliases: ['migrationshintergrund', 'hatmigrationshintergrund'],
       hint: 'Wird automatisch true wenn Herkunftsfelder gesetzt sind',
-      validate: v => jaNeinFehler([[v, 'Migrationshintergrund']])[0] ?? null,
+      validate: pruefeJaNeinFeld,
     },
     // ── Adresse ──────────────────────────────────────────────────────────────
     {

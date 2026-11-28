@@ -29,7 +29,7 @@
     </div>
 
     <!-- ── Kontextdaten (modulabhängig) ───────────────────────────────── -->
-    <div v-if="module.entityType === 'schueler'" class="context-section">
+    <div v-if="module.brauchtAbschnitt" class="context-section">
       <div class="section-title">Kontextdaten</div>
       <div class="context-row">
         <label class="context-label">Schuljahresabschnitt *</label>
@@ -53,9 +53,12 @@
           style="width: 100px"
         />
         <small class="context-hint">
-          Welchem Schuljahresabschnitt sollen die Schüler zugeordnet werden?
+          {{ module.entityType === 'klassen'
+            ? 'In welchem Schuljahresabschnitt sollen die Klassen angelegt werden?'
+            : 'Welchem Schuljahresabschnitt sollen die Schüler zugeordnet werden?' }}
         </small>
       </div>
+      <Message v-if="abschnittWarnung" severity="warn" :closable="false">{{ abschnittWarnung }}</Message>
     </div>
 
     <!-- ── Fortschritt ─────────────────────────────────────────────────── -->
@@ -110,7 +113,7 @@
             @click="stopSend"
           />
         </div>
-        <small v-if="!canSend && module.entityType === 'schueler'" class="action-hint error">
+        <small v-if="!canSend" class="action-hint error">
           Bitte Schuljahresabschnitt-ID angeben.
         </small>
         <small v-if="readyCount === 0" class="action-hint">
@@ -132,7 +135,7 @@
           />
         </div>
         <Button
-          v-if="failedRows.length > 0"
+          v-if="failedRows.some(r => !r._sent)"
           label="Fehlgeschlagene erneut senden"
           icon="pi pi-refresh"
           severity="secondary"
@@ -155,7 +158,9 @@ import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
 import { useWizardStore } from '@/stores/wizardStore'
 import { useAuthStore } from '@/stores/auth'
+import Message from 'primevue/message'
 import { useSchuleStore } from '@/stores/schule'
+import { abschnittLabel } from '@/models/Schule'
 import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap } from '@/services/svwsService'
 import type { ImportModule, MappedRow } from '@/models/ImportSchema'
 
@@ -172,10 +177,39 @@ const idSchuljahresabschnitt = computed({
   set: (v: number) => wizardStore.setContext({ idSchuljahresabschnitt: v }),
 })
 
+/** Verschiedene Angaben „Schuljahr/Abschnitt“ in der Datei (nur Module mit diesen Feldern) */
+const abschnitteLautDatei = computed(() => [...new Set(
+  wizardStore.mappedRows
+    .map(r => [String(r.jahr ?? '').trim(), String(r.abschnitt ?? '').trim()])
+    .filter(([jahr, abschnitt]) => jahr && abschnitt)
+    .map(([jahr, abschnitt]) => `${jahr}/${abschnitt}`),
+)])
+
+const findeAbschnitt = (angabe: string) =>
+  schuleStore.abschnitte.find(a => `${a.schuljahr}/${a.abschnitt}` === angabe)
+
+const abschnittWarnung = computed(() => {
+  if (props.module.entityType !== 'klassen') return ''
+  const datei = abschnitteLautDatei.value
+  if (datei.length > 1) {
+    return `Die Datei enthält Klassen aus mehreren Abschnitten (${datei.join(', ')}). Alle werden in den gewählten Abschnitt angelegt.`
+  }
+  const gewaehlt = schuleStore.abschnittForId(idSchuljahresabschnitt.value)
+  if (datei.length === 1 && gewaehlt && `${gewaehlt.schuljahr}/${gewaehlt.abschnitt}` !== datei[0]) {
+    const fehlt = findeAbschnitt(datei[0]) ? '' : ' Dieser Abschnitt ist in SVWS nicht vorhanden.'
+    return `Die Datei nennt den Abschnitt ${datei[0]}, gewählt ist ${abschnittLabel(gewaehlt)}.${fehlt}`
+  }
+  return ''
+})
+
 onMounted(() => {
   if (!schuleStore.loaded) return
   if (wizardStore.context.idSchuljahresabschnitt) return
-  const defaultId = schuleStore.aktuellerAbschnittId ?? schuleStore.abschnitteOptions[0]?.id ?? null
+  // Bei Klassen wird der Abschnitt der Datei vorgeschlagen, wenn er eindeutig ist und existiert
+  const ausDatei = props.module.entityType === 'klassen' && abschnitteLautDatei.value.length === 1
+    ? findeAbschnitt(abschnitteLautDatei.value[0])?.id
+    : undefined
+  const defaultId = ausDatei ?? schuleStore.aktuellerAbschnittId ?? schuleStore.abschnitteOptions[0]?.id ?? null
   if (defaultId !== null) wizardStore.setContext({ idSchuljahresabschnitt: defaultId })
 })
 
@@ -205,7 +239,7 @@ watch(
 )
 
 const canSend = computed(() => {
-  if (props.module.entityType === 'schueler') {
+  if (props.module.brauchtAbschnitt) {
     return (wizardStore.context.idSchuljahresabschnitt ?? 0) > 0
   }
   return true
@@ -228,7 +262,7 @@ const failedRows = computed(() =>
 )
 
 const successCount = computed(() =>
-  wizardStore.mappedRows.filter(r => r._sent).length
+  wizardStore.mappedRows.filter(r => r._sent && !r._serverError).length
 )
 
 const progressPercent = computed(() =>
@@ -256,7 +290,7 @@ async function sendAll() {
   for (const row of pending) {
     if (sendCancelled.value) break
     const result = await sendMappedRow(props.module, row, wizardStore.context)
-    wizardStore.markSent(row._id, result.success ? undefined : result.error)
+    wizardStore.markSent(row._id, result.success ? undefined : result.error, result.id !== undefined)
     sessionSentCount.value++
   }
 
@@ -280,7 +314,7 @@ async function retryFailed() {
   for (const row of pending) {
     if (sendCancelled.value) break
     const result = await sendMappedRow(props.module, row, wizardStore.context)
-    wizardStore.markSent(row._id, result.success ? undefined : result.error)
+    wizardStore.markSent(row._id, result.success ? undefined : result.error, result.id !== undefined)
     sessionSentCount.value++
   }
 

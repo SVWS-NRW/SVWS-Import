@@ -283,6 +283,13 @@ export async function sendMappedRow(
   row: MappedRow,
   context: ImportContext,
 ): Promise<UploadResult> {
+  if (module.sende) {
+    try {
+      return await module.sende(row, context)
+    } catch (error: unknown) {
+      return { success: false, error: toAppError(error).messageUser }
+    }
+  }
   if (!module.toApiPayload) {
     return { success: false, error: `Modul "${module.id}" hat keine toApiPayload-Funktion` }
   }

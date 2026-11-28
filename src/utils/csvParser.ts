@@ -255,7 +255,7 @@ export async function parseLehrerCsv(file: File): Promise<{ rows: LehrerImportRo
             telefon: get(m, 'tel.festnetz', 'telfestnetz', 'telefon', 'phone', 'tel', 'festnetz'),
             telefonMobil: get(m, 'telefonmobil', 'mobiltelefon', 'handy', 'mobil', 'mobile', 'tel.mobil'),
             istSichtbar: get(m, 'istsichtbar', 'sichtbar', 'visible'),
-            istRelevantFuerStatistik: get(m, 'istrelevantfuerstatistik', 'statistik', 'relevantfuerstatistik'),
+            istRelevantFuerStatistik: get(m, 'istrelevantfuerstatistik', 'statistik', 'relevantfuerstatistik', 'statistikrelevant', 'statistik-relevant'),
             strassenname,
             hausnummer,
             hausnummerZusatz: get(m, 'hausnummerzusatz', 'hausnrz', 'adresszusatz'),

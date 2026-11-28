@@ -53,8 +53,8 @@ Lehrkräfte mit persönlichen Daten und Kürzel über eine CSV- oder XLSX-Datei 
 
 | Spaltenname | Beschreibung | Beispiel |
 |-------------|-------------|----------|
-| `istSichtbar` | Im SVWS-Client anzeigen? (`true`/`false`) | `true` |
-| `istRelevantFuerStatistik` | Für Statistik relevant? (`true`/`false`) | `true` |
+| `istSichtbar` | Im SVWS-Client anzeigen? (`J`/`N`, `ja`/`nein` oder `true`/`false`); leer = ja | `true` |
+| `istRelevantFuerStatistik` | Für Statistik relevant? (`J`/`N`, `ja`/`nein` oder `true`/`false`); leer = ja. Auch die Spalte `Statistik-relevant` aus `Lehrkraefte.dat` wird erkannt | `true` |
 
 ## Beispieldatei
 

@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
 import {
@@ -188,6 +189,7 @@ export const useErzieherStore = defineStore('erzieher', () => {
             errors.push(`Staatsangehörigkeit „${wert.trim()}" (${person}) unbekannt`)
         }
       }
+      errors.push(...jaNeinFehler([[row.erhaeltAnschreiben, 'Anschreiben']]))
       row._errors = errors
       row._valid = errors.length === 0
     }

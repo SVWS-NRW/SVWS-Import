@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
 import { type SchuelerImportRow } from '@/models/Schueler'
@@ -67,6 +68,14 @@ export const useSchuelerStore = defineStore('schueler', () => {
     if (row.geburtsdatum && !/^\d{4}-\d{2}-\d{2}$/.test(row.geburtsdatum)) {
       errors.push('Geburtsdatum muss im Format YYYY-MM-DD sein')
     }
+    errors.push(...jaNeinFehler([
+      [row.druckeKonfessionAufZeugnisse, 'Konfession auf Zeugnis'],
+      [row.hatMigrationshintergrund, 'Migrationshintergrund'],
+      [row.hatMasernimpfnachweis, 'Masernimpfnachweis'],
+      [row.keineAuskunftAnDritte, 'Keine Auskunft an Dritte'],
+      [row.erhaeltSchuelerBAFOEG, 'Schüler-BAföG'],
+      [row.erhaeltMeisterBAFOEG, 'Meister-BAföG'],
+    ]))
     rows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 

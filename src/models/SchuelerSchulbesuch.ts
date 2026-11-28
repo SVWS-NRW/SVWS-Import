@@ -1,3 +1,4 @@
+import { parseJaNein } from '@/utils/jaNein'
 import { type HerkunftKataloge, herkunftZiel, resolveHerkunftId, schuljahrZuDatum } from './Herkunft'
 
 export interface SchuelerSchulbesuchImportRow {
@@ -60,14 +61,6 @@ export interface SchuelerSchulbesuchImportRow {
   // Sprachförderung
   verpflichtungSprachfoerderkurs: string
   teilnahmeSprachfoerderkurs: string
-}
-
-function parseBool(raw: string): boolean | null {
-  if (!raw) return null
-  const v = raw.toLowerCase().trim()
-  if (['j', 'ja', 'true', '1', 'yes', 'x'].includes(v)) return true
-  if (['n', 'nein', 'false', '0', 'no'].includes(v)) return false
-  return null
 }
 
 function parseId(raw: string): number | null {
@@ -167,7 +160,7 @@ export function schulbesuchImportToApiPatch(row: SchuelerSchulbesuchImportRow): 
 
   // Aufnehmende Schule — idAufnehmendeSchule wird im Store per Schulnummer aufgelöst
   if (str(row.aufnehmendWechseldatum))        patch.wechseldatumAufnehmendeSchule         = str(row.aufnehmendWechseldatum)
-  const bestaetigt = parseBool(row.aufnehmendBestaetigt)
+  const bestaetigt = parseJaNein(row.aufnehmendBestaetigt)
   if (bestaetigt !== null)                    patch.wechselBestaetigtAufnehmendeSchule    = bestaetigt
 
   // Grundschule
@@ -191,9 +184,9 @@ export function schulbesuchImportToApiPatch(row: SchuelerSchulbesuchImportRow): 
   if (idDauerKg !== null)                     patch.idDauerKindergartenbesuch             = idDauerKg
 
   // Sprachförderung
-  const verpfl = parseBool(row.verpflichtungSprachfoerderkurs)
+  const verpfl = parseJaNein(row.verpflichtungSprachfoerderkurs)
   if (verpfl !== null)                        patch.verpflichtungSprachfoerderkurs        = verpfl
-  const teiln = parseBool(row.teilnahmeSprachfoerderkurs)
+  const teiln = parseJaNein(row.teilnahmeSprachfoerderkurs)
   if (teiln !== null)                         patch.teilnahmeSprachfoerderkurs            = teiln
 
   return patch

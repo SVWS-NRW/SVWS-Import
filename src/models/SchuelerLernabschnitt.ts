@@ -1,3 +1,7 @@
+import { parseJaNein } from '@/utils/jaNein'
+
+export { parseJaNein }
+
 /**
  * Lernabschnittsdaten zu Schülern. Eine Zeile entspricht dem Lernabschnitt eines Schülers in einem
  * Schuljahresabschnitt (bei Klassenwechsel ggf. mehrere, unterschieden über die WechselNr).
@@ -69,13 +73,6 @@ export interface LernabschnittIds {
   idKlassenart?: number
   foerderschwerpunkt1ID?: number
   foerderschwerpunkt2ID?: number
-}
-
-export function parseJaNein(raw: string): boolean | null {
-  const v = raw.trim().toLowerCase()
-  if (['j', 'ja', 'true', '1', 'x', 'yes'].includes(v)) return true
-  if (['n', 'nein', 'false', '0', 'no'].includes(v)) return false
-  return null
 }
 
 /** Ganze Zahl ≥ 0, sonst null */

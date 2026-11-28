@@ -100,7 +100,7 @@ Schüler werden über **Nachname, Vorname und Geburtsdatum** eindeutig identifiz
 | `wochenstdzusatzkraft` | _(leer)_ | Wochenstunden der Zusatzkraft (optional) |
 | `fehlstd` | `0` | Gesamte Fehlstunden (optional) |
 | `unentschfehlstd` | `0` | Davon unentschuldigt (optional) |
-| `mahnung` | _(leer)_ | Gemahnt? (`true`/`false`, optional) |
+| `mahnung` | _(leer)_ | Gemahnt? (`J`/`N`, `ja`/`nein` oder `true`/`false`, optional) |
 | `mahndatum` | _(leer)_ | Datum der Mahnung (optional) |
 
 **Auszug:**

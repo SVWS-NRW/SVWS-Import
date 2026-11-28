@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
 import {
@@ -243,6 +244,11 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
         errors.push(`Höchster Abschluss "${hoechster}" und Abschluss bei Entlassung "${beiEntlassung}" widersprechen sich (beide meinen denselben Wert)`)
       if (row._uebergangsempfehlungStatus === 'invalid')
         errors.push(`Übergangsempfehlung "${row.kuerzelGrundschuleUebergangsempfehlung.trim()}" ist kein gültiges Kürzel`)
+      errors.push(...jaNeinFehler([
+        [row.aufnehmendBestaetigt, 'Wechsel bestätigt'],
+        [row.verpflichtungSprachfoerderkurs, 'Sprachförderpflicht'],
+        [row.teilnahmeSprachfoerderkurs, 'Sprachförderteilnahme'],
+      ]))
       row._errors = errors
       row._valid = errors.length === 0
     }

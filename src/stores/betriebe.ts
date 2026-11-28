@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { BetriebImportRow, BetriebDetails, AnsprechpartnerImportRow, AnsprechpartnerDetails } from '@/models/Betriebe'
@@ -75,6 +76,13 @@ export const useBetriebeStore = defineStore('betriebe', () => {
     const row = betriebeRows.value[idx]
     const errors: string[] = []
     if (!row.name?.trim()) errors.push('Name fehlt')
+    errors.push(...jaNeinFehler([
+      [row.istAusbildungsbetrieb, 'Ausbildungsbetrieb'],
+      [row.istMassnahmentraeger, 'Maßnahmenträger'],
+      [row.belehrungNachISGErforderlich, 'Belehrung nach ISG'],
+      [row.erweitertesFuehrungszeugnisErforderlich, 'Erweitertes Führungszeugnis'],
+      [row.bietetPraktikumsplaetzeAn, 'Praktikumsplätze'],
+    ]))
     betriebeRows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 

@@ -169,7 +169,7 @@ export async function parseLehrerXlsx(file: File): Promise<{ rows: LehrerImportR
       telefon: col(row, headerMap, 'tel.festnetz', 'telefon', 'phone', 'tel', 'festnetz'),
       telefonMobil: col(row, headerMap, 'telefonmobil', 'mobiltelefon', 'handy', 'mobil', 'mobile', 'tel.mobil'),
       istSichtbar: col(row, headerMap, 'istsichtbar', 'sichtbar', 'visible'),
-      istRelevantFuerStatistik: col(row, headerMap, 'istrelevantfuerstatistik', 'statistik', 'relevantfuerstatistik'),
+      istRelevantFuerStatistik: col(row, headerMap, 'istrelevantfuerstatistik', 'statistik', 'relevantfuerstatistik', 'statistikrelevant', 'statistik-relevant'),
       strassenname: col(row, headerMap, 'straße', 'strasse', 'strassenname', 'street', 'adresse'),
       hausnummer: col(row, headerMap, 'hausnummer', 'hnr', 'hausnr'),
       hausnummerZusatz: col(row, headerMap, 'hausnummerzusatz', 'hausnrz', 'adresszusatz'),

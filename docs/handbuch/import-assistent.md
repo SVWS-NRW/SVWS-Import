@@ -23,6 +23,8 @@ Nutzbar sind **Schüler-** und **Lehrerstammdaten** sowie **[Fächer](faecher-an
 
 ## Hinweise zur Nutzung
 
+- **Ja/Nein-Angaben** werden in allen Importen gleich gelesen: `J`, `ja`, `true`, `1`, `x` bedeuten Ja, `N`, `nein`, `false`, `0` bedeuten Nein (Groß- und Kleinschreibung egal). Andere Werte werden als Fehler gemeldet.
+
 - Bei unklaren Fehlern zuerst die Quelldatei prüfen.
 - Kritische Felder immer manuell kontrollieren.
 - Bei großen Datenmengen mit Testausschnitt starten.

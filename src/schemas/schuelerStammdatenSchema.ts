@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import type { ImportModule, MappedRow, ImportContext } from '@/models/ImportSchema'
 import type { SchuelerNeu, Geschlecht, SchuelerStatus } from '@/models/Schueler'
 import { resolveReligionId } from '@/services/katalogService'
@@ -166,6 +167,7 @@ export const schuelerStammdatenSchema: ImportModule = {
       type: 'string',
       aliases: ['migrationshintergrund', 'hatmigrationshintergrund'],
       hint: 'Wird automatisch true wenn Herkunftsfelder gesetzt sind',
+      validate: v => jaNeinFehler([[v, 'Migrationshintergrund']])[0] ?? null,
     },
     // ── Adresse ──────────────────────────────────────────────────────────────
     {

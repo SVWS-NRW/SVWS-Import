@@ -1,3 +1,4 @@
+import { parseJaNein } from '@/utils/jaNein'
 import { getApiClient, getRootClient } from './apiClient'
 import { toAppError } from './errorService'
 import type { BenutzerRechte } from '@/models/Berechtigungen'
@@ -180,14 +181,6 @@ interface SchuelerLernabschnitt {
   klassenID: number | null
 }
 
-function parseBoolean(raw: string): boolean | null {
-  if (!raw) return null
-  const v = raw.toLowerCase().trim()
-  if (['j', 'ja', 'true', '1', 'yes', 'x'].includes(v)) return true
-  if (['n', 'nein', 'false', '0', 'no'].includes(v)) return false
-  return null
-}
-
 function resolveByKuerzel(map: Map<string, number>, kuerzel: string): number | null {
   if (!kuerzel) return null
   return map.get(kuerzel.trim().toLowerCase()) ?? null
@@ -364,7 +357,7 @@ async function patchSchuelerAfterCreate(
   if (hasMigrationData) {
     stammdatenPatch.hatMigrationshintergrund = true
   } else {
-    const migration = parseBoolean(str('hatMigrationshintergrund'))
+    const migration = parseJaNein(str('hatMigrationshintergrund'))
     if (migration !== null) stammdatenPatch.hatMigrationshintergrund = migration
   }
 
@@ -437,7 +430,7 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   // Staatsangehörigkeit, Geburtsländer, Verkehrssprache als Katalog-IDs
   const rowStr = (key: string) => String(row[key as keyof SchuelerImportRow] ?? '').trim()
   Object.assign(stammdatenPatch, herkunftIdPatch(rowStr, k.nationalitaetenById, k.verkehrssprachenById))
-  const drucke = parseBoolean(row.druckeKonfessionAufZeugnisse)
+  const drucke = parseJaNein(row.druckeKonfessionAufZeugnisse)
   if (drucke !== null)              stammdatenPatch.druckeKonfessionAufZeugnisse = drucke
   if (row.religionanmeldung)        stammdatenPatch.religionanmeldung       = row.religionanmeldung
   if (row.religionabmeldung)        stammdatenPatch.religionabmeldung       = row.religionabmeldung
@@ -448,7 +441,7 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   if (hasMigrationData) {
     stammdatenPatch.hatMigrationshintergrund = true
   } else {
-    const migration = parseBoolean(row.hatMigrationshintergrund)
+    const migration = parseJaNein(row.hatMigrationshintergrund)
     if (migration !== null) stammdatenPatch.hatMigrationshintergrund = migration
   }
   // Adresse
@@ -463,13 +456,13 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   // Sonstiges
   if (row.externeSchulNr)           stammdatenPatch.externeSchulNr          = row.externeSchulNr
   if (row.beruf)                    stammdatenPatch.beruf                   = row.beruf
-  const masern = parseBoolean(row.hatMasernimpfnachweis)
+  const masern = parseJaNein(row.hatMasernimpfnachweis)
   if (masern !== null)              stammdatenPatch.hatMasernimpfnachweis   = masern
-  const keineAuskunft = parseBoolean(row.keineAuskunftAnDritte)
+  const keineAuskunft = parseJaNein(row.keineAuskunftAnDritte)
   if (keineAuskunft !== null)       stammdatenPatch.keineAuskunftAnDritte   = keineAuskunft
-  const bafoeg = parseBoolean(row.erhaeltSchuelerBAFOEG)
+  const bafoeg = parseJaNein(row.erhaeltSchuelerBAFOEG)
   if (bafoeg !== null)              stammdatenPatch.erhaeltSchuelerBAFOEG   = bafoeg
-  const meisterBafoeg = parseBoolean(row.erhaeltMeisterBAFOEG)
+  const meisterBafoeg = parseJaNein(row.erhaeltMeisterBAFOEG)
   if (meisterBafoeg !== null)       stammdatenPatch.erhaeltMeisterBAFOEG    = meisterBafoeg
 
   if (k.orte) {

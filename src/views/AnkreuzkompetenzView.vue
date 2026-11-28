@@ -244,6 +244,7 @@
 </template>
 
 <script setup lang="ts">
+import { parseJaNein, jaNeinFehler } from '@/utils/jaNein'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import TooltipDirective from 'primevue/tooltip'
@@ -464,10 +465,6 @@ function stopImport(): void {
   importCancelled.value = true
 }
 
-function parseBool(val: string): boolean {
-  return val === '1' || val.toLowerCase() === 'true' || val.toLowerCase() === 'ja'
-}
-
 async function handleImport(): Promise<void> {
   const rows = selectedImportRows.value.length > 0 ? selectedImportRows.value : importRows.value
   importing.value = true
@@ -476,6 +473,7 @@ async function handleImport(): Promise<void> {
   let merged = 0
   let failed = 0
   const unbekannteJahrgaenge = new Set<string>()
+  const unverstaendlich = new Set<string>()
   const total = rows.length
   importProgress.value = `0 / ${total}`
 
@@ -514,7 +512,14 @@ async function handleImport(): Promise<void> {
       ? Number(row.abschnitt)
       : 0
 
-    const istASV = fachIsASV || (row.istASV ? parseBool(row.istASV) : false)
+    const asvFehler = jaNeinFehler([[row.istASV, 'istASV']])
+    if (asvFehler.length > 0) {
+      failed++
+      asvFehler.forEach(f => unverstaendlich.add(f))
+      importProgress.value = `${i + 1} / ${total}`
+      continue
+    }
+    const istASV = fachIsASV || (parseJaNein(row.istASV) ?? false)
 
     if (idFach !== null && istASV) {
       failed++
@@ -614,6 +619,7 @@ async function handleImport(): Promise<void> {
       ? ` Nicht gefundene Jahrgänge: ${[...unbekannteJahrgaenge].join(', ')}.`
       : ''
     errorMsg.value = parts.join(', ') + ' (mögliche Ursachen: unbekannter Jahrgang, Fach und istASV gleichzeitig gesetzt, Text leer, Serverfehler).' + jahrgangHinweis
+      + (unverstaendlich.size > 0 ? ` Nicht gesendet: ${[...unverstaendlich].join('; ')}.` : '')
   } else {
     successMsg.value = parts.join(', ') + '.'
     resetImport()

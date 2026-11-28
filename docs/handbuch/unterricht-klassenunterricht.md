@@ -98,7 +98,7 @@ Die Status-Spalte fasst jede CSV-Zeile zusammen; der Tooltip zeigt die Zahlen pr
 | `lehrerkuerzel` | Kürzel der unterrichtenden Lehrkraft | `BIES` |
 | `kursart` | Kursart-Kürzel gemäß Schulform-Katalog | `PUK` |
 | `wochenstunden` | Wochenstundenzahl als ganze Zahl | `4` |
-| `aufszeugnis` | Fach erscheint auf dem Zeugnis (`true`/`false`) | `true` |
+| `aufszeugnis` | Fach erscheint auf dem Zeugnis (`J`/`N`, `ja`/`nein` oder `true`/`false`). Leer: beim Überschreiben bleibt der vorhandene Wert, neue Einträge erhalten **Ja** | `true` |
 
 > **Spaltenalternativen:** Statt `lehrerkuerzel` werden auch `lehrer` und `fachlehrer` erkannt.
 

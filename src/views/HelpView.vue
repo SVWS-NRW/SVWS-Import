@@ -955,7 +955,7 @@
           <tr><td><code>kursart</code></td><td>Text</td><td>z.&nbsp;B. <code>PUK</code> (Pflichtunterricht Klasse)</td></tr>
           <tr><td><code>fach</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Fachkürzel, z.&nbsp;B. <code>D</code>, <code>M</code></td></tr>
           <tr><td><code>wochenstunden</code></td><td>Zahl</td><td>Stunden pro Woche</td></tr>
-          <tr><td><code>aufszeugnis</code></td><td>Boolean</td><td>Erscheint auf dem Zeugnis</td></tr>
+          <tr><td><code>aufszeugnis</code></td><td>Boolean</td><td>Erscheint auf dem Zeugnis; <code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>. Leer: beim Überschreiben unverändert, neu = ja</td></tr>
         </tbody>
       </table>
 
@@ -978,7 +978,7 @@
           <tr><td><code>wochenstundenlehrkraft</code></td><td>Zahl</td><td>Angerechnete Stunden der Lehrkraft</td></tr>
           <tr><td><code>fortschreibungsart</code></td><td>Text</td><td>z.&nbsp;B. <code>komplett</code></td></tr>
           <tr><td><code>schienen</code></td><td>Text</td><td>Kursschienenbezeichnung</td></tr>
-          <tr><td><code>istepochal</code></td><td>Boolean</td><td>Epochalunterricht</td></tr>
+          <tr><td><code>istepochal</code></td><td>Boolean</td><td>Epochalunterricht; <code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = nein</td></tr>
         </tbody>
       </table>
 
@@ -1004,7 +1004,7 @@
           <tr><td><code>wochenstd</code></td><td>Zahl</td><td>Wochenstunden</td></tr>
           <tr><td><code>fehlstd</code></td><td>Zahl</td><td>Fehlstunden gesamt</td></tr>
           <tr><td><code>unentschfehlstd</code></td><td>Zahl</td><td>Unentschuldigte Fehlstunden</td></tr>
-          <tr><td><code>mahnung</code></td><td>Boolean</td><td></td></tr>
+          <tr><td><code>mahnung</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = nicht ändern</td></tr>
           <tr><td><code>mahndatum</code></td><td>Datum</td><td></td></tr>
         </tbody>
       </table>

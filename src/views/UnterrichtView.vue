@@ -305,7 +305,7 @@
                       </tr>
                       <tr>
                         <td class="hint-col-label">Fehlzeiten</td>
-                        <td><code>fehlstd</code> · <code>unentschfehlstd</code> · <code>mahnung</code> (true/false) · <code>mahndatum</code></td>
+                        <td><code>fehlstd</code> · <code>unentschfehlstd</code> · <code>mahnung</code> (J/N) · <code>mahndatum</code></td>
                       </tr>
                       <tr>
                         <td class="hint-col-label">Sonstiges</td>
@@ -537,6 +537,7 @@
 </template>
 
 <script setup lang="ts">
+import { parseJaNein, jaNeinFehler } from '@/utils/jaNein'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AgGridVue } from '@ag-grid-community/vue3'
@@ -884,6 +885,8 @@ function resolveKlasseRows(): void {
     if (row.kursart && kursartenKatalog.size > 0 && !kursartenKatalog.has(row.kursart))
       row._errors.push(`Kursart „${row.kursart}" für Schulform ${schuleStore.schulform ?? '?'} nicht zulässig`)
 
+    row._errors.push(...jaNeinFehler([[row.aufsZeugnis, 'Aufs Zeugnis']]))
+
     row._valid = row._errors.length === 0
   }
 }
@@ -933,7 +936,8 @@ async function handleKlasseImport(): Promise<void> {
     const summary = { created: 0, updated: 0, skipped: 0, errors: 0 }
     const fehler = new Set<string>()
     const wochenstunden = row.wochenstunden ? parseInt(row.wochenstunden) || null : null
-    const aufZeugnis = row.aufsZeugnis.toLowerCase() === 'true'
+    // null = keine Angabe: beim Überschreiben bleibt der vorhandene Wert, neu angelegt gilt Ja
+    const aufZeugnis = parseJaNein(row.aufsZeugnis)
 
     for (const schueler of schuelerInKlasse) {
       const lernabschnittId = await getLernabschnittId(schueler.id)
@@ -950,7 +954,8 @@ async function handleKlasseImport(): Promise<void> {
         continue
       }
       if (vorhanden && modus === 'ueberschreiben') {
-        const patch: Record<string, unknown> = { kursart: row.kursart, aufZeugnis }
+        const patch: Record<string, unknown> = { kursart: row.kursart }
+        if (aufZeugnis !== null) patch.aufZeugnis = aufZeugnis
         if (row.idLehrer !== null) patch.lehrerID = row.idLehrer
         if (wochenstunden !== null) patch.wochenstunden = wochenstunden
         const result = await patchSchuelerLeistungsdaten(vorhanden.id, patch)
@@ -965,7 +970,7 @@ async function handleKlasseImport(): Promise<void> {
         kursart: row.kursart,
         lehrerID: row.idLehrer,
         wochenstunden,
-        aufZeugnis,
+        aufZeugnis: aufZeugnis ?? true,
       })
       if (result.success) {
         summary.created++
@@ -1165,6 +1170,8 @@ function resolveKursRows(): void {
       }
     }
 
+    row._errors.push(...jaNeinFehler([[row.istepochal, 'Epochal']]))
+
     row._valid = row._errors.length === 0
   }
 }
@@ -1233,7 +1240,7 @@ async function handleKursImport(): Promise<void> {
       wochenstundenLehrer:    parseInt(row.wochenstundenlehrkraft) || parseInt(row.wochenstunden) || 0,
       idKursFortschreibungsart: mapFortschreibungsart(row.fortschreibungsart),
       schulnummer:            null,
-      istEpochalunterricht:   row.istepochal.toLowerCase() === 'true',
+      istEpochalunterricht:   parseJaNein(row.istepochal) ?? false,
       bezeichnungZeugnis:     row.zeugnisbezeichnung,
     })
     if (!result.success) kursImport.value.errors++
@@ -1418,6 +1425,8 @@ function resolveSchuelerRows(): void {
       if (!matched) row._errors.push(`Kurs „${row.kurs}" in diesem Abschnitt nicht gefunden`)
     }
 
+    row._errors.push(...jaNeinFehler([[row.mahnung, 'Mahnung']]))
+
     row._valid = row._errors.length === 0
   }
 }
@@ -1479,7 +1488,8 @@ async function handleSchuelerImport(): Promise<void> {
     if (row.wochenstdzusatzkraft)      patch.zusatzkraftWochenstunden = parseInt(row.wochenstdzusatzkraft) || null
     if (row.fehlstd)                   patch.fehlstundenGesamt        = parseInt(row.fehlstd) || 0
     if (row.unentschfehlstd)           patch.fehlstundenUnentschuldigt = parseInt(row.unentschfehlstd) || 0
-    if (row.mahnung)                   patch.istGemahnt               = ['true', 'ja', '1', 'j', 'x'].includes(row.mahnung.toLowerCase())
+    const mahnung = parseJaNein(row.mahnung)
+    if (mahnung !== null)              patch.istGemahnt               = mahnung
     if (row.mahndatum)                 patch.mahndatum                = row.mahndatum
 
     // Vorhandener Eintrag für dieses Fach? Behandlung je nach gewähltem Modus

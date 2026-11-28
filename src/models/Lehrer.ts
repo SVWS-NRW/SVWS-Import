@@ -1,3 +1,5 @@
+import { parseJaNein } from '@/utils/jaNein'
+
 export type PersonalTyp = 'LEHRKRAFT' | 'SEKRETARIAT' | 'PERSONAL' | 'EXTERN' | 'SONSTIGE'
 
 export interface LehrerStammdaten {
@@ -79,15 +81,10 @@ export function lehrerImportToApi(row: LehrerImportRow): LehrerStammdaten {
     emailPrivat: row.emailPrivat || null,
     emailDienstlich: row.emailDienstlich || null,
     foto: null,
-    istSichtbar: parseBoolean(row.istSichtbar, true),
-    istRelevantFuerStatistik: parseBoolean(row.istRelevantFuerStatistik, true),
+    istSichtbar: parseJaNein(row.istSichtbar) ?? true,
+    istRelevantFuerStatistik: parseJaNein(row.istRelevantFuerStatistik) ?? true,
     leitungsfunktionen: [],
   }
-}
-
-function parseBoolean(raw: string, defaultVal: boolean): boolean {
-  if (!raw) return defaultVal
-  return !['false', '0', 'nein', 'no'].includes(raw.toLowerCase().trim())
 }
 
 function parsePersonalTyp(raw: string): PersonalTyp {

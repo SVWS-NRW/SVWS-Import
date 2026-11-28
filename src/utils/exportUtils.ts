@@ -29,6 +29,11 @@ export function exportAsJson(
   )
 }
 
+/** Textdatei in UTF-8 mit BOM, damit Word und Excel die Umlaute erkennen */
+export function exportText(text: string, filename: string): void {
+  triggerDownload(new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8;' }), filename)
+}
+
 /** Exportiert Daten unverändert als JSON (ohne Feldauswahl) */
 export function exportRawJson(data: unknown, filename: string): void {
   triggerDownload(

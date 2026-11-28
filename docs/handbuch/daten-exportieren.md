@@ -31,6 +31,7 @@ Klicken Sie auf der Startseite auf eine der Kacheln:
 - **Betriebe** – der Katalog der Ausbildungs- und Praktikumsbetriebe
 - **Kataloge** – schulinterne Kataloge als JSON-Dateien (siehe [Kataloge](#kataloge))
 - **SVWS-Server** – Open-API-Spezifikation und Statistikkataloge des Servers (siehe [SVWS-Server](#svws-server))
+- **Zeugnisdruck** – Steuerdateien je Klasse für Word-Serienbriefe (siehe [Zeugnisdruck mit Word](zeugnisdruck.md))
 
 ### 2. Format wählen
 

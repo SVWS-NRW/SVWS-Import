@@ -36,7 +36,7 @@
         </div>
       </div>
 
-      <!-- Gespeicherte Feldauswahl (nicht für Lernplattformen und Kataloge) -->
+      <!-- Gespeicherte Feldauswahl (nicht für Kacheln mit eigenem Bereich) -->
       <ExportMaskenLeiste
         v-if="!hatEigenenExportBereich"
         :key="activeTile.id"
@@ -47,7 +47,7 @@
         @anwenden="wendeMaskeAn"
       />
 
-      <!-- Format + Aktionen (nicht für Lernplattformen und Kataloge — eigene Bereiche) -->
+      <!-- Format + Aktionen (nicht für Kacheln mit eigenem Bereich) -->
       <div v-if="!hatEigenenExportBereich" class="config-section">
         <h3 class="section-title">Format</h3>
         <div class="format-row">
@@ -86,7 +86,7 @@
         </div>
       </div>
 
-      <!-- Felder wählen (nicht für Lernplattformen und Kataloge) -->
+      <!-- Felder wählen (nicht für Kacheln mit eigenem Bereich) -->
       <div v-if="!hatEigenenExportBereich" class="config-section">
         <div class="section-header">
           <h3 class="section-title">Felder auswählen</h3>
@@ -250,6 +250,9 @@
           </template>
         </DataTable>
       </div>
+
+      <!-- Zeugnisdruck -->
+      <ZeugnisdruckBereich v-if="selectedTile === 'zeugnisdruck'" class="config-section" />
 
       <!-- Kataloge -->
       <div v-if="selectedTile === 'kataloge'" class="config-section">
@@ -639,6 +642,7 @@ import { gruppiereErzieherEintraege, type ErzieherStammdaten } from '@/models/Sc
 import type { BetriebDetails } from '@/models/Betriebe'
 import { exportAsCsv, exportAsJson, exportRawJson, downloadBlob } from '@/utils/exportUtils'
 import ExportMaskenLeiste from '@/components/export/ExportMaskenLeiste.vue'
+import ZeugnisdruckBereich from '@/components/export/ZeugnisdruckBereich.vue'
 import type { ExportFormat } from '@/models/ExportMaske'
 import { useSchuleStore } from '@/stores/schule'
 import { useAuthStore } from '@/stores/auth'
@@ -911,6 +915,12 @@ const TILES: ExportTile[] = [
     ],
   },
   {
+    id: 'zeugnisdruck',
+    label: 'Zeugnisdruck',
+    description: 'Steuerdateien für Zeugnisse als Word-Serienbrief erzeugen',
+    icon: 'pi pi-print',
+  },
+  {
     id: 'kataloge',
     label: 'Kataloge',
     description: 'Schulinterne Kataloge als JSON exportieren',
@@ -1155,7 +1165,7 @@ const verfuegbareFelder = computed(() => activeTile.value?.fields?.map(f => f.ke
 
 /** Kacheln ohne Format- und Feldauswahl */
 const hatEigenenExportBereich = computed(() =>
-  selectedTile.value === 'lernplattformen' || selectedTile.value === 'kataloge' || selectedTile.value === 'svws-server',
+  ['lernplattformen', 'kataloge', 'svws-server', 'zeugnisdruck'].includes(selectedTile.value ?? ''),
 )
 
 /** Kacheln, deren Export über die Schülerliste (Auswahl + Filter) gesteuert wird */

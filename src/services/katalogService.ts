@@ -113,6 +113,41 @@ export function resolveNationalitaetId(
     ?? null
 }
 
+// ── Zeugnisdruck ─────────────────────────────────────────────────────────────
+
+export interface ZeugnisAsdKataloge {
+  /** Notenkürzel → Klartext und Punkte */
+  noten: Map<string, { text: string; punkte: number | null }>
+  /** Katalog-ID → Staatsangehörigkeit als Adjektiv (z. B. „deutsch“) */
+  staatsangehoerigkeiten: Map<number, string>
+  /** Statistik-Schlüssel → Bezeichnung des Förderschwerpunkts */
+  foerderschwerpunkte: Map<string, string>
+  /** Katalog-ID → Bezeichnung der Klassenart */
+  klassenarten: Map<number, string>
+}
+
+export async function fetchZeugnisAsdKataloge(schuljahr: number): Promise<ZeugnisAsdKataloge> {
+  type Historie = AllinoneHistorie & { textZeugnis?: string; notenpunkte?: number | null }
+  const allinone = await fetchAllInOne()
+  const eintraege = (name: string): Historie[][] =>
+    (allinone[name]?.daten ?? []).map(e => e.historie as Historie[])
+  /** Der im Schuljahr gültige Stand eines Eintrags, sonst der letzte */
+  const gueltig = (historie: Historie[]): Historie | undefined =>
+    historie.find(h => (h.gueltigVon ?? 0) <= schuljahr && (h.gueltigBis ?? 9999) >= schuljahr)
+    ?? historie[historie.length - 1]
+  const aktuelle = (name: string): Historie[] =>
+    eintraege(name).map(gueltig).filter((h): h is Historie => !!h)
+
+  return {
+    noten: new Map(aktuelle('Note').map(h =>
+      [h.kuerzel, { text: h.textZeugnis ?? h.text, punkte: h.notenpunkte ?? null }])),
+    staatsangehoerigkeiten: new Map(aktuelle('Nationalitaeten').map(h => [h.id, h.staatsangehoerigkeit ?? h.text])),
+    foerderschwerpunkte: new Map(aktuelle('Foerderschwerpunkt').map(h => [h.schluessel, h.text])),
+    // Lernabschnitte können auf jeden Stand eines Eintrags verweisen
+    klassenarten: new Map(eintraege('Klassenart').flat().map(h => [h.id, h.text])),
+  }
+}
+
 // ── Religionen ────────────────────────────────────────────────────────────────
 
 /**

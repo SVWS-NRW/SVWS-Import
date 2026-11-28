@@ -30,6 +30,7 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 - [Floskeln löschen](handbuch/floskeln-loeschen.md)
 - [Floskeln importieren](handbuch/floskeln-importieren.md)
 - [Daten exportieren (Schüler & Lehrer)](handbuch/daten-exportieren.md)
+- [Zeugnisdruck mit Word](handbuch/zeugnisdruck.md)
 
 ### Unterrichtsdaten
 

@@ -331,6 +331,10 @@ Die Musterdateien können als Vorlage für Ihre eigenen Daten verwendet werden:
 
 > **Hinweis:** Spaltenüberschriften können auch kleingeschrieben werden. Die Anwendung erkennt `LehrerKuerzel`, `lehrerkuerzel` und `lehrer` gleichwertig.
 
+## Zeugnisvorlagen
+
+Vorlagen für Word und LibreOffice mit Beispieldaten liegen in [examples/zeugnisdruck](../../examples/zeugnisdruck/), siehe [Zeugnisdruck mit Word](zeugnisdruck.md#beispielvorlage-grundschule-klasse-1-und-2).
+
 ---
 
 

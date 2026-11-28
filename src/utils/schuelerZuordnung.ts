@@ -1,12 +1,14 @@
 import type { OrtKatalogEintrag } from '@/models/ImportSchema'
 import { resolveWohnortId, resolveHistorisierteId, type HistorisierterKatalog } from '@/services/katalogService'
 
-/** Wohnort, Ortsteil und Schulgliederung einer Schülerzeile, wie sie in der Datei stehen */
+/** Angaben einer Schülerzeile, die auf Einträge in SVWS verweisen, wie sie in der Datei stehen */
 export interface SchuelerZuordnungWerte {
   plz: string
   ort: string
   ortsteil: string
   schulgliederung: string
+  klasse: string
+  jahrgang: string
 }
 
 /** undefined = Katalog konnte nicht geladen werden */
@@ -17,6 +19,10 @@ export interface SchuelerZuordnungKataloge {
   schulgliederungen?: HistorisierterKatalog
   /** Schuljahr des Zielabschnitts; welche Schulgliederung gilt, hängt davon ab */
   schuljahr?: number
+  /** Klassen des Zielabschnitts: kuerzel (lowercase) → ID */
+  klassen?: Map<string, number>
+  /** kuerzel (lowercase) → ID */
+  jahrgaenge?: Map<string, number>
 }
 
 export interface SchuelerZuordnung {
@@ -24,6 +30,8 @@ export interface SchuelerZuordnung {
   adresse: { wohnortID?: number; ortsteilID?: number | null }
   /** Für den Lernabschnitts-Patch; 0 ist eine gültige ID (Gliederung „***“) */
   idSchulgliederung?: number
+  klassenID?: number
+  jahrgangID?: number
   /** Angaben der Zeile, die nicht übertragen werden könnten */
   fehler: string[]
 }
@@ -76,6 +84,23 @@ export function loeseSchuelerZuordnung(
       else ergebnis.idSchulgliederung = id
     }
   }
+
+  const perKuerzel = (wert: string | undefined, katalog: Map<string, number> | undefined, nichtGeladen: string, unbekannt: (w: string) => string) => {
+    const kuerzel = wert?.trim() ?? ''
+    if (!kuerzel) return undefined
+    const id = katalog?.get(kuerzel.toLowerCase())
+    if (!katalog) ergebnis.fehler.push(nichtGeladen)
+    else if (id === undefined) ergebnis.fehler.push(unbekannt(kuerzel))
+    return id
+  }
+  const klassenID = perKuerzel(werte.klasse, kataloge.klassen,
+    'Klassen des Schuljahresabschnitts konnten nicht geladen werden',
+    w => `Klasse „${w}“ ist im gewählten Schuljahresabschnitt nicht vorhanden`)
+  if (klassenID !== undefined) ergebnis.klassenID = klassenID
+  const jahrgangID = perKuerzel(werte.jahrgang, kataloge.jahrgaenge,
+    'Jahrgänge konnten nicht geladen werden',
+    w => `Jahrgang „${w}“ ist in SVWS nicht vorhanden`)
+  if (jahrgangID !== undefined) ergebnis.jahrgangID = jahrgangID
 
   return ergebnis
 }

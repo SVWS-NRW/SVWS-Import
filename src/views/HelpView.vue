@@ -281,12 +281,12 @@
           <tr>
             <td><code>Klasse</code></td>
             <td>Schulbezogen</td><td>Text</td>
-            <td>Alias: <code>Klasse/Kurs</code>, <code>Lerngruppe</code></td>
+            <td>Muss im gewählten Schuljahresabschnitt vorhanden sein, sonst wird die Zeile nicht importiert. Alias: <code>Klasse/Kurs</code>, <code>Lerngruppe</code></td>
           </tr>
           <tr>
             <td><code>Jahrgang</code></td>
             <td>Schulbezogen</td><td>Text</td>
-            <td>Alias: <code>Jahrgangsstufe</code>, <code>Stufe</code>, <code>Jg</code></td>
+            <td>Muss in SVWS vorhanden sein, sonst wird die Zeile nicht importiert. Alias: <code>Jahrgangsstufe</code>, <code>Stufe</code>, <code>Jg</code></td>
           </tr>
           <tr>
             <td><code>Schulgliederung</code></td>

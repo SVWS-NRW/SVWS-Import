@@ -69,7 +69,7 @@ Ein Schüler gilt als vorhanden, wenn **Nachname, Vorname und Geburtsdatum** üb
 | `hausnummer` | Hausnummer | `12a` |
 | `postleitzahl` | PLZ | `40210` |
 | `wohnort` | Wohnort | `Düsseldorf` |
-| `ortsteil` | Ortsteil des Wohnorts (muss im [Ortsteilkatalog](#ortsteil-und-schulgliederung) stehen) | `Bilk` |
+| `ortsteil` | Ortsteil des Wohnorts (muss im [Ortsteilkatalog](#prüfung-beim-senden) stehen) | `Bilk` |
 | `telefon` | Telefonnummer | `0211 445566` |
 | `mobil` | Mobilnummer | `0176 12345678` |
 | `e-mail` | Private E-Mail | `f.yilmaz@privat.de` |
@@ -88,10 +88,12 @@ Ein Schüler gilt als vorhanden, wenn **Nachname, Vorname und Geburtsdatum** üb
 | `masernimpfnachweis` | Nachweis vorhanden? (`ja`/`nein`) | `ja` |
 | `keine auskunft an dritte` | Auskunftssperre? (`ja`/`nein`) | `nein` |
 
-### Ortsteil und Schulgliederung
+### Prüfung beim Senden
 
-Beide Angaben werden vor dem Senden geprüft. Passt ein Wert nicht, wird die Zeile **nicht** importiert; die Meldung steht beim Importstatus.
+Klasse, Jahrgang, Ortsteil und Schulgliederung werden beim Senden vor dem ersten Schreiben geprüft. Passt ein Wert nicht, wird die Zeile **nicht** importiert; die Meldung steht beim Importstatus. Leere Zellen sind erlaubt.
 
+- **Klasse:** Das Kürzel muss im gewählten Schuljahresabschnitt vorhanden sein.
+- **Jahrgang:** Das Kürzel (schulintern oder Statistik-Kürzel) muss in SVWS vorhanden sein.
 - **Ortsteil:** Er muss zum Wohnort (PLZ und Ort) im Ortsteilkatalog der Schule stehen. Fehlende Ortsteile legen Sie vorher über die Kachel **Ortsteile verwalten** an.
 - **Ortsteil beim Überschreiben:** Eine Zeile nur mit `ortsteil` (ohne PLZ und Ort) bezieht sich auf den bisherigen Wohnort. Ist `ortsteil` leer, bleibt der vorhandene Ortsteil erhalten, solange sich der Wohnort nicht ändert. Bei einem neuen Wohnort wird er entfernt.
 - **Schulgliederung:** Das Kürzel muss im Schuljahr des gewählten Abschnitts gültig sein. Sie wird im Lernabschnitt dieses Abschnitts gespeichert.
@@ -119,8 +121,9 @@ Unter `examples/schuelerdaten.csv` finden Sie eine vollständige Schülerliste. 
 
 | Fehlermeldung | Ursache | Lösung |
 |---------------|---------|--------|
+| Jahrgang „…“ ist in SVWS nicht vorhanden | Jahrgangskürzel stimmt nicht überein, z. B. `9` statt `09` | Jahrgänge zuerst importieren, Kürzel angleichen |
 | Pflichtfeld `Nachname` fehlt | Spalte nicht gemappt oder leer | Mapping prüfen |
-| Klasse nicht gefunden | Klassenkürzel stimmt nicht überein | Klassen zuerst importieren, Kürzel angleichen |
+| Klasse „…“ ist im gewählten Schuljahresabschnitt nicht vorhanden | Klassenkürzel stimmt nicht überein | Klassen zuerst importieren, Kürzel angleichen |
 | Ungültiger Geschlechtswert | Wert ist nicht `m`, `w` oder `d` | Korrekte Werte verwenden |
 | Schüler beim Unterrichtsimport nicht gefunden | Name oder Geburtsdatum weicht ab | Schreibweise exakt angleichen |
 | Schüler nicht eindeutig | Mehrere Schüler mit gleichem Namen und Geburtsdatum | Spalte `Schüler-ID` ergänzen |

@@ -113,7 +113,10 @@
             @click="stopSend"
           />
         </div>
-        <small v-if="!canSend" class="action-hint error">
+        <small v-if="katalogeLaden" class="action-hint">
+          Kataloge werden geladen …
+        </small>
+        <small v-else-if="!canSend" class="action-hint error">
           Bitte Schuljahresabschnitt-ID angeben.
         </small>
         <small v-if="readyCount === 0" class="action-hint">
@@ -161,7 +164,7 @@ import { useAuthStore } from '@/stores/auth'
 import Message from 'primevue/message'
 import { useSchuleStore } from '@/stores/schule'
 import { abschnittLabel } from '@/models/Schule'
-import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap, ladeSchuelerZuordnungKataloge } from '@/services/svwsService'
+import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap, buildJahrgangJeKlasseMap, ladeSchuelerZuordnungKataloge } from '@/services/svwsService'
 import type { ImportModule, MappedRow } from '@/models/ImportSchema'
 
 const props = defineProps<{ module: ImportModule }>()
@@ -213,40 +216,48 @@ onMounted(() => {
   if (defaultId !== null) wizardStore.setContext({ idSchuljahresabschnitt: defaultId })
 })
 
+/** Solange die Kataloge laden, ist Senden gesperrt: Zeilen mit Klasse oder Jahrgang würden sonst abgelehnt */
+const katalogeLaden = ref(false)
+
 async function loadSchuelerKataloge(abschnittId: number): Promise<void> {
-  if (props.module.entityType !== 'schueler' || abschnittId <= 0) return
-  const zuordnung = await ladeSchuelerZuordnungKataloge()
+  if (props.module.entityType !== 'schueler') return
+  if (abschnittId <= 0) {
+    wizardStore.setContext({
+      kataloge: { ...wizardStore.context.kataloge, klassen: undefined, jahrgangJeKlasse: undefined, schuljahr: undefined },
+    })
+    katalogeLaden.value = false
+    return
+  }
+  katalogeLaden.value = true
+  const [zuordnung, klassenUndJahrgaenge] = await Promise.all([
+    ladeSchuelerZuordnungKataloge(),
+    Promise.all([fetchKlassenDetails(abschnittId), fetchJahrgaenge()]).catch(() => null),
+  ])
+  // Inzwischen anderer Abschnitt gewählt: dessen Ladevorgang setzt die Kataloge
+  if (abschnittId !== idSchuljahresabschnitt.value) return
+  const [klassen, jahrgaenge] = klassenUndJahrgaenge ?? []
   wizardStore.setContext({
     kataloge: {
       ...wizardStore.context.kataloge,
       ...zuordnung,
       schuljahr: schuleStore.abschnittForId(abschnittId)?.schuljahr,
+      // Nie Klassen eines früher gewählten Abschnitts behalten; was fehlt, wird je betroffener Zeile gemeldet
+      klassen:          klassen && buildKlassenMap(klassen),
+      jahrgangJeKlasse: klassen && buildJahrgangJeKlasseMap(klassen),
+      jahrgaenge:       jahrgaenge && buildJahrgaengeMap(jahrgaenge),
     },
   })
-  try {
-    const [klassen, jahrgaenge] = await Promise.all([
-      fetchKlassenDetails(abschnittId),
-      fetchJahrgaenge(),
-    ])
-    wizardStore.setContext({
-      kataloge: {
-        ...wizardStore.context.kataloge,
-        klassen:   buildKlassenMap(klassen),
-        jahrgaenge: buildJahrgaengeMap(jahrgaenge),
-      },
-    })
-  } catch {
-    // Kataloge nicht verfügbar — Lookups werden übersprungen
-  }
+  katalogeLaden.value = false
 }
 
 watch(
   idSchuljahresabschnitt,
-  (id) => { if (id > 0) loadSchuelerKataloge(id) },
+  (id) => { loadSchuelerKataloge(id) },
   { immediate: true },
 )
 
 const canSend = computed(() => {
+  if (katalogeLaden.value) return false
   if (props.module.brauchtAbschnitt) {
     return (wizardStore.context.idSchuljahresabschnitt ?? 0) > 0
   }

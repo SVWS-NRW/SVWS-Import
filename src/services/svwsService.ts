@@ -182,15 +182,18 @@ interface SchuelerLernabschnitt {
   klassenID: number | null
 }
 
-function resolveByKuerzel(map: Map<string, number>, kuerzel: string): number | null {
-  if (!kuerzel) return null
-  return map.get(kuerzel.trim().toLowerCase()) ?? null
-}
-
 export function buildKlassenMap(klassen: KlasseDetails[]): Map<string, number> {
   const map = new Map<string, number>()
   for (const k of klassen) {
     if (k.kuerzel) map.set(k.kuerzel.trim().toLowerCase(), k.id)
+  }
+  return map
+}
+
+export function buildJahrgangJeKlasseMap(klassen: KlasseDetails[]): Map<number, number> {
+  const map = new Map<number, number>()
+  for (const k of klassen) {
+    if (typeof k.idJahrgang === 'number') map.set(k.id, k.idJahrgang)
   }
   return map
 }
@@ -304,7 +307,10 @@ export async function sendMappedRow(
     if (module.entityType === 'schueler') {
       const str = (key: string) => String(row[key] ?? '').trim()
       zuordnung = loeseSchuelerZuordnung(
-        { plz: str('plz'), ort: str('ort'), ortsteil: str('ortsteil'), schulgliederung: str('schulgliederung') },
+        {
+          plz: str('plz'), ort: str('ort'), ortsteil: str('ortsteil'),
+          schulgliederung: str('schulgliederung'), klasse: str('klasse'), jahrgang: str('jahrgang'),
+        },
         context.kataloge ?? {},
       )
       if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
@@ -396,34 +402,11 @@ async function patchSchuelerAfterCreate(
     await getApiClient().patch(`/schueler/${newId}/stammdaten`, stammdatenPatch)
   }
 
-  // ── Lernabschnitt-Patch ────────────────────────────────────────────────────
-  const lernabschnittPatch: Record<string, unknown> = {}
-
-  if (context.kataloge?.klassen) {
-    const klassenID = resolveByKuerzel(context.kataloge.klassen, str('klasse'))
-    if (klassenID !== null) lernabschnittPatch.klassenID = klassenID
-  }
-
-  if (context.kataloge?.jahrgaenge) {
-    const jahrgangID = resolveByKuerzel(context.kataloge.jahrgaenge, str('jahrgang'))
-    if (jahrgangID !== null) lernabschnittPatch.jahrgangID = jahrgangID
-  }
-
-  if (zuordnung.idSchulgliederung !== undefined) lernabschnittPatch.idSchulgliederung = zuordnung.idSchulgliederung
-
-  if (Object.keys(lernabschnittPatch).length > 0 && context.idSchuljahresabschnitt) {
-    const laResp = await getApiClient().get<SchuelerLernabschnitt[]>(
-      `/schueler/lernabschnittsdaten/${newId}/${context.idSchuljahresabschnitt}`,
-    )
-    const lernabschnitt = laResp.data.find(la => la.wechselNr === 0) ?? laResp.data[0]
-    if (lernabschnitt?.id) {
-      await getApiClient().patch(
-        `/schueler/lernabschnittsdaten/${lernabschnitt.id}`,
-        lernabschnittPatch,
-      )
-    } else if (zuordnung.idSchulgliederung !== undefined) {
-      throw new Error(KEIN_LERNABSCHNITT_FUER_GLIEDERUNG)
-    }
+  // ── Lernabschnitt ──────────────────────────────────────────────────────────
+  if (context.idSchuljahresabschnitt) {
+    const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
+      newId, context.idSchuljahresabschnitt, zuordnung, context.kataloge?.jahrgangJeKlasse)
+    await schreibeLernabschnitt()
   }
 }
 
@@ -432,16 +415,11 @@ async function patchSchuelerAfterCreate(
 /** Kataloge, mit denen Klartextwerte einer Schülerzeile in IDs aufgelöst werden */
 export interface SchuelerKataloge extends SchuelerZuordnungKataloge {
   religionen?: Map<string, ReligionKatalogEintrag>
-  klassen?: Map<string, number>
   /** ID der Klasse → ID ihres Jahrgangs, zum Anlegen fehlender Lernabschnitte */
   jahrgangJeKlasse?: Map<number, number>
-  jahrgaenge?: Map<string, number>
   nationalitaetenById?: Map<string, number>
   verkehrssprachenById?: Map<string, number>
 }
-
-const KEIN_LERNABSCHNITT_FUER_GLIEDERUNG =
-  'Schulgliederung nicht übertragen: Der Schüler hat im gewählten Schuljahresabschnitt keinen Lernabschnitt'
 
 /** Ortsteile und Schulgliederungen; was nicht ladbar ist, bleibt undefined und wird je betroffener Zeile gemeldet */
 export async function ladeSchuelerZuordnungKataloge(): Promise<Pick<SchuelerZuordnungKataloge, 'ortsteile' | 'schulgliederungen'>> {
@@ -516,12 +494,10 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
 async function bereiteSchuelerLernabschnittVor(
   idSchueler: number,
   idSchuljahresabschnitt: number,
-  row: SchuelerImportRow,
-  k: SchuelerKataloge,
-  idSchulgliederung: number | undefined,
+  zuordnung: SchuelerZuordnung,
+  jahrgangJeKlasse: Map<number, number> | undefined,
 ): Promise<() => Promise<void>> {
-  const klassenID = (k.klassen && resolveByKuerzel(k.klassen, row.klasse)) ?? undefined
-  const jahrgangID = (k.jahrgaenge && resolveByKuerzel(k.jahrgaenge, row.jahrgang)) ?? undefined
+  const { klassenID, jahrgangID, idSchulgliederung } = zuordnung
   const daten: Record<string, unknown> = {}
   if (klassenID !== undefined) daten.klassenID = klassenID
   if (jahrgangID !== undefined) daten.jahrgangID = jahrgangID
@@ -535,7 +511,7 @@ async function bereiteSchuelerLernabschnittVor(
   const vorhanden = vorhandene.find(la => la.wechselNr === 0) ?? vorhandene[0]
   if (vorhanden) return async () => pruefe(await patchLernabschnittsdaten(vorhanden.id, daten))
 
-  const jahrgangNeu = jahrgangID ?? (klassenID === undefined ? undefined : k.jahrgangJeKlasse?.get(klassenID))
+  const jahrgangNeu = jahrgangID ?? (klassenID === undefined ? undefined : jahrgangJeKlasse?.get(klassenID))
   if (jahrgangNeu === undefined) {
     throw new Error('Lernabschnitt fehlt und kann nicht angelegt werden: Jahrgang angeben oder eine Klasse, der ein Jahrgang zugeordnet ist')
   }
@@ -560,7 +536,7 @@ export async function createSchueler(
       await getApiClient().patch(`/schueler/${newId}/stammdaten`, stammdatenPatch)
     }
     const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
-      newId, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
+      newId, idSchuljahresabschnitt, zuordnung, kataloge.jahrgangJeKlasse)
     await schreibeLernabschnitt()
 
     return { success: true, id: newId }
@@ -588,7 +564,7 @@ export async function updateSchueler(
 
     // Vor den Stammdaten vorbereiten: scheitert das, bleibt der Schüler unverändert
     const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
-      idSchueler, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
+      idSchueler, idSchuljahresabschnitt, zuordnung, kataloge.jahrgangJeKlasse)
 
     const patch = { ...schuelerStammdatenUpdatePatch(row), ...schuelerZusatzPatch(row, kataloge), ...zuordnung.adresse }
     if (Object.keys(patch).length > 0) {

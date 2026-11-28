@@ -8,6 +8,7 @@ import {
   updateSchueler,
   fetchSchuelerAktuell,
   buildKlassenMap,
+  buildJahrgangJeKlasseMap,
   fetchKlassenDetails,
   buildJahrgaengeMap,
   fetchJahrgaenge,
@@ -134,8 +135,7 @@ export const useSchuelerStore = defineStore('schueler', () => {
         fetchJahrgaenge(),
       ])
       kataloge.klassen    = buildKlassenMap(klassen)
-      kataloge.jahrgangJeKlasse = new Map(klassen.flatMap(
-        k => typeof k.idJahrgang === 'number' ? [[k.id, k.idJahrgang] as const] : []))
+      kataloge.jahrgangJeKlasse = buildJahrgangJeKlasseMap(klassen)
       kataloge.jahrgaenge = buildJahrgaengeMap(jahrgaenge)
     } catch {
       // Klassen/Jahrgänge nicht verfügbar — Zuordnungen werden übersprungen

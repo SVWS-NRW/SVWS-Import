@@ -61,6 +61,8 @@ export interface ImportKataloge {
   verkehrssprachenById?: Map<string, number>
   /** kuerzel.toLowerCase() → id */
   klassen?: Map<string, number>
+  /** ID der Klasse → ID ihres Jahrgangs (Schülerimport) */
+  jahrgangJeKlasse?: Map<number, number>
   /** kuerzel.toLowerCase() → id */
   jahrgaenge?: Map<string, number>
   /** Daten der Schule zum Anlegen von Klassen */

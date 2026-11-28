@@ -204,6 +204,16 @@ Telefonnummern zu Schülern aus `schueler-stammdaten.csv`. Über Telefonarten, d
 
 ---
 
+### `schueler-betriebe.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Betriebe"
+
+Praktikums- und Ausbildungsbetriebe zu Schülern aus `schueler-stammdaten.csv`. Mit den Betrieben aus `betriebe.csv` zeigt die Datei einen exakten Treffer, eine abweichende Schreibweise mit gleicher Telefonnummer und einen neuen Betrieb, der in zwei Schreibweisen vorkommt.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `betrieb` (oder `idBetrieb`), `plz`, `ort`, `telefon`, `vertragsbeginn`
+
+---
+
 ### `schueler-kaoa.csv`
 
 **Verwendung:** Import-Bereich → Schülerdaten → Tab „KAoA"

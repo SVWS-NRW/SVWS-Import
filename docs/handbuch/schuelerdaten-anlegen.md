@@ -287,6 +287,42 @@ Die Felder „Telefon" und „Mobil" der [Stammdaten](#aufbau-der-csv-datei) sin
 
 Beispieldatei: `examples/schueler-telefonnummern.csv`.
 
+## Betriebe importieren
+
+Im Tab **„Betriebe"** werden Ausbildungs- und Praktikumsbetriebe bei Schülern eingetragen. Eine Zeile entspricht einem Eintrag beim Schüler. Die Betriebe selbst und ihre Daten verwalten Sie im [Betriebe-Import](betriebe-anlegen.md); hier können fehlende Betriebe mit Name, Anschrift und Telefonnummer angelegt werden.
+
+| Spalte | Beschreibung | Beispiel |
+|--------|--------------|----------|
+| `schuelerid` | Optional, hat Vorrang vor Name + Geburtsdatum | `625` |
+| `nachname`, `vorname`, `geburtsdatum` | Schüler (Pflicht ohne Schüler-ID) | `Müller`, `Anna`, `12.04.2007` |
+| `idBetrieb` | ID des Betriebs, optional, hat Vorrang vor dem Namen | `12` |
+| `betrieb` | Name des Betriebs (Pflicht ohne ID) | `REWE Markt GmbH` |
+| `strasse`, `hausnummer`, `plz`, `ort` | Anschrift des Betriebs; ohne eigene Hausnummer wird sie aus der Straße abgetrennt | `Werkstraße`, `4`, `42103`, `Wuppertal` |
+| `telefon` | Telefonnummer des Betriebs | `0202 778800` |
+| `ansprechpartner` | Beim Betrieb vorhandener Ansprechpartner: `Name`, `Rufname Name` oder `Name, Rufname` | `Becker` |
+| `betreuungslehrer` | Kürzel der betreuenden Lehrkraft | `ABC` |
+| `beschaeftigungsart` | Bezeichnung aus dem Katalog (der SVWS-Client zeigt das Feld nur bei BK, SB und WB) | `Ausbildung` |
+| `ausbilder` | Höchstens 30 Zeichen | `S. Weber` |
+| `vertragsbeginn`, `vertragsende` | Datum (TT.MM.JJJJ) | `11.01.2027` |
+| `praktikum`, `erhaeltAnschreiben` | `J`/`N` | `J` |
+
+**Zuordnung des Betriebs:** Eine angegebene ID hat Vorrang; ein zusätzlich angegebener Name muss dazu passen. Ohne ID wird der Betrieb nur bei gleichem Namen (ohne Groß-/Kleinschreibung) automatisch zugeordnet. Weicht dabei die PLZ ab, müssen Sie die Zuordnung bestätigen.
+
+**Betriebe prüfen:** Über alle anderen Betriebe entscheiden Sie unter **„Prüfen"**:
+
+- **Nicht importieren** (Voreinstellung)
+- **Vorhandenem Betrieb zuordnen**
+- **Neu im Katalog anlegen:** Übernommen werden Name (höchstens 50 Zeichen), Straße, Hausnummer, PLZ, Ort und Telefon. PLZ und Ort müssen zusammen im Ortskatalog stehen.
+- **Derselbe wie ein neuer Betrieb der Datei:** für andere Schreibweisen eines Betriebs, den Sie zum Anlegen gewählt haben. So entsteht er nur einmal, unter seinem Namen.
+
+Der Dialog schlägt ähnliche Betriebe aus dem Katalog und aus der Datei vor und nennt den Grund: gleiche **Telefonnummer** (Betrieb, Fax oder Ansprechpartner), gleiche **Adresse** oder ähnlicher **Name**. Bei Telefonnummern spielen Trennzeichen und die Vorwahl `+49` keine Rolle; bei Namen werden unter anderem Rechtsformen und Umlaut-Schreibweisen vereinheitlicht. Kein Vorschlag wird ohne Ihre Entscheidung übernommen; wählen Sie **Vorhandenem Betrieb zuordnen**, ist der ähnlichste Betrieb schon vorausgewählt. Prüfen Sie ihn vor dem **Übernehmen**. Neben jedem Vorschlag steht außerdem **„Zuordnen“**. Bei ähnlichen Betrieben aus der Datei zeigt ein Hinweis darunter, was dabei geschieht; ist über den anderen noch nicht entschieden, wird er zum Anlegen vorgemerkt. Geben Sie deshalb möglichst Telefonnummer und Anschrift mit an.
+
+Angelegt wird ein Betrieb erst, wenn ein Eintrag mit ihm gesendet wird. Je Feld zählt die erste ausgefüllte Angabe aus seinen Zeilen. Die Entscheidungen gelten nur für die geladene Datei. Neue Betriebe haben noch keine Ansprechpartner; lassen Sie dieses Feld leer. Ansprechpartner werden hier nicht angelegt.
+
+**Vorhandene Einträge:** Ein Eintrag gilt als vorhanden, wenn der Schüler denselben Betrieb mit demselben Vertragsbeginn schon hat. Sie wählen zwischen **überspringen** (Standard) und **überschreiben**; leere Zellen ändern nichts.
+
+Beispieldatei: `examples/schueler-betriebe.csv` (setzt die Betriebe aus `betriebe.csv` voraus).
+
 ## KAoA-Daten importieren
 
 Im Tab **„KAoA"** werden Einträge zu **Kein Abschluss ohne Anschluss** angelegt. Schild-NRW hat dafür keinen Export; das Dateiformat ist eigens für SVWS-Import festgelegt. Eine Zeile entspricht einem Eintrag.

@@ -23,6 +23,7 @@
       <button @click="scrollTo('kaoa')">KAoA</button>
       <button @click="scrollTo('sprachen')">Sprachen</button>
       <button @click="scrollTo('vermerke')">Vermerke</button>
+      <button @click="scrollTo('schueler-betriebe')">Schüler Betriebe</button>
       <button @click="scrollTo('zustimmungen')">Einwilligungen &amp; Lernplattformen</button>
       <button @click="scrollTo('lehrer')">Lehrkräfte</button>
       <button @click="scrollTo('klassen')">Klassen</button>
@@ -505,6 +506,38 @@
           <tr><td><code>bemerkung</code></td><td>Telefon</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
           <tr><td><code>gesperrt</code></td><td>Telefon</td><td>Boolean</td><td><code>J</code>/<code>N</code>; für die Weitergabe gesperrt</td></tr>
           <tr><td><code>sortierung</code></td><td>Telefon</td><td>Zahl</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Schüler Betriebe ───────────────────────────────────────────────── -->
+    <div id="schueler-betriebe" class="format-section">
+      <h3>
+        <i class="pi pi-building section-icon" /> Schüler Betriebe
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Eine Zeile entspricht einem Ausbildungs- oder Praktikumsbetrieb eines Schülers. Beispieldatei:
+        <code>schueler-betriebe.csv</code>. Automatisch zugeordnet wird nur über die ID oder den gleichen Namen.
+        Bei anderen Namen oder abweichender PLZ entscheiden Sie vor dem Senden; Vorschläge beruhen auf
+        Telefonnummer, Adresse und Name. Ob ein Eintrag bereits vorhanden ist, wird an Betrieb und
+        Vertragsbeginn erkannt.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>betrieb</code> <span class="required-badge">Pflicht</span></td><td>Betrieb</td><td>Text</td><td>Nicht nötig, wenn <code>idBetrieb</code> angegeben ist; zum Anlegen höchstens 50 Zeichen</td></tr>
+          <tr><td><code>idBetrieb</code></td><td>Betrieb</td><td>Zahl</td><td>Hat Vorrang vor dem Namen</td></tr>
+          <tr><td><code>strasse</code>, <code>hausnummer</code>, <code>plz</code>, <code>ort</code>, <code>telefon</code></td><td>Betrieb</td><td>Text</td><td>Zum Vergleichen und Anlegen</td></tr>
+          <tr><td><code>ansprechpartner</code></td><td>Eintrag</td><td>Text</td><td>Muss beim Betrieb vorhanden sein</td></tr>
+          <tr><td><code>betreuungslehrer</code></td><td>Eintrag</td><td>Text</td><td>Kürzel der Lehrkraft</td></tr>
+          <tr><td><code>beschaeftigungsart</code></td><td>Eintrag</td><td>Text</td><td>Bezeichnung aus dem Katalog</td></tr>
+          <tr><td><code>ausbilder</code></td><td>Eintrag</td><td>Text</td><td>Höchstens 30 Zeichen</td></tr>
+          <tr><td><code>vertragsbeginn</code>, <code>vertragsende</code></td><td>Eintrag</td><td>Datum</td><td></td></tr>
+          <tr><td><code>praktikum</code>, <code>erhaeltAnschreiben</code></td><td>Eintrag</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
         </tbody>
       </table>
     </div>

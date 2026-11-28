@@ -1610,6 +1610,33 @@ export const createSchuelerTelefon = (idSchueler: number, daten: ImportDaten) =>
 export const patchSchuelerTelefon = (idEintrag: number, daten: ImportDaten) =>
   sendeEintrag('patch', `/schueler/telefon/${idEintrag}`, daten)
 
+// ── Betriebe beim Schüler ────────────────────────────────────────────────────
+
+export interface BeschaeftigungsartEintrag {
+  id: number
+  bezeichnung: string | null
+}
+
+export async function fetchBeschaeftigungsarten(): Promise<BeschaeftigungsartEintrag[]> {
+  const response = await getApiClient().get<BeschaeftigungsartEintrag[]>('/beschaeftigungsarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export interface SchuelerBetriebVorhanden {
+  id: number
+  idBetrieb: number
+  vertragsbeginn?: string | null
+}
+
+export const fetchSchuelerBetriebe = (idSchueler: number) =>
+  fetchEintragsListe<SchuelerBetriebVorhanden>(`/schueler/schueler-betriebe/${idSchueler}`)
+
+export const createSchuelerBetrieb = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', '/schueler/schueler-betriebe/create', { ...daten, idSchueler })
+
+export const patchSchuelerBetrieb = (idEintrag: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/schueler-betriebe/${idEintrag}`, daten)
+
 // ── Erzieher ─────────────────────────────────────────────────────────────────
 
 export interface ErzieherartEintrag {

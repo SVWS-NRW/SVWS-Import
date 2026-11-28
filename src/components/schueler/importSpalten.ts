@@ -44,6 +44,24 @@ export const TELEFON_SPALTEN: ImportSpalte[] = [
   { feld: 'sortierung', titel: 'Sortierung', breite: 120 },
 ]
 
+export const SCHUELER_BETRIEB_SPALTEN: ImportSpalte[] = [
+  { feld: 'betriebId', titel: 'ID Betrieb', breite: 110 },
+  { feld: 'betrieb', titel: 'Betrieb', breite: 240, immer: true, langtext: true },
+  { feld: 'strasse', titel: 'Straße', breite: 170 },
+  { feld: 'hausnummer', titel: 'Hausnummer', breite: 120 },
+  { feld: 'plz', titel: 'PLZ', breite: 90 },
+  { feld: 'ort', titel: 'Ort', breite: 140 },
+  { feld: 'telefon', titel: 'Telefon Betrieb', breite: 150 },
+  { feld: 'vertragsbeginn', titel: 'Vertragsbeginn', breite: 140, immer: true },
+  { feld: 'vertragsende', titel: 'Vertragsende', breite: 140, immer: true },
+  { feld: 'ansprechpartner', titel: 'Ansprechpartner', breite: 170 },
+  { feld: 'betreuungslehrer', titel: 'Betreuungslehrkraft', breite: 160 },
+  { feld: 'beschaeftigungsart', titel: 'Beschäftigungsart', breite: 160 },
+  { feld: 'nameAusbilder', titel: 'Ausbilder', breite: 150 },
+  { feld: 'istPraktikum', titel: 'Praktikum', breite: 110 },
+  { feld: 'erhaeltAnschreiben', titel: 'Erhält Anschreiben', breite: 160 },
+]
+
 export const KAOA_SPALTEN: ImportSpalte[] = [
   { feld: 'schuljahr', titel: 'Schuljahr', breite: 110, immer: true },
   { feld: 'abschnitt', titel: 'Abschnitt', breite: 110, immer: true },

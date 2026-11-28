@@ -39,6 +39,10 @@
           Vermerke
           <Badge v-if="vmStore.totalCount > 0" :value="vmStore.totalCount" severity="secondary" class="tab-badge" />
         </Tab>
+        <Tab value="betriebe">
+          Betriebe
+          <Badge v-if="betriebStore.totalCount > 0" :value="betriebStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
         <Tab value="einwilligungen">
           Einwilligungen
           <Badge v-if="ewStore.totalCount > 0" :value="ewStore.totalCount" severity="secondary" class="tab-badge" />
@@ -474,6 +478,11 @@
           <VermerkeImportTab />
         </TabPanel>
 
+        <!-- ── Betriebe ──────────────────────────────────────────────── -->
+        <TabPanel value="betriebe">
+          <SchuelerBetriebeImportTab />
+        </TabPanel>
+
         <!-- ── Einwilligungen ─────────────────────────────────────────── -->
         <TabPanel value="einwilligungen">
           <ZustimmungImportTab
@@ -549,6 +558,8 @@ import VermerkeImportTab from '@/components/schueler/VermerkeImportTab.vue'
 import SprachenImportTab from '@/components/schueler/SprachenImportTab.vue'
 import KAoAImportTab from '@/components/schueler/KAoAImportTab.vue'
 import TelefoneImportTab from '@/components/schueler/TelefoneImportTab.vue'
+import SchuelerBetriebeImportTab from '@/components/schueler/SchuelerBetriebeImportTab.vue'
+import { useSchuelerBetriebeStore } from '@/stores/schuelerBetriebe'
 import { useTelefoneStore } from '@/stores/telefone'
 import { useKAoAStore } from '@/stores/kaoa'
 import { useSprachbelegungenStore, useSprachpruefungenStore } from '@/stores/sprachen'
@@ -570,6 +581,7 @@ const laStore = useLernabschnitteStore()
 const vmStore = useVermerkeStore()
 const kaoaStore = useKAoAStore()
 const telefonStore = useTelefoneStore()
+const betriebStore = useSchuelerBetriebeStore()
 const sprachbelegungStore = useSprachbelegungenStore()
 const sprachpruefungStore = useSprachpruefungenStore()
 const sprachAnzahl = computed(() => sprachbelegungStore.totalCount + sprachpruefungStore.totalCount)

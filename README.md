@@ -51,6 +51,7 @@ Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und 
 | Telefone | Telefonnummern anlegen oder überschreiben; neue Telefonarten nur nach Entscheidung | `/schueler/{id}/telefone`, `/schueler/{id}/telefon`, `/schueler/telefon/{id}`, `/schule/telefonarten` | `schueler-telefonnummern.csv` |
 | Lernabschnittsdaten | Vorhandene Lernabschnitte ändern | `/schueler/lernabschnittsdaten/…` | `schueler-lernabschnitte.csv` |
 | Vermerke | Vermerke anlegen; neue Vermerkarten nur nach Bestätigung | `/schueler/vermerke`, `/schule/vermerkarten` | `schueler-vermerke.csv` |
+| Betriebe | Ausbildungs- und Praktikumsbetriebe eintragen oder überschreiben; neue Betriebe nur nach Entscheidung | `/schueler/schueler-betriebe/…`, `/schule/betriebe`, `/beschaeftigungsarten`, `/lehrer`, `/orte` | `schueler-betriebe.csv` |
 | Einwilligungen | „Abgefragt“ und „Zugestimmt“ ändern | `PATCH /schueler/{id}/einwilligungen/{idArt}` | `schueler-einwilligungen.csv` |
 | Lernplattformen | „Abgefragt“ und Einwilligung zur Nutzung ändern | `PATCH /schueler/{id}/lernplattformen/{idPlattform}` | `schueler-lernplattformen.csv` |
 | Sprachen | Sprachenfolge sowie Sprachprüfungen (HSU, Feststellungsprüfung) anlegen oder überschreiben | `/schueler/{id}/sprachen/…`, `/schueler/{id}/sprache/…` | `schueler-sprachenfolge.csv`, `schueler-sprachpruefungen.csv` |
@@ -283,11 +284,12 @@ Gemeinsame Bausteine der neueren Schüler-Reiter:
 
 | Baustein | Aufgabe | Genutzt von |
 |---|---|---|
-| `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen, KAoA und Telefone |
-| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone |
-| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA, Telefone |
+| `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen, KAoA, Telefone und Betriebe |
+| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone, Betriebe |
+| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA, Telefone, Betriebe |
+| `utils/betriebAehnlichkeit.ts` | Ähnliche Betriebe vorschlagen (Telefonnummer, Adresse, Name) | Betriebe |
 | `components/schueler/ZustimmungImportTab.vue` mit `stores/zustimmungen.ts` | Ein Import für zwei Kataloge | Einwilligungen, Lernplattformen |
-| `components/schueler/importTab.css` | Gemeinsames Layout | Vermerke, Einwilligungen, Lernplattformen, Sprachen, KAoA, Telefone |
+| `components/schueler/importTab.css` | Gemeinsames Layout | Vermerke, Einwilligungen, Lernplattformen, Sprachen, KAoA, Telefone, Betriebe |
 
 Stammdaten, Schulbesuch, Erzieher und Lernabschnittsdaten haben eigene Stores; ihre Tabellen stehen in `views/SchuelerView.vue`.
 

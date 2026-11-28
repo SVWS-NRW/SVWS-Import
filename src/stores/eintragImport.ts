@@ -117,7 +117,7 @@ export function defineEintragStore<Id extends string, R extends SchuelerImportZe
       const row = zeilen().find(r => r._id === id)
       if (!row) return
       Object.assign(row, changes)
-      for (const feld of ['geburtsdatum', 'pruefungsdatum']) {
+      for (const feld of ['geburtsdatum', 'pruefungsdatum', 'vertragsbeginn', 'vertragsende']) {
         if (feld in changes) Object.assign(row, { [feld]: normalisiereDatum(changes[feld].trim()) })
       }
       await bereiteVor(zeilen())

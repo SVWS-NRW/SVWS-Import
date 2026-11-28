@@ -1040,6 +1040,34 @@ export function parseTelefonCsv(file: File): Promise<import('@/models/SchuelerTe
   }))
 }
 
+/** Betriebe beim Schüler (Ausbildung, Praktikum); Adresse und Telefon dienen dem Vergleich und dem Anlegen */
+export function parseSchuelerBetriebeCsv(file: File): Promise<import('@/models/SchuelerBetrieb').SchuelerBetriebImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => {
+    const strasseRaw = t('strasse', 'straße', 'betriebstrasse')
+    const hnr = t('hausnummer', 'hausnr', 'hnr')
+    const [strasse, hausnummer] = hnr ? [strasseRaw, hnr] : splitStrasseHausnummer(strasseRaw)
+    return {
+      betriebId:          t('idbetrieb', 'betriebid'),
+      betrieb:            t('betrieb', 'betriebname', 'betriebsname', 'firma'),
+      strasse,
+      hausnummer,
+      plz:                t('plz', 'postleitzahl'),
+      ort:                t('ort'),
+      telefon:            t('telefon', 'telefonnummer', 'betriebtelefon', 'tel'),
+      ansprechpartner:    t('ansprechpartner'),
+      betreuungslehrer:   t('betreuungslehrer', 'betreuungslehrkraft'),
+      beschaeftigungsart: t('beschaeftigungsart', 'beschäftigungsart'),
+      nameAusbilder:      t('ausbilder', 'nameausbilder', 'betreuer'),
+      vertragsbeginn:     normalisiereDatum(t('vertragsbeginn')),
+      vertragsende:       normalisiereDatum(t('vertragsende')),
+      istPraktikum:       t('praktikum', 'istpraktikum'),
+      erhaeltAnschreiben: t('erhaeltanschreiben', 'erhältanschreiben', 'anschreiben'),
+      _neuerBetrieb:      null,
+      _entscheidung:      null,
+    }
+  })
+}
+
 /**
  * Teilleistungsarten — CSV mit „bezeichnung“, „sortierung“, „sichtbar“ oder der Schild-Export
  * SchuelerTeilleistungen.dat. Aus ihm werden nur die verschiedenen Werte der Spalte „Teilleistung“

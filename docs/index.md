@@ -21,6 +21,7 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 - [Klassen anlegen](handbuch/klassen-anlegen.md)
 - [Jahrgänge anlegen](handbuch/jahrgaenge-anlegen.md)
 - [Fächer anlegen](handbuch/faecher-anlegen.md)
+- [Teilleistungsarten verwalten](handbuch/teilleistungen.md)
 - [Bestehende Schuljahresabschnitte laden](handbuch/schuljahresabschnitte-laden.md)
 - [Neue Schuljahresabschnitte anlegen](handbuch/schuljahresabschnitte-anlegen.md)
 - [Floskeln anzeigen](handbuch/floskeln-anzeigen.md)

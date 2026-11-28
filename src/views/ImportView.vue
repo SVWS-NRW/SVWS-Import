@@ -59,6 +59,10 @@
         <i class="pi pi-book card-icon" />
         <strong>Unterricht</strong>
       </div>
+      <div class="import-card" @click="router.push({ name: 'teilleistungen' })" title="Teilleistungsarten verwalten und importieren">
+        <i class="pi pi-percentage card-icon" />
+        <strong>Teil-<br>leistungen</strong>
+      </div>
       <div class="import-card wizard-card" @click="router.push({ name: 'wizard' })" title="Geführter Import Schritt für Schritt">
         <i class="pi pi-list-check card-icon" />
         <strong>Import-<br>Assistent</strong>

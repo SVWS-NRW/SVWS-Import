@@ -28,6 +28,7 @@
       <button @click="scrollTo('faecher')">Fächer</button>
       <button @click="scrollTo('jahrgaenge')">Jahrgänge</button>
       <button @click="scrollTo('betriebe')">Betriebe</button>
+      <button @click="scrollTo('teilleistungen')">Teilleistungsarten</button>
       <button @click="scrollTo('unterricht')">Unterricht</button>
       <button @click="scrollTo('floskeln')">Floskeln</button>
       <button @click="scrollTo('ankreuz')">Ankreuzkompetenzen</button>
@@ -452,6 +453,29 @@
           <tr><td><code>fehlstunden</code> / <code>SummeFehlstd</code>, <code>fehlstundenunentschuldigt</code></td><td>Fehlstunden</td><td>Zahl</td><td></td></tr>
           <tr><td><code>fehlstundengrenzwert</code></td><td>Fehlstunden</td><td>Zahl</td><td>Berufskolleg</td></tr>
           <tr><td><code>datumvon</code>, <code>datumbis</code></td><td>Zeitraum</td><td>Datum</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Teilleistungsarten ─────────────────────────────────────────────── -->
+    <div id="teilleistungen" class="format-section">
+      <h3>
+        <i class="pi pi-percentage section-icon" /> Teilleistungsarten
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Katalog verwalten und importieren. Beispieldatei: <code>teilleistungsarten.csv</code>. Aus dem Schild-Export
+        <code>SchuelerTeilleistungen.dat</code> werden nur die verschiedenen Teilleistungsarten übernommen.
+        Die Teilleistungen der Schüler folgen später.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Katalog</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
+          <tr><td><code>sortierung</code></td><td>Katalog</td><td>Zahl</td><td>Leer = 32000</td></tr>
+          <tr><td><code>sichtbar</code></td><td>Katalog</td><td>Boolean</td><td><code>J</code>/<code>N</code>; leer = sichtbar</td></tr>
         </tbody>
       </table>
     </div>

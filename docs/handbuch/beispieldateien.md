@@ -134,6 +134,16 @@ Vollständiger Fächerkatalog der Schule. Enthält Kürzel, Langbezeichnungen, Z
 
 ---
 
+### `teilleistungsarten.csv`
+
+**Verwendung:** Import-Bereich → Teilleistungen → Reiter „Teilleistungsarten"
+
+Übliche Teilleistungsarten wie Klassenarbeiten, Klausuren, Projektarbeit und Sonstige Mitarbeit.
+
+**Spalten:** `bezeichnung`, `sortierung`, `sichtbar`
+
+---
+
 ### `jahrgaenge.csv`
 
 **Verwendung:** Import-Bereich → Jahrgänge

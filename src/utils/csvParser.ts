@@ -1017,3 +1017,52 @@ export function parseKAoACsv(file: File): Promise<import('@/models/SchuelerKAoA'
     _jahrgang:       '',
   }))
 }
+
+/**
+ * Teilleistungsarten — CSV mit „bezeichnung“, „sortierung“, „sichtbar“ oder der Schild-Export
+ * SchuelerTeilleistungen.dat. Aus ihm werden nur die verschiedenen Werte der Spalte „Teilleistung“
+ * übernommen; Angaben zu Schülern werden nicht gespeichert.
+ */
+export function parseTeilleistungsartenCsv(file: File): Promise<import('@/models/Teilleistungsart').TeilleistungsartImportRow[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          const lookups = results.data.map(buildLookup)
+          const zeile = (bezeichnung: string, sortierung = '', sichtbar = '') => ({
+            _id: generateId(),
+            _valid: false,
+            _errors: [] as string[],
+            _sent: false,
+            _vorhanden: false,
+            bezeichnung,
+            sortierung,
+            sichtbar,
+          })
+          const spalten = new Set(lookups.flatMap(m => [...m.keys()]))
+          if (!spalten.has('bezeichnung') && spalten.has('teilleistung')) {
+            const namen = new Set(lookups.map(m => get(m, 'teilleistung').trim()).filter(Boolean))
+            resolve([...namen].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).map(n => zeile(n)))
+          } else if (spalten.has('bezeichnung')) {
+            resolve(lookups.map(m => zeile(
+              get(m, 'bezeichnung').trim(),
+              get(m, 'sortierung').trim(),
+              get(m, 'sichtbar', 'istsichtbar').trim(),
+            )))
+          } else {
+            reject(new Error('Die Datei hat weder eine Spalte „bezeichnung“ noch „Teilleistung“'))
+          }
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}

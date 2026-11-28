@@ -16,6 +16,7 @@ import FloskelView from '@/views/FloskelView.vue'
 import AnkreuzkompetenzView from '@/views/AnkreuzkompetenzView.vue'
 import OrtsteileView from '@/views/OrtsteileView.vue'
 import UnterrichtView from '@/views/UnterrichtView.vue'
+import TeilleistungenView from '@/views/TeilleistungenView.vue'
 import HelpView from '@/views/HelpView.vue'
 
 declare module 'vue-router' {
@@ -121,6 +122,12 @@ const router = createRouter({
       path: '/unterricht',
       name: 'unterricht',
       component: UnterrichtView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/teilleistungen',
+      name: 'teilleistungen',
+      component: TeilleistungenView,
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {

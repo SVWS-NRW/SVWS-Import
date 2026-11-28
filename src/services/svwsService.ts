@@ -17,6 +17,7 @@ import { betriebImportToApi, ansprechpartnerImportToApi, type BetriebImportRow, 
 import { ortsteilImportToApi, type OrtsteilImportRow, type OrtsteilDetails } from '@/models/Ortsteile'
 import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge } from './katalogService'
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
+import type { Teilleistungsart, TeilleistungsartDaten } from '@/models/Teilleistungsart'
 import type { ErzieherStammdatenPayload, ErzieherStammdaten } from '@/models/SchuelerErzieher'
 import type { Zustimmung } from '@/models/SchuelerZustimmung'
 import type { ImportDaten } from '@/models/SchuelerImportZeile'
@@ -54,6 +55,47 @@ export async function deleteFloskeln(ids: number[]): Promise<UploadResult> {
     return { success: true }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+// ── Teilleistungsarten ───────────────────────────────────────────────────────
+
+export async function fetchTeilleistungsarten(): Promise<Teilleistungsart[]> {
+  const response = await getApiClient().get<Teilleistungsart[]>('/teilleistungsarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export async function createTeilleistungsart(daten: TeilleistungsartDaten): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient().post<Teilleistungsart>('/teilleistungsarten', daten)
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export async function patchTeilleistungsart(id: number, patch: Partial<TeilleistungsartDaten>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch(`/teilleistungsarten/${id}`, patch)
+    return { success: true, id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export interface LoeschErgebnis {
+  id: number
+  success: boolean
+  log?: string[]
+}
+
+/** Der Server meldet je ID, ob gelöscht wurde; verwendete Arten bleiben erhalten */
+export async function deleteTeilleistungsarten(ids: number[]): Promise<LoeschErgebnis[]> {
+  try {
+    const response = await getApiClient().delete<LoeschErgebnis[]>('/teilleistungsarten', { data: ids })
+    return Array.isArray(response.data) ? response.data : []
+  } catch (error: unknown) {
+    throw new Error(toAppError(error).messageUser)
   }
 }
 

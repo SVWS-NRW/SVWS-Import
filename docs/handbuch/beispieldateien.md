@@ -124,6 +124,30 @@ Vollständige Lehrkräfteliste mit persönlichen Daten, Kürzel und Dienstbezeic
 
 ---
 
+### `lehrer-personaldaten.csv`, `lehrer-einwilligungen.csv` und `lehrer-lernplattformen.csv`
+
+**Verwendung:** Import-Bereich → Lehrerdaten → Tab „Personaldaten", „Einwilligungen" bzw. „Lernplattformen"
+
+Angaben zu Lehrkräften aus `lehrkraefte.csv`, zugeordnet über das Kürzel. Die Einwilligungsart `Foto` (für Lehrkräfte) bzw. die Lernplattformen `Moodle` und `IServ` müssen im Katalog der Schule vorhanden sein oder in der Datei angepasst werden. Spalten: siehe [Lehrerdaten anlegen](lehrerdaten-anlegen.md#personaldaten-importieren).
+
+---
+
+### `lehrer-abschnittsdaten.csv` und `lehrer-stunden-funktionen.csv`
+
+**Verwendung:** Import-Bereich → Lehrerdaten → Tab „Abschnittsdaten" bzw. „Stunden und Funktionen"
+
+Angaben zum Schuljahresabschnitt 2026/2 für Lehrkräfte aus `lehrkraefte.csv`. Der Abschnitt muss in SVWS vorhanden sein. Die Funktion `SV-Lehrkraft` muss im Katalog der schulinternen Funktionen stehen oder in der Datei angepasst werden; die Stundengründe sind Beispiele für ein Gymnasium. Spalten: siehe [Lehrerdaten anlegen](lehrerdaten-anlegen.md#abschnittsdaten-importieren).
+
+---
+
+### `lehrer-lehraemter.csv` und `lehrer-unterrichtsfaecher.csv`
+
+**Verwendung:** Import-Bereich → Lehrerdaten → Tab „Lehrämter" bzw. „Unterrichtsfächer"
+
+Lehrämter mit Lehrbefähigungen und Fachrichtungen sowie Unterrichtsfächer zu Lehrkräften aus `lehrkraefte.csv`. Die Fächer `D`, `E` und `M` müssen in SVWS vorhanden sein (z. B. aus `faecher.csv`). Die Befähigungen sind erfunden. Spalten: siehe [Lehrerdaten anlegen](lehrerdaten-anlegen.md#lehraemter-befaehigungen-und-fachrichtungen-importieren).
+
+---
+
 ### `faecher.csv`
 
 **Verwendung:** Import-Bereich → Fächer

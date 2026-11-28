@@ -32,7 +32,7 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 
 ### Direktimport (Kacheln unter `/import`)
 
-- Schülerdaten (Reiter siehe unten) und Lehrerdaten
+- Schülerdaten und Lehrerdaten (Reiter siehe unten)
 - Klassen, Jahrgänge, Fächer, Schuljahresabschnitte
 - Floskeln und Ankreuzkompetenzen
 - Betriebe (mit Ansprechpartnern) und Ortsteile
@@ -57,6 +57,21 @@ Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und 
 | Sprachen | Sprachenfolge sowie Sprachprüfungen (HSU, Feststellungsprüfung) anlegen oder überschreiben | `/schueler/{id}/sprachen/…`, `/schueler/{id}/sprache/…` | `schueler-sprachenfolge.csv`, `schueler-sprachpruefungen.csv` |
 | KAoA | KAoA-Einträge anlegen oder überschreiben | `/schueler/{id}/kaoa…` | `schueler-kaoa.csv` |
 
+### Reiter der Lehrerdaten
+
+| Reiter | Wirkung | Endpunkte (unter `/db/{schema}`) | Beispieldatei in `examples/` |
+|---|---|---|---|
+| Stammdaten | Lehrkräfte anlegen | `/lehrer/create` | `lehrkraefte.csv` |
+| Personaldaten | Ident-, Akten- und LBV-Nummern sowie Zu- und Abgang ändern | `PATCH /lehrer/{id}/personaldaten` | `lehrer-personaldaten.csv` |
+| Abschnittsdaten | Grunddaten je Schuljahresabschnitt anlegen oder überschreiben | `/lehrer/personalabschnittsdaten`, `/lehrer/{id}/personaldaten`, `/schule/schulen` | `lehrer-abschnittsdaten.csv` |
+| Stunden und Funktionen | Anrechnungen, Mehr- und Minderleistung anlegen oder überschreiben, Funktionen anlegen | `/lehrer/personalabschnittsdaten/{art}/…`, `/lehrer/funktionen`, `/schule/schulinterne-funktionen` | `lehrer-stunden-funktionen.csv` |
+| Lehrämter | Lehrämter, Lehrbefähigungen und Fachrichtungen anlegen; Anerkennungsgrund ändern | `/lehrer/personaldaten/lehramt…`, `/lehrer/{id}/personaldaten` | `lehrer-lehraemter.csv` |
+| Unterrichtsfächer | Unterrichtsfächer anlegen oder überschreiben | `/lehrer/personaldaten/unterrichtsfach…`, `/lehrer/{id}/personaldaten/unterrichtsfach`, `/faecher` | `lehrer-unterrichtsfaecher.csv` |
+| Einwilligungen | „Abgefragt“ und „Zugestimmt“ ändern | `PATCH /lehrer/{id}/einwilligungen/{idArt}` | `lehrer-einwilligungen.csv` |
+| Lernplattformen | „Abgefragt“ und Einwilligung zur Nutzung ändern | `PATCH /lehrer/{id}/lernplattformen/{idPlattform}` | `lehrer-lernplattformen.csv` |
+
+Lehrkräfte werden über Lehrer-ID, sonst Kürzel, sonst Nachname und Vorname zugeordnet; die Lehrerliste der API enthält kein Geburtsdatum. Die Schulleitung (`/lehrer/schulleitung`) wird noch nicht importiert.
+
 Der Teilleistungsarten-Katalog nutzt `/teilleistungsarten`, Beispieldatei `teilleistungsarten.csv`.
 
 Die Spalten der Dateien beschreibt das [Anwenderhandbuch](docs/index.md).
@@ -68,8 +83,10 @@ Stand der Prüfung gegen 1.6.0-SNAPSHOT (November 2026). Bei neuen Serverversion
 | Bereich | Einschränkung |
 |---|---|
 | Lernabschnittsdaten | Angelegt wird nur mit WechselNr 0. Abschlüsse werden nicht übertragen: `PATCH /abschluesse/…` unterstützt nur GE, SK und PS (Jahrgang 9 und 10, ohne gymnasiale Oberstufe, nur allgemeinbildend). |
+| Lehrer-Abschnittsdaten und Stunden | Der Server verhindert weder doppelte Abschnittsdaten noch doppelte Stundeneinträge; SVWS-Import liest deshalb vor jedem Schreiben. Bei Minderleistungen sowie Rechtsverhältnis, Beschäftigungsart und Einsatzstatus prüft er die Gültigkeit im Schuljahr nicht, SVWS-Import tut es. Die Schulform wird nicht geprüft. |
+| Lehrämter, Unterrichtsfächer | Der Server verhindert keine doppelten Einträge; SVWS-Import liest vor jedem Schreiben. Ob eine Fachrichtung zum Lehramt passt, wird nicht geprüft. |
 | Vermerke | Datum und Verfasser setzt der Server (Tag des Imports, angemeldeter Benutzer). Eine Anfrage mit diesen Feldern lehnt er ab. |
-| Einwilligungen, Lernplattformen | Die Einträge je Schüler legt der Server selbst an, die API ändert sie nur. Benutzername und Initialkennwort der Lernplattformen sind nicht änderbar. |
+| Einwilligungen, Lernplattformen | Die Einträge je Schüler bzw. Lehrkraft legt der Server selbst an, die API ändert sie nur. Benutzername und Initialkennwort der Lernplattformen sind nicht änderbar. |
 | Schüler-Teilleistungen | Keine Endpunkte zum Anlegen. Ändern ist nur über die Notenmodul-Schnittstellen (ENM) möglich, was SVWS-Import nicht nutzt. Der Reiter ist ein Platzhalter. |
 
 Nicht durch den Server bedingt: Von den Lernplattform-Einwilligungen bleiben Audio- und Videokonferenz bewusst unverändert.
@@ -288,7 +305,12 @@ Gemeinsame Bausteine der neueren Schüler-Reiter:
 | `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone, Betriebe |
 | `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA, Telefone, Betriebe |
 | `utils/betriebAehnlichkeit.ts` | Ähnliche Betriebe vorschlagen (Telefonnummer, Adresse, Name) | Betriebe |
-| `components/schueler/ZustimmungImportTab.vue` mit `stores/zustimmungen.ts` | Ein Import für zwei Kataloge | Einwilligungen, Lernplattformen |
+| `stores/personImport.ts` mit `stores/personAbgleich.ts` | `definePersonImportStore`: Angaben zu vorhandenen Personen ändern; die Zuordnung von Schülern bzw. Lehrkräften ist austauschbar | Einwilligungen und Lernplattformen (Schüler und Lehrkräfte), Personaldaten |
+| `components/person/PersonImportTab.vue` | Werkzeugleiste und Tabelle zu diesen Stores | wie oben |
+| `components/person/ZustimmungImportTab.vue` mit `stores/zustimmungen.ts` | Ein Import für zwei Kataloge und beide Personenarten | Einwilligungen, Lernplattformen |
+| `stores/lehrerAbschnitt.ts` mit `utils/lehrerAbschnittPruefung.ts` | Importe je Lehrkraft und Schuljahresabschnitt | Abschnittsdaten, Stunden und Funktionen |
+| `stores/lehrerQualifikation.ts` mit `utils/lehrerQualifikationPruefung.ts` | Importe von Befähigungen und Fächern | Lehrämter, Unterrichtsfächer |
+| `utils/lehrerAbgleich.ts` | Lehrkräfte über ID, Kürzel oder Name zuordnen | Reiter der Lehrerdaten außer Stammdaten |
 | `components/schueler/importTab.css` | Gemeinsames Layout | Vermerke, Einwilligungen, Lernplattformen, Sprachen, KAoA, Telefone, Betriebe |
 
 Stammdaten, Schulbesuch, Erzieher und Lernabschnittsdaten haben eigene Stores; ihre Tabellen stehen in `views/SchuelerView.vue`.

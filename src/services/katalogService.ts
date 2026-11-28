@@ -349,19 +349,21 @@ export interface LernabschnittAsdKataloge {
   organisationsformenWB: HistorisierterKatalog
 }
 
+function historisierterKatalog(katalog: AllinoneKatalog | undefined): HistorisierterKatalog {
+  const map: HistorisierterKatalog = new Map()
+  for (const entry of (katalog?.daten ?? [])) {
+    for (const h of entry.historie) {
+      if (!h.kuerzel || typeof h.id !== 'number') continue
+      const key = h.kuerzel.trim().toUpperCase()
+      map.set(key, [...(map.get(key) ?? []), h])
+    }
+  }
+  return map
+}
+
 export async function fetchLernabschnittAsdKataloge(): Promise<LernabschnittAsdKataloge> {
   const data = await fetchAllInOne()
-  const toMap = (katalog: AllinoneKatalog | undefined): HistorisierterKatalog => {
-    const map: HistorisierterKatalog = new Map()
-    for (const entry of (katalog?.daten ?? [])) {
-      for (const h of entry.historie) {
-        if (!h.kuerzel || typeof h.id !== 'number') continue
-        const key = h.kuerzel.trim().toUpperCase()
-        map.set(key, [...(map.get(key) ?? []), h])
-      }
-    }
-    return map
-  }
+  const toMap = historisierterKatalog
   return {
     schulgliederungen:            toMap(data['Schulgliederung']),
     klassenarten:                 toMap(data['Klassenart']),
@@ -376,6 +378,88 @@ export function resolveHistorisierteId(katalog: HistorisierterKatalog, kuerzel: 
   const eintraege = katalog.get(kuerzel.trim().toUpperCase())
   const h = eintraege?.find(e => (e.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (e.gueltigBis ?? Infinity))
   return h ? h.id : null
+}
+
+// ── Zu- und Abgangsgründe der Lehrkräfte ─────────────────────────────────────
+
+/** Kürzel (lowercase) → Kürzel in der Schreibweise des Katalogs */
+export interface LehrerGrundKataloge {
+  zugangsgrund: Map<string, string>
+  abgangsgrund: Map<string, string>
+}
+
+export async function fetchLehrerGrundKataloge(): Promise<LehrerGrundKataloge> {
+  const data = await fetchAllInOne()
+  const toMap = (name: string): Map<string, string> => {
+    const katalog = data[name]
+    if (!katalog) throw new Error(`Katalog „${name}“ fehlt in allinone.json`)
+    return new Map(katalog.daten.flatMap(e => e.historie.map(h => [h.kuerzel.toLowerCase(), h.kuerzel] as const)))
+  }
+  return { zugangsgrund: toMap('LehrerZugangsgrund'), abgangsgrund: toMap('LehrerAbgangsgrund') }
+}
+
+// ── Abschnittsbezogene Lehrerdaten ───────────────────────────────────────────
+
+export interface LehrerAbschnittKataloge {
+  rechtsverhaeltnisse: HistorisierterKatalog
+  beschaeftigungsarten: HistorisierterKatalog
+  einsatzstatus: HistorisierterKatalog
+  gruende: Record<'anrechnung' | 'mehrleistung' | 'minderleistung', HistorisierterKatalog>
+}
+
+export async function fetchLehrerAbschnittKataloge(): Promise<LehrerAbschnittKataloge> {
+  const data = await fetchAllInOne()
+  const lade = (name: string) => {
+    if (!data[name]) throw new Error(`Katalog „${name}“ fehlt in allinone.json`)
+    return historisierterKatalog(data[name])
+  }
+  return {
+    rechtsverhaeltnisse:  lade('LehrerRechtsverhaeltnis'),
+    beschaeftigungsarten: lade('LehrerBeschaeftigungsart'),
+    einsatzstatus:        lade('LehrerEinsatzstatus'),
+    gruende: {
+      anrechnung:     lade('LehrerAnrechnungsgrund'),
+      mehrleistung:   lade('LehrerMehrleistungsarten'),
+      minderleistung: lade('LehrerMinderleistungsarten'),
+    },
+  }
+}
+
+// ── Lehrämter, Lehrbefähigungen und Fachrichtungen ───────────────────────────
+
+/** Schlüssel (Großschreibung) → IDs */
+export type SchluesselKatalog = Map<string, { id: number; alleIds: number[] }>
+
+export interface LehrerQualifikationKataloge {
+  lehramt: SchluesselKatalog
+  lehrbefaehigung: SchluesselKatalog
+  fachrichtung: SchluesselKatalog
+  anerkennung: Record<'lehramt' | 'lehrbefaehigung' | 'fachrichtung', SchluesselKatalog>
+}
+
+/**
+ * Befähigungen gelten über ihre Katalogfassung hinaus. Deshalb wird kein Schlüssel wegen seines Alters
+ * abgelehnt: Gesendet wird die im Schuljahr gültige Fassung, sonst die neueste.
+ */
+export async function fetchLehrerQualifikationKataloge(schuljahr: number): Promise<LehrerQualifikationKataloge> {
+  const data = await fetchAllInOne()
+  const lade = (name: string): SchluesselKatalog => {
+    if (!data[name]) throw new Error(`Katalog „${name}“ fehlt in allinone.json`)
+    return new Map([...historisierterKatalog(data[name])].map(([schluessel, eintraege]) => {
+      const gueltig = eintraege.find(e => (e.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (e.gueltigBis ?? Infinity))
+      return [schluessel, { id: (gueltig ?? eintraege[eintraege.length - 1]).id, alleIds: eintraege.map(e => e.id) }]
+    }))
+  }
+  return {
+    lehramt:         lade('LehrerLehramt'),
+    lehrbefaehigung: lade('LehrerLehrbefaehigung'),
+    fachrichtung:    lade('LehrerFachrichtung'),
+    anerkennung: {
+      lehramt:         lade('LehrerLehramtAnerkennung'),
+      lehrbefaehigung: lade('LehrerLehrbefaehigungAnerkennung'),
+      fachrichtung:    lade('LehrerFachrichtungAnerkennung'),
+    },
+  }
 }
 
 // ── Sprachen ─────────────────────────────────────────────────────────────────

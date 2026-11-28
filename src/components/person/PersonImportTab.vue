@@ -9,7 +9,7 @@
       />
       <div class="action-buttons">
         <Button
-          v-tooltip.top="'Schülerliste und Katalog neu aus Datenbank laden'"
+          v-tooltip.top="`${listeLabel} und Kataloge neu aus Datenbank laden`"
           icon="pi pi-refresh"
           severity="secondary"
           size="small"
@@ -57,15 +57,13 @@
     </Message>
     <Message v-if="uploadResult" :severity="uploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="uploadResult = null">
       {{ uploadResult.updated }} Einträge aktualisiert
+      <span v-if="uploadResult.created > 0">, {{ uploadResult.created }} angelegt</span>
+      <span v-if="uploadResult.skipped > 0">, {{ uploadResult.skipped }} übersprungen (bereits vorhanden)</span>
       <span v-if="uploadResult.failed > 0">, {{ uploadResult.failed }} fehlgeschlagen</span>
     </Message>
 
     <Message v-if="store.rows.length === 0" severity="info" :closable="false" class="hint-msg">
-      CSV-Datei (z.&nbsp;B. <strong>{{ beispieldatei }}</strong>) mit den Spalten <strong>Nachname</strong>,
-      <strong>Vorname</strong>, <strong>Geburtsdatum</strong> (oder <strong>Schüler-ID</strong>),
-      <strong>{{ eintragLabel }}</strong> (oder <strong>{{ idSpalten[0] }}</strong>), <strong>Abgefragt</strong>
-      und <strong>Zugestimmt</strong> (J/N) laden.
-      Leere Zellen ändern nichts. {{ hinweis }}
+      <slot name="hinweis" />
     </Message>
 
     <ag-grid-vue
@@ -99,21 +97,28 @@ import Message from 'primevue/message'
 import { useConfirm } from 'primevue/useconfirm'
 import ImportStats from '@/components/ImportStats.vue'
 import { useDarkMode } from '@/composables/useDarkMode'
-import type { ZustimmungStore, ZustimmungUploadErgebnis } from '@/stores/zustimmungen'
-import type { SchuelerZustimmungImportRow } from '@/models/SchuelerZustimmung'
-import { parseSchuelerZustimmungCsv } from '@/utils/csvParser'
+import type { PersonArt, PersonImportZeile } from '@/models/PersonImport'
+import type { PersonImportErgebnis, PersonImportTabStore } from '@/stores/personImport'
+
+export interface PersonImportSpalte {
+  field: string
+  headerName: string
+  width: number
+  flex?: number
+  /** Spalte nur zeigen, wenn sie in der Datei gefüllt ist */
+  nurWennGefuellt?: boolean
+}
 
 const props = defineProps<{
-  store: ZustimmungStore
-  /** Überschrift der Katalogspalte, z. B. „Einwilligungsart“ */
-  eintragLabel: string
-  /** Akzeptierte Spaltennamen der Katalogspalte in der Datei */
-  eintragSpalten: string[]
-  /** Akzeptierte Spaltennamen der ID-Spalte; der erste wird im Hinweistext genannt */
-  idSpalten: string[]
-  beispieldatei: string
-  hinweis?: string
+  store: PersonImportTabStore
+  person: PersonArt
+  /** Liest die Datei in die Zeilen des Stores ein */
+  parse: (file: File) => Promise<PersonImportZeile[]>
+  /** Fachliche Spalten rechts von der Zuordnung */
+  spalten: PersonImportSpalte[]
 }>()
+
+const listeLabel = computed(() => props.person === 'schueler' ? 'Schülerliste' : 'Lehrerliste')
 
 // Der Store wird je Tab fest übergeben und wechselt nicht
 const store = props.store
@@ -123,7 +128,7 @@ const { isDark } = useDarkMode()
 const parsing = ref(false)
 const parseError = ref('')
 const lookupError = ref('')
-const uploadResult = ref<ZustimmungUploadErgebnis | null>(null)
+const uploadResult = ref<PersonImportErgebnis | null>(null)
 const gridApi = ref<GridApi | null>(null)
 const fileKey = ref(0)
 const selectedCount = ref(0)
@@ -144,11 +149,11 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
   lookupError.value = ''
   uploadResult.value = null
   try {
-    const rows = await parseSchuelerZustimmungCsv(file, props.eintragSpalten, props.idSpalten)
+    const rows = await props.parse(file)
     if (rows.length === 0) throw new Error('Keine Datensätze gefunden')
     if (!store.lookupLoaded) {
       const result = await store.loadLookup()
-      if (result.error) lookupError.value = `Schülerliste und Katalog konnten nicht geladen werden: ${result.error} — Abgleich nicht möglich.`
+      if (result.error) lookupError.value = `${listeLabel.value} und Kataloge konnten nicht geladen werden: ${result.error} — Abgleich nicht möglich.`
     }
     store.setRows(rows)
   } catch (e) {
@@ -191,27 +196,27 @@ function confirmClear(): void {
   })
 }
 
-function onCellChanged(event: CellValueChangedEvent<SchuelerZustimmungImportRow>): void {
+function onCellChanged(event: CellValueChangedEvent<PersonImportZeile>): void {
   if (event.data) {
-    store.updateRow(event.data._id, { [event.colDef.field as string]: event.newValue ?? '' })
+    store.updateRow(event.data._id, { [event.colDef.field as string]: String(event.newValue ?? '') })
     gridApi.value?.redrawRows()
   }
 }
 
-function onCellClicked(event: CellClickedEvent<SchuelerZustimmungImportRow>): void {
+function onCellClicked(event: CellClickedEvent<PersonImportZeile>): void {
   if (event.colDef.colId === 'loeschen' && event.data && !event.data._sent && !store.uploading) {
     store.deleteRow(event.data._id)
     gridApi.value?.redrawRows()
   }
 }
 
-function getRowId(params: GetRowIdParams<SchuelerZustimmungImportRow>): string {
+function getRowId(params: GetRowIdParams<PersonImportZeile>): string {
   return params.data._id
 }
 
 const rowClassRules = {
-  'row-sent':  (params: { data?: SchuelerZustimmungImportRow }) => !!params.data?._sent,
-  'row-error': (params: { data?: SchuelerZustimmungImportRow }) => !!params.data && !params.data._valid && !params.data._sent,
+  'row-sent':  (params: { data?: PersonImportZeile }) => !!params.data?._sent,
+  'row-error': (params: { data?: PersonImportZeile }) => !!params.data && !params.data._valid && !params.data._sent,
 }
 
 const defaultColDef: ColDef = {
@@ -222,38 +227,53 @@ const defaultColDef: ColDef = {
   minWidth: 80,
 }
 
-const columnDefs = computed<ColDef<SchuelerZustimmungImportRow>[]>(() => {
-  const hatSchuelerId = store.rows.some(r => !!r.schuelerId)
-  const hatEintragId = store.rows.some(r => !!r.eintragId)
+const columnDefs = computed<ColDef<PersonImportZeile>[]>(() => {
+  const wert = (row: PersonImportZeile, feld: string) => String((row as unknown as Record<string, unknown>)[feld] ?? '')
+  const gefuellt = (feld: string) => store.rows.some(r => !!wert(r, feld))
   const fehlerStyle = (feld: string) =>
-    (p: { data?: SchuelerZustimmungImportRow }) => p.data?._fehlerFelder.includes(feld) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null
-  const col = (field: keyof SchuelerZustimmungImportRow & string, headerName: string, width: number): ColDef<SchuelerZustimmungImportRow> =>
-    ({ field, headerName, width, headerTooltip: headerName, cellStyle: fehlerStyle(field) })
+    (p: { data?: PersonImportZeile }) => p.data?._fehlerFelder.includes(feld) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null
+  const col = (field: string, headerName: string, width: number): ColDef<PersonImportZeile> =>
+    ({ field: field as keyof PersonImportZeile & string, headerName, width, headerTooltip: headerName, cellStyle: fehlerStyle(field) })
+  const markierbar = { pinned: 'left' as const, checkboxSelection: true, headerCheckboxSelection: true }
+  const personSpalten: ColDef<PersonImportZeile>[] = props.person === 'schueler'
+    ? [
+        { ...col('nachname', 'Nachname', 150), ...markierbar },
+        { ...col('vorname', 'Vorname', 130), pinned: 'left' },
+        { ...col('geburtsdatum', 'Geburtsdatum', 130), pinned: 'left' },
+        { ...col('personId', 'Schüler-ID', 110), pinned: 'left', hide: !gefuellt('personId') },
+      ]
+    : [
+        { ...col('kuerzel', 'Kürzel', 120), ...markierbar },
+        { ...col('nachname', 'Nachname', 150), pinned: 'left' },
+        { ...col('vorname', 'Vorname', 130), pinned: 'left' },
+        { ...col('personId', 'Lehrer-ID', 110), pinned: 'left', hide: !gefuellt('personId') },
+      ]
   return [
-    { ...col('nachname', 'Nachname', 150), pinned: 'left', checkboxSelection: true, headerCheckboxSelection: true },
-    { ...col('vorname', 'Vorname', 130), pinned: 'left' },
-    { ...col('geburtsdatum', 'Geburtsdatum', 130), pinned: 'left' },
-    { ...col('schuelerId', 'Schüler-ID', 110), pinned: 'left', hide: !hatSchuelerId },
+    ...personSpalten,
     {
       headerName: 'Abgleich', width: 120, pinned: 'left', editable: false, sortable: false, filter: false,
-      cellRenderer: (params: { data: SchuelerZustimmungImportRow }) => {
+      cellRenderer: (params: { data: PersonImportZeile }) => {
         switch (params.data._lookupStatus) {
-          case 'ok':        return `<span style="color:#22c55e" title="ID: ${params.data._schuelerId}">✔ Gefunden</span>`
+          case 'ok':        return `<span style="color:#22c55e" title="ID: ${params.data._personId}">✔ Gefunden</span>`
           case 'not_found': return '<span style="color:#ef4444">✖ Nicht gefunden</span>'
           case 'ambiguous': return '<span style="color:#f59e0b">⚠ Nicht eindeutig</span>'
-          case 'mismatch':  return '<span style="color:#ef4444" title="Name/Geburtsdatum passen nicht zur Schüler-ID">✖ ID passt nicht</span>'
+          case 'mismatch':  return '<span style="color:#ef4444" title="Die Angaben der Zeile passen nicht zusammen">✖ Passt nicht</span>'
           default:          return '<span style="color:#94a3b8">⋯ Ausstehend</span>'
         }
       },
     },
-    { ...col('eintragId', `ID ${props.eintragLabel}`, 180), hide: !hatEintragId },
-    { ...col('eintrag', props.eintragLabel, 220), flex: 1 },
-    col('abgefragt', 'Abgefragt', 120),
-    col('zugestimmt', 'Zugestimmt', 130),
+    ...props.spalten.map(s => ({
+      ...col(s.field, s.headerName, s.width),
+      flex: s.flex,
+      hide: !!s.nurWennGefuellt && !gefuellt(s.field),
+    })),
     {
       headerName: 'Importstatus', width: 140, editable: false,
       tooltipValueGetter: (params) => params.data?._errors.join('; '),
-      cellRenderer: (params: { data: SchuelerZustimmungImportRow }) => {
+      cellRenderer: (params: { data: PersonImportZeile }) => {
+        if (params.data._result === 'angelegt') return '<span style="color:#22c55e">✔ Angelegt</span>'
+        if (params.data._result === 'ueberschrieben') return '<span style="color:#3b82f6">✎ Überschrieben</span>'
+        if (params.data._result === 'uebersprungen') return '<span style="color:#f59e0b">⏭ Übersprungen</span>'
         if (params.data._sent) return '<span style="color:#22c55e">✔ Gesendet</span>'
         if (!params.data._valid) return '<span style="color:#ef4444">✖ Fehler</span>'
         return '<span style="color:#f59e0b">● Bereit</span>'
@@ -261,7 +281,7 @@ const columnDefs = computed<ColDef<SchuelerZustimmungImportRow>[]>(() => {
     },
     {
       colId: 'loeschen', headerName: '', width: 60, editable: false, sortable: false, filter: false,
-      cellRenderer: (params: { data: SchuelerZustimmungImportRow }) =>
+      cellRenderer: (params: { data: PersonImportZeile }) =>
         params.data._sent
           ? ''
           : '<button style="border:none;background:none;cursor:pointer;color:#ef4444;font-size:1rem" title="Zeile löschen">✕</button>',
@@ -270,4 +290,4 @@ const columnDefs = computed<ColDef<SchuelerZustimmungImportRow>[]>(() => {
 })
 </script>
 
-<style scoped src="./importTab.css"></style>
+<style scoped src="../schueler/importTab.css"></style>

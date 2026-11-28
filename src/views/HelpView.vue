@@ -672,6 +672,54 @@
       </table>
     </div>
 
+    <!-- ── Lehrkräfte: Personaldaten, Einwilligungen, Lernplattformen ────── -->
+    <div class="format-section">
+      <h3>
+        <i class="pi pi-id-card section-icon" /> Lehrkräfte: Personaldaten, Abschnittsdaten, Befähigungen, Einwilligungen
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Diese Reiter unter <strong>Lehrerdaten</strong> ändern nur vorhandene Lehrkräfte (CSV-Dateien).
+        Zugeordnet wird über die <code>Lehrer-ID</code>, sonst über das <code>kuerzel</code>, sonst über
+        <code>nachname</code> und <code>vorname</code>. Leere Zellen ändern nichts. Beispieldateien:
+        <code>lehrer-personaldaten.csv</code>, <code>lehrer-abschnittsdaten.csv</code>, <code>lehrer-stunden-funktionen.csv</code>, <code>lehrer-lehraemter.csv</code>, <code>lehrer-unterrichtsfaecher.csv</code>, <code>lehrer-einwilligungen.csv</code>, <code>lehrer-lernplattformen.csv</code>
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr class="cat-row"><td colspan="4">Personaldaten</td></tr>
+          <tr><td><code>identNrTeil1</code>, <code>identNrTeil2SerNr</code></td><td>Identifikation</td><td>Text</td><td>Höchstens 10 bzw. 5 Zeichen</td></tr>
+          <tr><td><code>personalaktennummer</code>, <code>lbvPersonalnummer</code></td><td>Identifikation</td><td>Text</td><td>Höchstens 20 bzw. 15 Zeichen</td></tr>
+          <tr><td><code>lbvVerguetungsschluessel</code></td><td>Identifikation</td><td>Text</td><td>1 Zeichen</td></tr>
+          <tr><td><code>zugangsdatum</code>, <code>abgangsdatum</code></td><td>Zu-/Abgang</td><td>Datum</td><td><code>TT.MM.JJJJ</code> oder <code>JJJJ-MM-TT</code></td></tr>
+          <tr><td><code>zugangsgrund</code></td><td>Zu-/Abgang</td><td>Text</td><td><code>NEU</code>, <code>AndBuLand</code>, <code>WECHSEL</code>, <code>WIEDER</code>, <code>SONSTIG</code></td></tr>
+          <tr><td><code>abgangsgrund</code></td><td>Zu-/Abgang</td><td>Text</td><td><code>RUHEST</code>, <code>UNFÄHIGK</code>, <code>TOD</code>, <code>AndBuLand</code>, <code>WECHSEL</code>, <code>BEFRIST</code>, <code>SONSTIG</code></td></tr>
+          <tr class="cat-row"><td colspan="4">Abschnittsdaten sowie Stunden und Funktionen</td></tr>
+          <tr><td><code>schuljahr</code>, <code>abschnitt</code> <span class="required-badge">Pflicht</span></td><td>Abschnitt</td><td>Zahl</td><td>Der Abschnitt muss im SVWS-Server vorhanden sein</td></tr>
+          <tr><td><code>pflichtstundensoll</code></td><td>Abschnittsdaten</td><td>Zahl</td><td>z.&nbsp;B. <code>25,5</code></td></tr>
+          <tr><td><code>rechtsverhaeltnis</code>, <code>beschaeftigungsart</code>, <code>einsatzstatus</code></td><td>Abschnittsdaten</td><td>Text</td><td>Schlüssel, im Schuljahr gültig, z.&nbsp;B. <code>L</code>, <code>V</code>, <code>*</code></td></tr>
+          <tr><td><code>stammschulnummer</code></td><td>Abschnittsdaten</td><td>Text</td><td>Aus dem Schulenkatalog</td></tr>
+          <tr><td><code>art</code></td><td>Stunden und Funktionen</td><td>Text</td><td><code>Anrechnung</code>, <code>Mehrleistung</code>, <code>Minderleistung</code>, <code>Funktion</code></td></tr>
+          <tr><td><code>grund</code> / <code>funktion</code></td><td>Stunden und Funktionen</td><td>Text</td><td>Schlüssel des Grunds bzw. Bezeichnung der schulinternen Funktion; optional <code>idFunktion</code></td></tr>
+          <tr><td><code>anzahl</code></td><td>Stunden</td><td>Zahl</td><td>Vorhandene Einträge mit gleichem Grund werden überschrieben, vorhandene Funktionen übersprungen</td></tr>
+          <tr class="cat-row"><td colspan="4">Lehrämter</td></tr>
+          <tr><td><code>lehramt</code> <span class="required-badge">Pflicht</span></td><td>Lehramt</td><td>Text</td><td>Schlüssel, z.&nbsp;B. <code>27</code>; ein fehlendes Lehramt wird angelegt</td></tr>
+          <tr><td><code>art</code>, <code>schluessel</code></td><td>Lehramt</td><td>Text</td><td><code>Lehramt</code> (Schlüssel leer), <code>Lehrbefähigung</code> oder <code>Fachrichtung</code></td></tr>
+          <tr><td><code>anerkennung</code></td><td>Lehramt</td><td>Text</td><td>Optional; vorhandene Einträge werden nur bei abweichendem Grund geändert</td></tr>
+          <tr class="cat-row"><td colspan="4">Unterrichtsfächer</td></tr>
+          <tr><td><code>fach</code> bzw. <code>idFach</code></td><td>Fach</td><td>Text / Zahl</td><td>Fach der Schule (Kürzel oder Bezeichnung); je Lehrkraft ein Eintrag</td></tr>
+          <tr><td><code>sek1</code>, <code>sek2</code></td><td>Fach</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+          <tr><td><code>bemerkung</code>, <code>gueltigVon</code>, <code>gueltigBis</code></td><td>Fach</td><td>Text / Datum</td><td>Bemerkung höchstens 255 Zeichen</td></tr>
+          <tr class="cat-row"><td colspan="4">Einwilligungen und Lernplattformen</td></tr>
+          <tr><td><code>einwilligungsart</code> bzw. <code>lernplattform</code></td><td>Eintrag</td><td>Text</td><td>Aus dem Katalog der Schule; Einwilligungsarten für Lehrkräfte</td></tr>
+          <tr><td><code>idEinwilligung</code> bzw. <code>idLernplattform</code></td><td>Eintrag</td><td>Zahl</td><td>Optional, hat Vorrang vor dem Namen</td></tr>
+          <tr><td><code>abgefragt</code>, <code>zugestimmt</code></td><td>Status</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
     <!-- ── Lehrkräfte ────────────────────────────────────────────────────── -->
     <div id="lehrer" class="format-section">
       <h3>

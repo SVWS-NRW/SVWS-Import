@@ -7,6 +7,7 @@ import { type FachImportRow } from '@/models/Faecher'
 import { type FloskelImportRow } from '@/models/Floskel'
 import type { BetriebImportRow, AnsprechpartnerImportRow } from '@/models/Betriebe'
 import type { OrtsteilImportRow } from '@/models/Ortsteile'
+import { PERSONALDATEN_FELDER } from '@/models/PersonImport'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { generateId } from './idHelper'
 
@@ -825,16 +826,11 @@ export async function istLernabschnittDatei(file: File): Promise<boolean> {
     && spalten.filter(s => typisch.includes(s)).length >= 2
 }
 
-/**
- * Einwilligungen bzw. Lernplattform-Zustimmungen — eine Zeile je Schüler und Katalogeintrag.
- * eintragSpalten/idSpalten: Spaltennamen für Name bzw. ID der Einwilligungsart oder Lernplattform.
- */
-export function parseSchuelerZustimmungCsv(
-  file: File,
-  eintragSpalten: string[],
-  idSpalten: string[],
-): Promise<import('@/models/SchuelerZustimmung').SchuelerZustimmungImportRow[]> {
-  return new Promise((resolve, reject) => {
+type Spaltenleser = (...keys: string[]) => string
+
+/** Zeilen, die Angaben zu vorhandenen Schülern oder Lehrkräften ändern; felder liest die fachlichen Spalten */
+function parsePersonZeilen<F extends object>(file: File, person: import('@/models/PersonImport').PersonArt, felder: (t: Spaltenleser) => F) {
+  return new Promise<(import('@/models/PersonImport').PersonImportZeile & F)[]>((resolve, reject) => {
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: true,
@@ -842,29 +838,28 @@ export function parseSchuelerZustimmungCsv(
       transformHeader: (h) => h.replace(/^\uFEFF/, ''),
       complete(results) {
         try {
-          const rows = results.data.map((record) => {
+          resolve(results.data.map((record) => {
             const m = buildLookup(record)
-            const t = (...keys: string[]) => get(m, ...keys).trim()
+            const t: Spaltenleser = (...keys) => get(m, ...keys).trim()
+            const schueler = person === 'schueler'
             return {
               _id: generateId(),
               _valid: false,
               _errors: [] as string[],
               _fehlerFelder: [] as string[],
               _sent: false,
-              _schuelerId: null,
+              _personId: null,
               _lookupStatus: 'pending' as const,
-              _idEintrag: null,
-              schuelerId:   t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              personId: schueler
+                ? t('schuelerid', 'schülerid', 'idschueler', 'idschüler')
+                : t('lehrerid', 'idlehrer'),
               nachname:     t('nachname', 'name', 'familienname'),
               vorname:      t('vorname', 'rufname'),
-              geburtsdatum: normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
-              eintragId:    t(...idSpalten),
-              eintrag:      t(...eintragSpalten),
-              abgefragt:    t('abgefragt', 'einwilligungabgefragt'),
-              zugestimmt:   t('zugestimmt', 'einwilligungnutzung'),
+              geburtsdatum: schueler ? normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')) : '',
+              kuerzel:      schueler ? '' : t('kuerzel', 'kürzel', 'lehrerkuerzel', 'lehrerkürzel'),
+              ...felder(t),
             }
-          })
-          resolve(rows)
+          }))
         } catch (e) {
           reject(e)
         }
@@ -874,6 +869,93 @@ export function parseSchuelerZustimmungCsv(
       },
     })
   })
+}
+
+/**
+ * Einwilligungen bzw. Lernplattform-Zustimmungen — eine Zeile je Person und Katalogeintrag.
+ * eintragSpalten/idSpalten: Spaltennamen für Name bzw. ID der Einwilligungsart oder Lernplattform.
+ */
+export function parseZustimmungCsv(
+  file: File,
+  person: import('@/models/PersonImport').PersonArt,
+  eintragSpalten: string[],
+  idSpalten: string[],
+): Promise<import('@/models/PersonImport').ZustimmungImportRow[]> {
+  return parsePersonZeilen(file, person, t => ({
+    _idEintrag: null,
+    eintragId:  t(...idSpalten),
+    eintrag:    t(...eintragSpalten),
+    abgefragt:  t('abgefragt', 'einwilligungabgefragt'),
+    zugestimmt: t('zugestimmt', 'einwilligungnutzung'),
+  }))
+}
+
+const abschnittBezug = (t: Spaltenleser) => ({
+  // „2026/27“ wird auf 2026 gekürzt
+  schuljahr: t('schuljahr', 'jahr').replace(/^(\d{4}).*$/, '$1'),
+  abschnitt: t('abschnitt', 'halbjahr'),
+  _idSchuljahresabschnitt: null,
+})
+
+/** Grunddaten von Lehrkräften je Schuljahresabschnitt */
+export function parseLehrerAbschnittsdatenCsv(file: File): Promise<import('@/models/LehrerAbschnitt').AbschnittsdatenImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    ...abschnittBezug(t),
+    pflichtstundensoll: t('pflichtstundensoll', 'pflichtstunden'),
+    rechtsverhaeltnis:  t('rechtsverhaeltnis', 'rechtsverhältnis'),
+    beschaeftigungsart: t('beschaeftigungsart', 'beschäftigungsart'),
+    einsatzstatus:      t('einsatzstatus'),
+    stammschulnummer:   t('stammschulnummer', 'stammschulnr', 'stammschule'),
+    _ids: {},
+  }))
+}
+
+/** Anrechnungen, Mehr-, Minderleistungen und Funktionen — eine Zeile je Eintrag */
+export function parseLehrerEintraegeCsv(file: File): Promise<import('@/models/LehrerAbschnitt').LehrerEintragImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    ...abschnittBezug(t),
+    art:        t('art'),
+    grund:      t('grund', 'funktion'),
+    idFunktion: t('idfunktion'),
+    anzahl:     t('anzahl', 'stunden'),
+    _art: null,
+    _idGrund: null,
+  }))
+}
+
+/** Lehrämter, Lehrbefähigungen und Fachrichtungen — eine Zeile je Eintrag */
+export function parseLehraemterCsv(file: File): Promise<import('@/models/LehrerQualifikation').LehramtImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    lehramt:     t('lehramt'),
+    art:         t('art'),
+    schluessel:  t('schluessel', 'schlüssel'),
+    anerkennung: t('anerkennung', 'anerkennungsgrund'),
+    _auftrag: null,
+  }))
+}
+
+/** Unterrichtsfächer von Lehrkräften — eine Zeile je Fach */
+export function parseUnterrichtsfaecherCsv(file: File): Promise<import('@/models/LehrerQualifikation').UnterrichtsfachImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    fach:       t('fach', 'fachkuerzel', 'fachkürzel'),
+    idFach:     t('idfach'),
+    sek1:       t('sek1', 'seki', 'istsek1'),
+    sek2:       t('sek2', 'sekii', 'istsek2'),
+    bemerkung:  t('bemerkung'),
+    gueltigVon: normalisiereDatum(t('gueltigvon', 'gültigvon')),
+    gueltigBis: normalisiereDatum(t('gueltigbis', 'gültigbis')),
+    _idFach: null,
+  }))
+}
+
+/** Personaldaten von Lehrkräften; die Spaltennamen entsprechen denen des Lehrerexports oder den Bezeichnungen */
+export function parseLehrerPersonaldatenCsv(file: File): Promise<import('@/models/PersonImport').PersonaldatenImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => Object.fromEntries(
+    PERSONALDATEN_FELDER.map(({ key, label, art }) => {
+      const wert = t(key, label)
+      return [key, art === 'datum' ? normalisiereDatum(wert) : wert]
+    }),
+  ) as Record<import('@/models/PersonImport').PersonaldatenFeld, string>)
 }
 
 /** Vermerke zu Schülern — eine Zeile je Vermerk, auch aus dem Schild-Export SchuelerVermerke.dat */

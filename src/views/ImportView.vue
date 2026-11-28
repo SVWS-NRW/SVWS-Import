@@ -19,7 +19,7 @@
         <i class="pi pi-users card-icon" />
         <strong>Schülerdaten</strong>
       </div>
-      <div class="import-card" @click="router.push({ name: 'lehrer' })" title="Lehrkräfte anlegen">
+      <div class="import-card" @click="router.push({ name: 'lehrer' })" title="Lehrkräfte anlegen sowie Personaldaten und Einwilligungen ergänzen">
         <i class="pi pi-id-card card-icon" />
         <strong>Lehrerdaten</strong>
       </div>

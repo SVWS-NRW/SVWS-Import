@@ -27,8 +27,8 @@ export interface FieldDefinition {
   aliases: string[]
   enumOptions?: EnumOption[]
   hint?: string
-  /** context: Kataloge für Prüfungen, die vom Server abhängen */
-  validate?: (value: string, context?: ImportContext) => string | null
+  /** context: Kataloge für Prüfungen, die vom Server abhängen; row: für Prüfungen über mehrere Felder */
+  validate?: (value: string, context?: ImportContext, row?: Partial<MappedRow>) => string | null
 }
 
 export interface OrtKatalogEintrag {

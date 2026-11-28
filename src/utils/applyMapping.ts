@@ -35,7 +35,7 @@ export function applyMapping(
       if (field.required && !value) {
         errors.push(`${field.label}: Pflichtfeld fehlt`)
       } else if (field.validate && value) {
-        const err = field.validate(value, context)
+        const err = field.validate(value, context, row as MappedRow)
         if (err) errors.push(`${field.label}: ${err}`)
       }
     }

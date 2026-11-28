@@ -651,7 +651,12 @@ export async function createBetrieb(
     const response = await getApiClient().post('/schule/betriebe/create', payload)
     const newId: number = response.data?.id
     if (newId) {
-      await patchBetriebAfterCreate(newId, row, idOrt)
+      try {
+        await patchBetriebAfterCreate(newId, row, idOrt)
+      } catch (error: unknown) {
+        // Betrieb ist angelegt, nur Adresse oder Ort fehlen
+        return { success: false, id: newId, error: `Betrieb angelegt, Adresse/Ort fehlgeschlagen – ${toAppError(error).messageUser}` }
+      }
     }
     return { success: true, id: newId }
   } catch (error: unknown) {

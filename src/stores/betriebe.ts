@@ -160,6 +160,10 @@ export const useBetriebeStore = defineStore('betriebe', () => {
       if (result.success) {
         updated[i] = { ...row, _sent: true, _errors: [], _createdId: result.id }
         sent++
+      } else if (result.id) {
+        // Betrieb angelegt, Folgeschritt fehlgeschlagen → nicht erneut anlegen
+        updated[i] = { ...row, _sent: true, _errors: [result.error ?? 'Unbekannter Fehler'], _createdId: result.id }
+        failed++
       } else {
         updated[i] = { ...row, _errors: [result.error ?? 'Unbekannter Fehler'] }
         failed++

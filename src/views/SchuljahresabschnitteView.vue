@@ -28,6 +28,10 @@
       {{ successMessage }}
     </Message>
 
+    <Message v-if="hinweise.length > 0" severity="warn" :closable="true" @close="hinweise = []">
+      <div v-for="(hinweis, i) in hinweise" :key="i">{{ hinweis }}</div>
+    </Message>
+
     <Message v-if="errorMessage" severity="error" :closable="true" @close="errorMessage = ''">
       {{ errorMessage }}
     </Message>
@@ -99,6 +103,29 @@
           </div>
         </div>
 
+        <template v-if="richtung === 'nach-letztem'">
+          <Message v-if="quelleFehler" severity="warn" :closable="false">
+            Klassen und Abteilungen des letzten Abschnitts konnten nicht geladen werden: {{ quelleFehler }}
+            Eine Übernahme ist nicht möglich.
+          </Message>
+          <fieldset v-else-if="quelle && (quelle.klassen > 0 || quelle.abteilungen > 0)" class="uebernahme">
+            <legend>Aus dem vorherigen Abschnitt übernehmen</legend>
+            <label v-if="quelle.klassen > 0" class="check-row">
+              <Checkbox v-model="mitKlassen" binary :disabled="gesperrt" />
+              Klassen ({{ quelle.klassen }})
+            </label>
+            <label v-if="quelle.abteilungen > 0" class="check-row">
+              <Checkbox v-model="mitAbteilungen" binary :disabled="gesperrt" />
+              Abteilungen ({{ quelle.abteilungen }})
+            </label>
+            <small>{{ uebernahmeHinweis }}</small>
+          </fieldset>
+        </template>
+        <Message v-else severity="info" :closable="false">
+          In vergangene Abschnitte werden keine Klassen und Abteilungen übernommen. Bauen Sie die Vergangenheit
+          über Importe auf, zum Beispiel den Klassenimport.
+        </Message>
+
         <Message v-if="!gesperrt && maxAnzahl === 0" severity="info" :closable="false">
           Es sind bereits {{ MAX_ABSCHNITTE_NACH_AKTUELLEM }} Abschnitte nach dem aktuellen vorhanden.
           Weitere lässt der SVWS-Server nicht zu.
@@ -129,10 +156,19 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
+import Checkbox from 'primevue/checkbox'
 import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from 'primevue/useconfirm'
 import { useSchuleStore } from '@/stores/schule'
 import { createSchuljahresabschnitt, fetchServerVersion } from '@/services/svwsService'
+import {
+  fetchAbteilungen,
+  fetchKlassenFuerUebernahme,
+  uebernehmeInAbschnitt,
+  type UebernahmeOptionen,
+} from '@/services/abschnittUebernahmeService'
+import { istKlassenwechsel } from '@/models/AbschnittUebernahme'
+import { toAppError } from '@/services/errorService'
 import {
   type AbschnittRichtung,
   MAX_ABSCHNITTE_NACH_AKTUELLEM,
@@ -163,7 +199,7 @@ const serverZuAlt = computed(() => {
   return major < 1 || (major === 1 && minor < 6)
 })
 const gesperrt = computed(() =>
-  serverVersion.value === null || serverZuAlt.value || loading.value || creating.value,
+  serverVersion.value === null || serverZuAlt.value || loading.value || creating.value || quelleLaden.value,
 )
 
 const richtung = ref<AbschnittRichtung>('nach-letztem')
@@ -205,6 +241,65 @@ const previewLabel = computed(() => {
 
 watch(richtung, () => { anzahl.value = 1 })
 
+// ── Übernahme von Klassen und Abteilungen aus dem letzten Abschnitt ──
+const quelle = ref<{ klassen: number; abteilungen: number; mitFolgeklasse: number } | null>(null)
+const quelleFehler = ref('')
+const quelleLaden = ref(false)
+const mitKlassen = ref(true)
+const mitAbteilungen = ref(true)
+const hinweise = ref<string[]>([])
+
+const letzterAbschnittId = computed(() => sortedAbschnitte.value[0]?.id ?? null)
+
+async function ladeQuelle(id: number | null): Promise<void> {
+  quelle.value = null
+  quelleFehler.value = ''
+  if (id === null) return
+  quelleLaden.value = true
+  try {
+    const [klassen, abteilungen] = await Promise.all([fetchKlassenFuerUebernahme(id), fetchAbteilungen(id)])
+    if (id !== letzterAbschnittId.value) return
+    quelle.value = {
+      klassen: klassen.length,
+      abteilungen: abteilungen.length,
+      mitFolgeklasse: klassen.filter(k => k.kuerzelFolgeklasse).length,
+    }
+  } catch (error: unknown) {
+    quelleFehler.value = toAppError(error).messageUser
+  } finally {
+    quelleLaden.value = false
+  }
+}
+
+watch(letzterAbschnittId, id => { void ladeQuelle(id) }, { immediate: true })
+
+/** Was tatsächlich übernommen wird: nur in Richtung Zukunft und nur, was vorhanden ist */
+const uebernahme = computed<UebernahmeOptionen>(() => {
+  const moeglich = richtung.value === 'nach-letztem' && quelle.value !== null
+  return {
+    klassen: moeglich && mitKlassen.value && quelle.value!.klassen > 0,
+    abteilungen: moeglich && mitAbteilungen.value && quelle.value!.abteilungen > 0,
+  }
+})
+
+const uebernahmeHinweis = computed(() => {
+  if (!uebernahme.value.klassen) {
+    return uebernahme.value.abteilungen ? 'Abteilungen werden ohne Klassenzuordnungen angelegt.' : 'Es wird nichts übernommen.'
+  }
+  const texte = ['Die Klassenliste bleibt gleich. Schüler werden nicht zugeordnet.']
+  const wechsel = vorschau.value.filter(a => istKlassenwechsel(a, schuleStore.schulform))
+  if (wechsel.length > 0) {
+    texte.push('Beim Klassenwechsel wandert die Klassenleitung laut Folgeklasse mit (05a → 06a).')
+    if (quelle.value?.mitFolgeklasse === 0 && istKlassenwechsel(vorschau.value[0], schuleStore.schulform)) {
+      texte.push('Achtung: Im letzten Abschnitt sind keine Folgeklassen gepflegt, die neuen Klassen bekommen daher keine Leitung.')
+    }
+  }
+  if (wechsel.length < vorschau.value.length) {
+    texte.push('Folgeklassen kann das neue 2. Halbjahr noch nicht erhalten. Beim anschließenden Schuljahreswechsel geht von dort keine Klassenleitung mit.')
+  }
+  return texte.join(' ')
+})
+
 /** InputNumber aktualisiert v-model erst beim Verlassen des Feldes – Vorschau sofort nachziehen */
 function onAnzahlInput(event: { value: string | number | undefined }): void {
   anzahl.value = typeof event.value === 'number' ? event.value : null
@@ -220,30 +315,40 @@ async function loadAbschnitte(): Promise<void> {
   }
 }
 
-function refresh(): void {
+async function refresh(): Promise<void> {
   errorMessage.value = ''
-  void loadAbschnitte()
+  await loadAbschnitte()
+  await ladeQuelle(letzterAbschnittId.value)
 }
 
 function confirmCreate(): void {
   const richtungGewaehlt = richtung.value
   const menge = vorschau.value.length
+  const optionen = { ...uebernahme.value }
+  const uebernommen = [optionen.klassen && 'Klassen', optionen.abteilungen && 'Abteilungen'].filter(Boolean).join(' und ')
   confirm.require({
     header: 'Schuljahresabschnitte anlegen',
-    message: `${previewLabel.value}. ${menge === 1 ? 'Der Abschnitt kann' : `Die ${menge} Abschnitte können`} nicht wieder gelöscht werden. Jetzt anlegen?`,
+    message: `${previewLabel.value}. ${menge === 1 ? 'Der Abschnitt kann' : `Die ${menge} Abschnitte können`} nicht wieder gelöscht werden.${uebernommen ? ` ${uebernommen} werden übernommen.` : ''} Jetzt anlegen?`,
     icon: 'pi pi-exclamation-triangle',
     rejectProps: { label: 'Abbrechen', severity: 'secondary', text: true },
     acceptProps: { label: 'Anlegen' },
-    accept: () => { void handleCreate(richtungGewaehlt, menge) },
+    accept: () => { void handleCreate(richtungGewaehlt, menge, optionen) },
   })
 }
 
-async function handleCreate(richtungGewaehlt: AbschnittRichtung, menge: number): Promise<void> {
+async function handleCreate(
+  richtungGewaehlt: AbschnittRichtung,
+  menge: number,
+  optionen: UebernahmeOptionen,
+): Promise<void> {
   successMessage.value = ''
   errorMessage.value = ''
+  hinweise.value = []
   creating.value = true
 
   const angelegt: string[] = []
+  // Jeder neue Abschnitt übernimmt aus seinem direkten Vorgänger
+  let idQuelle = letzterAbschnittId.value
   try {
     // Der Server legt je Aufruf genau einen Abschnitt an; beim ersten Fehler abbrechen
     for (let i = 0; i < menge; i++) {
@@ -252,7 +357,24 @@ async function handleCreate(richtungGewaehlt: AbschnittRichtung, menge: number):
         errorMessage.value = `Anlegen fehlgeschlagen: ${result.error ?? 'unerwartete Antwort des Servers'}`
         break
       }
-      angelegt.push(abschnittLabel(result.abschnitt))
+      const label = abschnittLabel(result.abschnitt)
+      angelegt.push(label)
+
+      if ((optionen.klassen || optionen.abteilungen) && idQuelle !== null) {
+        const kopie = await uebernehmeInAbschnitt(idQuelle, result.abschnitt, optionen, schuleStore.schulform)
+        const teile = [
+          optionen.klassen ? `${kopie.klassen} Klassen` : '',
+          optionen.abteilungen ? `${kopie.abteilungen} Abteilungen` : '',
+        ].filter(Boolean)
+        angelegt[angelegt.length - 1] = `${label} (${teile.join(', ')} übernommen)`
+        hinweise.value.push(...kopie.hinweise.map(h => `${label}: ${h}`))
+        if (kopie.fehler.length > 0) {
+          // Nicht weiter anlegen, sonst pflanzen sich die Lücken in die folgenden Abschnitte fort
+          errorMessage.value = `Übernahme in ${label} unvollständig: ${kopie.fehler.join('; ')}`
+          break
+        }
+      }
+      idQuelle = result.abschnitt.id
     }
     await loadAbschnitte()
   } finally {
@@ -348,6 +470,31 @@ h2 {
 .data-table :deep(.p-tag) {
   font-size: 0.8rem;
   padding: 0.15rem 0.45rem;
+}
+
+.uebernahme {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-surface-border);
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.uebernahme legend {
+  font-weight: 600;
+}
+
+.uebernahme small {
+  color: var(--p-text-muted-color);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .form-grid {

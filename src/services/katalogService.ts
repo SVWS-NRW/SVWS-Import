@@ -2,6 +2,7 @@ import { getApiClient, getRootClient } from './apiClient'
 import type { ImportKataloge, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
 import type { HerkunftKataloge, HerkunftKatalogEintrag } from '@/models/Herkunft'
+import type { SprachKataloge, SprachEintrag } from '@/models/SchuelerSprache'
 
 // ── allinone.json types ──────────────────────────────────────────────────────
 
@@ -365,6 +366,53 @@ export function resolveHistorisierteId(katalog: HistorisierterKatalog, kuerzel: 
   const eintraege = katalog.get(kuerzel.trim().toUpperCase())
   const h = eintraege?.find(e => (e.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (e.gueltigBis ?? Infinity))
   return h ? h.id : null
+}
+
+// ── Sprachen ─────────────────────────────────────────────────────────────────
+
+interface FachHistorie extends AllinoneHistorie {
+  istFremdsprache?: boolean
+  istHKFS?: boolean
+  istAusRegUFach?: boolean
+}
+
+/** Kataloge für den Sprachen-Import, bezogen auf das Schuljahr, gegen das auch der Server prüft */
+export async function fetchSprachKataloge(schuljahr: number): Promise<SprachKataloge> {
+  const [data, niveaus] = await Promise.all([
+    fetchAllInOne(),
+    getApiClient().get<{ id: number; kuerzel: string }[]>('/faecher/allgemein/sprachen/pruefungsniveaus'),
+  ])
+  const gueltige = (name: string): AllinoneHistorie[] =>
+    (data[name]?.daten ?? []).flatMap(e => e.historie.filter(h =>
+      (h.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (h.gueltigBis ?? Infinity)))
+
+  const sprachen = new Map<string, SprachEintrag>()
+  for (const h of gueltige('Fach') as FachHistorie[]) {
+    if (!h.istFremdsprache || h.schluessel !== h.kuerzel) continue
+    const art = h.istHKFS ? 'herkunft' : h.istAusRegUFach ? 'ausserhalb' : 'regulaer'
+    // Herkunftssprachen heißen im Katalog z. B. „Unterricht in der Herkunftssprache - Türkisch“
+    const name = art === 'herkunft' ? h.text.replace(/^.*-/, '').trim() : h.text
+    sprachen.set(h.kuerzel.toUpperCase(), { kuerzel: h.kuerzel, name, art })
+  }
+
+  const referenzniveaus = new Map<string, string>()
+  for (const h of gueltige('Sprachreferenzniveau')) {
+    referenzniveaus.set(h.schluessel.toUpperCase(), h.schluessel)
+    referenzniveaus.set(h.kuerzel.toUpperCase(), h.schluessel)
+  }
+
+  const pruefungsniveaus = new Map<string, number>()
+  for (const n of niveaus.data) {
+    pruefungsniveaus.set(n.kuerzel.toUpperCase(), n.id)
+    pruefungsniveaus.set(String(n.id), n.id)
+  }
+
+  return {
+    sprachen,
+    jahrgaenge: new Set(gueltige('Jahrgaenge').map(h => h.kuerzel.trim().toUpperCase())),
+    referenzniveaus,
+    pruefungsniveaus,
+  }
 }
 
 // ── Herkunft (Schulbesuch) ───────────────────────────────────────────────────

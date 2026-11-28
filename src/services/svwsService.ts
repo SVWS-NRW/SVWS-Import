@@ -19,6 +19,7 @@ import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVer
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
 import type { ErzieherStammdatenPayload, ErzieherStammdaten } from '@/models/SchuelerErzieher'
 import type { Zustimmung } from '@/models/SchuelerZustimmung'
+import type { SprachPatch } from '@/models/SchuelerSprache'
 import type {
   Ankreuzkompetenz,
   AnkreuzkompetenzCreatePayload,
@@ -1386,6 +1387,114 @@ export function patchSchuelerLernplattform(idSchueler: number, idLernplattform: 
   if (zustimmung.zugestimmt !== undefined) patch.einwilligungNutzung = zustimmung.zugestimmt
   return patchZustimmung(`/schueler/${idSchueler}/lernplattformen/${idLernplattform}`, patch)
 }
+
+// ── Vermerke ─────────────────────────────────────────────────────────────────
+
+export interface VermerkartEintrag {
+  id: number
+  bezeichnung: string
+}
+
+export async function fetchVermerkarten(): Promise<VermerkartEintrag[]> {
+  const response = await getApiClient().get<VermerkartEintrag[]>('/schule/vermerkarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+/** Nur nach ausdrücklicher Bestätigung aufrufen: Eine Vermerkart legt fest, welche Daten gespeichert werden */
+export async function createVermerkart(bezeichnung: string): Promise<{ id: number } | { error: string }> {
+  try {
+    const resp = await getApiClient().post<VermerkartEintrag>('/schule/vermerkarten/new', {
+      bezeichnung,
+      sortierung: 32000,
+      istSichtbar: true,
+    })
+    return { id: resp.data.id }
+  } catch (error: unknown) {
+    return { error: toAppError(error).messageUser }
+  }
+}
+
+export interface VermerkVorhanden {
+  id: number
+  idVermerkart?: number | null
+  bemerkung?: string | null
+}
+
+/** Vorhandene Vermerke eines Schülers; 404 bedeutet „keine Vermerke“ */
+export async function fetchSchuelerVermerke(idSchueler: number): Promise<VermerkVorhanden[]> {
+  try {
+    const response = await getApiClient().get<VermerkVorhanden[]>(`/schueler/${idSchueler}/vermerke`)
+    return Array.isArray(response.data) ? response.data : []
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return []
+    throw new Error(toAppError(error).messageUser)
+  }
+}
+
+/**
+ * Datum und „angelegt von“ setzt der Server selbst (heute, angemeldeter Benutzer). Er lehnt die
+ * Anfrage ab, wenn diese Attribute mitgeschickt werden.
+ */
+export async function createSchuelerVermerk(idSchueler: number, idVermerkart: number, bemerkung: string): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient().post('/schueler/vermerke', { idSchueler, idVermerkart, bemerkung })
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+// ── Sprachen ─────────────────────────────────────────────────────────────────
+
+/** Liste zu einem Schüler; 404 bedeutet „keine Einträge“ */
+async function fetchSprachListe<T>(pfad: string): Promise<T[]> {
+  try {
+    const response = await getApiClient().get<T[]>(pfad)
+    return Array.isArray(response.data) ? response.data : []
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return []
+    throw new Error(toAppError(error).messageUser)
+  }
+}
+
+async function sendeSprache(methode: 'post' | 'patch', pfad: string, daten: SprachPatch): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient()[methode](pfad, daten)
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export interface SprachbelegungVorhanden {
+  sprache: string
+}
+
+export const fetchSprachbelegungen = (idSchueler: number) =>
+  fetchSprachListe<SprachbelegungVorhanden>(`/schueler/${idSchueler}/sprachen/belegungen`)
+
+export const createSprachbelegung = (idSchueler: number, daten: SprachPatch) =>
+  sendeSprache('post', `/schueler/${idSchueler}/sprachen/belegungen`, daten)
+
+/** Eine Belegung wird über das Sprachkürzel angesprochen; es muss auch im Patch stehen */
+export const patchSprachbelegung = (idSchueler: number, sprache: string, daten: SprachPatch) =>
+  sendeSprache('patch', `/schueler/${idSchueler}/sprache/${encodeURIComponent(sprache)}/belegung`, daten)
+
+export interface SprachpruefungVorhanden {
+  id: number
+  sprache: string
+  jahrgang?: string | null
+  istHSUPruefung?: boolean
+}
+
+export const fetchSprachpruefungen = (idSchueler: number) =>
+  fetchSprachListe<SprachpruefungVorhanden>(`/schueler/${idSchueler}/sprachen/pruefungen`)
+
+export const createSprachpruefung = (idSchueler: number, daten: SprachPatch) =>
+  sendeSprache('post', `/schueler/${idSchueler}/sprachen/pruefungen`, daten)
+
+export const patchSprachpruefung = (idSchueler: number, idPruefung: number, daten: SprachPatch) =>
+  sendeSprache('patch', `/schueler/${idSchueler}/sprache/${idPruefung}/pruefung`, daten)
 
 // ── Erzieher ─────────────────────────────────────────────────────────────────
 

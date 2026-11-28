@@ -184,6 +184,26 @@ Lernabschnittsdaten im Schuljahresabschnitt 2026/2 zu den Schülern aus `schuele
 
 ---
 
+### `schueler-sprachenfolge.csv` und `schueler-sprachpruefungen.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Sprachen" → Ansicht „Sprachenfolge" bzw. „Sprachprüfungen"
+
+Sprachenfolge sowie herkunftssprachlicher Unterricht und Feststellungsprüfung zu Schülern aus `schueler-stammdaten.csv`.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `sprache`; bei Prüfungen zusätzlich `pruefungsart`
+
+---
+
+### `schueler-vermerke.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Vermerke"
+
+Vermerke zu Schülern aus `schueler-stammdaten.csv`. Vermerkarten, die nicht im Katalog der Schule stehen, können beim Import zugeordnet oder nach Bestätigung des Datenschutzhinweises neu angelegt werden.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `vermerkart` (oder `idVermerkart`), `vermerk`
+
+---
+
 ### `schueler-einwilligungen.csv` und `schueler-lernplattformen.csv`
 
 **Verwendung:** Import-Bereich → Schülerdaten → Tab „Einwilligungen" bzw. „Lernplattformen"

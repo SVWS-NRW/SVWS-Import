@@ -10,18 +10,20 @@ import {
   fetchLernplattformKatalog,
   patchSchuelerEinwilligung,
   patchSchuelerLernplattform,
-  type SchuelerListeEintrag,
   type UploadResult,
 } from '@/services/svwsService'
 import { parseJaNein } from '@/models/SchuelerLernabschnitt'
 import type { SchuelerZustimmungImportRow, Zustimmung } from '@/models/SchuelerZustimmung'
 import { normalisiereDatum } from '@/utils/csvParser'
-
-interface KatalogEintrag {
-  id: number
-  /** Bezeichnungen, unter denen der Eintrag in der Datei stehen darf */
-  namen: (string | null | undefined)[]
-}
+import {
+  buildSchuelerVerzeichnis,
+  buildKatalogVerzeichnis,
+  pruefeSchueler,
+  resolveKatalogEintrag,
+  type KatalogEintrag,
+  type KatalogVerzeichnis,
+  type SchuelerVerzeichnis,
+} from '@/utils/schuelerAbgleich'
 
 interface ZustimmungQuelle {
   /** Bezeichnung des Katalogeintrags in Meldungen */
@@ -35,12 +37,6 @@ export interface ZustimmungUploadErgebnis {
   failed: number
 }
 
-const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase()
-
-function lookupKey(nachname: string, vorname: string, geburtsdatum: string): string {
-  return `${norm(nachname)}||${norm(vorname)}||${geburtsdatum.trim()}`
-}
-
 function defineZustimmungStore<Id extends string>(storeId: Id, quelle: ZustimmungQuelle) {
   return defineStore(storeId, () => {
     const rows = ref<SchuelerZustimmungImportRow[]>([])
@@ -49,11 +45,8 @@ function defineZustimmungStore<Id extends string>(storeId: Id, quelle: Zustimmun
     const uploadTotal = ref(0)
     const uploadCancelled = ref(false)
 
-    const schuelerMap = ref<Map<string, number[]>>(new Map())
-    const schuelerById = ref<Map<number, SchuelerListeEintrag>>(new Map())
-    /** Name (lowercase) → IDs; mehrere IDs = Name nicht eindeutig */
-    const katalogMap = ref<Map<string, number[]>>(new Map())
-    const katalogIds = ref<Map<number, string[]>>(new Map())
+    const schueler = ref<SchuelerVerzeichnis | null>(null)
+    const katalog = ref<KatalogVerzeichnis | null>(null)
     const lookupLoaded = ref(false)
     const lookupLoading = ref(false)
 
@@ -66,26 +59,9 @@ function defineZustimmungStore<Id extends string>(storeId: Id, quelle: Zustimmun
       if (lookupLoaded.value && !force) return {}
       lookupLoading.value = true
       try {
-        const [schuelerList, katalog] = await Promise.all([fetchSchuelerAktuell(true), quelle.ladeKatalog()])
-
-        const sMap = new Map<string, number[]>()
-        const byId = new Map<number, SchuelerListeEintrag>()
-        for (const s of schuelerList) {
-          byId.set(s.id, s)
-          const key = lookupKey(s.nachname, s.vorname, s.geburtsdatum ? normalisiereDatum(s.geburtsdatum) : '')
-          sMap.set(key, [...(sMap.get(key) ?? []), s.id])
-        }
-        schuelerMap.value = sMap
-        schuelerById.value = byId
-
-        const kMap = new Map<string, number[]>()
-        for (const eintrag of katalog) {
-          for (const name of new Set(eintrag.namen.map(norm).filter(Boolean))) {
-            kMap.set(name, [...(kMap.get(name) ?? []), eintrag.id])
-          }
-        }
-        katalogMap.value = kMap
-        katalogIds.value = new Map(katalog.map(e => [e.id, e.namen.map(norm).filter(Boolean)]))
+        const [schuelerList, eintraege] = await Promise.all([fetchSchuelerAktuell(true), quelle.ladeKatalog()])
+        schueler.value = buildSchuelerVerzeichnis(schuelerList)
+        katalog.value = buildKatalogVerzeichnis(eintraege)
         lookupLoaded.value = true
         return {}
       } catch (e) {
@@ -95,76 +71,19 @@ function defineZustimmungStore<Id extends string>(storeId: Id, quelle: Zustimmun
       }
     }
 
-    /**
-     * Zuordnung über die Schüler-ID, falls angegeben. Angegebene Namen/Geburtsdatum müssen zum
-     * Schüler mit dieser ID passen, damit ein Tippfehler in der ID nicht unbemerkt bleibt.
-     */
-    function resolveSchueler(row: SchuelerZustimmungImportRow): void {
-      const raw = row.schuelerId.trim()
-      if (raw) {
-        const s = /^\d+$/.test(raw) ? schuelerById.value.get(Number(raw)) : undefined
-        if (!s) { row._lookupStatus = 'not_found'; row._schuelerId = null; return }
-        const passt =
-          (!row.nachname.trim()     || norm(row.nachname) === norm(s.nachname)) &&
-          (!row.vorname.trim()      || norm(row.vorname)  === norm(s.vorname)) &&
-          (!row.geburtsdatum.trim() || !s.geburtsdatum    || row.geburtsdatum.trim() === normalisiereDatum(s.geburtsdatum))
-        row._lookupStatus = passt ? 'ok' : 'mismatch'
-        row._schuelerId   = passt ? s.id : null
-        return
-      }
-      const ids = schuelerMap.value.get(lookupKey(row.nachname, row.vorname, row.geburtsdatum))
-      if (!ids || ids.length === 0) { row._lookupStatus = 'not_found'; row._schuelerId = null }
-      else if (ids.length > 1)      { row._lookupStatus = 'ambiguous'; row._schuelerId = null }
-      else                          { row._lookupStatus = 'ok';        row._schuelerId = ids[0] }
-    }
-
-    /**
-     * Zuordnung über die ID, falls angegeben, sonst über den Namen. Ein zusätzlich angegebener Name
-     * muss zur ID passen, damit ein Tippfehler in der ID nicht unbemerkt bleibt.
-     */
-    function resolveEintrag(row: SchuelerZustimmungImportRow): { id: number } | { feld: string; text: string } {
-      const rawId = row.eintragId.trim()
-      const name = row.eintrag.trim()
-      if (rawId) {
-        const id = Number(rawId)
-        const namen = /^\d+$/.test(rawId) ? katalogIds.value.get(id) : undefined
-        if (!namen) return { feld: 'eintragId', text: `${quelle.eintragLabel} mit der ID „${rawId}" ist nicht im Katalog der Schule` }
-        if (name && !namen.includes(norm(name))) return { feld: 'eintragId', text: `${quelle.eintragLabel}: ID ${rawId} passt nicht zu „${name}"` }
-        return { id }
-      }
-      const ids = katalogMap.value.get(norm(name)) ?? []
-      if (ids.length === 1) return { id: ids[0] }
-      return { feld: 'eintrag', text: `${quelle.eintragLabel} „${name}" ${ids.length ? 'ist im Katalog nicht eindeutig – bitte die ID angeben' : 'ist nicht im Katalog der Schule'}` }
-    }
-
     function resolveAndValidate(): void {
       const gesehen = new Set<string>()
       for (const row of rows.value) {
         if (row._sent) continue
-        const fehler: { feld: string; text: string }[] = []
-        const mitId = !!row.schuelerId.trim()
-        // Mit Schüler-ID sind Name und Geburtsdatum optional (dienen nur der Gegenprüfung)
-        if (!mitId) {
-          if (!row.nachname.trim())     fehler.push({ feld: 'nachname', text: 'Nachname des Schülers fehlt' })
-          if (!row.vorname.trim())      fehler.push({ feld: 'vorname', text: 'Vorname des Schülers fehlt' })
-          if (!row.geburtsdatum.trim()) fehler.push({ feld: 'geburtsdatum', text: 'Geburtsdatum des Schülers fehlt' })
-        }
+        const fehler = pruefeSchueler(row, lookupLoaded.value ? schueler.value : null)
         const mitEintragId = !!row.eintragId.trim()
         if (!mitEintragId && !row.eintrag.trim()) fehler.push({ feld: 'eintrag', text: `${quelle.eintragLabel} fehlt` })
 
         row._idEintrag = null
-        if (lookupLoaded.value) {
-          resolveSchueler(row)
-          if (row._lookupStatus === 'not_found') fehler.push({ feld: 'schuelerId', text: mitId ? `Schüler-ID ${row.schuelerId.trim()} nicht gefunden` : 'Schüler nicht gefunden' })
-          if (row._lookupStatus === 'mismatch')  fehler.push({ feld: 'schuelerId', text: `Schüler-ID ${row.schuelerId.trim()} passt nicht zu Name/Geburtsdatum` })
-          if (row._lookupStatus === 'ambiguous') fehler.push({ feld: 'nachname', text: 'Schüler nicht eindeutig (mehrere Treffer)' })
-          if (mitEintragId || row.eintrag.trim()) {
-            const treffer = resolveEintrag(row)
-            if ('id' in treffer) row._idEintrag = treffer.id
-            else fehler.push(treffer)
-          }
-        } else {
-          fehler.push({ feld: 'nachname', text: 'Schüler noch nicht abgeglichen' })
+        if (lookupLoaded.value && katalog.value && (mitEintragId || row.eintrag.trim())) {
+          const treffer = resolveKatalogEintrag(katalog.value, row.eintragId, row.eintrag, quelle.eintragLabel, { id: 'eintragId', name: 'eintrag' })
+          if ('id' in treffer) row._idEintrag = treffer.id
+          else fehler.push(treffer)
         }
 
         for (const [feld, label] of [['abgefragt', 'Abgefragt'], ['zugestimmt', 'Zugestimmt']] as const) {

@@ -270,36 +270,4 @@ const columnDefs = computed<ColDef<SchuelerZustimmungImportRow>[]>(() => {
 })
 </script>
 
-<style scoped>
-.tab-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  min-height: 0;
-}
-
-.tab-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.action-buttons {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-left: auto;
-}
-
-.data-table {
-  flex: 1;
-  min-height: 400px;
-}
-
-.hint-msg {
-  font-size: 0.82rem;
-}
-</style>
+<style scoped src="./importTab.css"></style>

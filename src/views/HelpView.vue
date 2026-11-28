@@ -19,6 +19,8 @@
       <button @click="scrollTo('schulbesuch')">Schulbesuch</button>
       <button @click="scrollTo('erzieher')">Erzieherdaten</button>
       <button @click="scrollTo('lernabschnitte')">Lernabschnittsdaten</button>
+      <button @click="scrollTo('sprachen')">Sprachen</button>
+      <button @click="scrollTo('vermerke')">Vermerke</button>
       <button @click="scrollTo('zustimmungen')">Einwilligungen &amp; Lernplattformen</button>
       <button @click="scrollTo('lehrer')">Lehrkräfte</button>
       <button @click="scrollTo('klassen')">Klassen</button>
@@ -449,6 +451,74 @@
           <tr><td><code>fehlstunden</code> / <code>SummeFehlstd</code>, <code>fehlstundenunentschuldigt</code></td><td>Fehlstunden</td><td>Zahl</td><td></td></tr>
           <tr><td><code>fehlstundengrenzwert</code></td><td>Fehlstunden</td><td>Zahl</td><td>Berufskolleg</td></tr>
           <tr><td><code>datumvon</code>, <code>datumbis</code></td><td>Zeitraum</td><td>Datum</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Sprachen ───────────────────────────────────────────────────────── -->
+    <div id="sprachen" class="format-section">
+      <h3>
+        <i class="pi pi-globe section-icon" /> Schüler Sprachen
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Der Tab hat zwei Ansichten. In die <strong>Sprachenfolge</strong> gehören nur regulär belegte Sprachen
+        (z.&nbsp;B. <code>E</code>, <code>L</code>, <code>T</code>), in die <strong>Sprachprüfungen</strong> der
+        herkunftssprachliche Unterricht und Feststellungsprüfungen (z.&nbsp;B. <code>TM</code>).
+        Beispieldateien: <code>schueler-sprachenfolge.csv</code>, <code>schueler-sprachpruefungen.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Alte Schild-Exporte:</strong> <code>SchuelerSprachenfolgen.dat</code> passt nur bedingt. Rot markierte
+        Kürzel (z.&nbsp;B. <code>RQ</code>, <code>VF</code>) werden nicht automatisch umgesetzt.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Ansicht</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>sprache</code> / <code>Fach</code> <span class="required-badge">Pflicht</span></td><td>beide</td><td>Text</td><td>Kürzel oder Sprachname</td></tr>
+          <tr><td><code>reihenfolge</code></td><td>Sprachenfolge</td><td>Zahl</td><td>0–9</td></tr>
+          <tr><td><code>jahrgangVon</code>, <code>abschnittVon</code>, <code>jahrgangBis</code>, <code>abschnittBis</code></td><td>Sprachenfolge</td><td>Text / Zahl</td><td>Abschnitt 1 oder 2</td></tr>
+          <tr><td><code>latinum</code>, <code>kleinesLatinum</code>, <code>graecum</code>, <code>hebraicum</code>, <code>nachweis</code></td><td>Sprachenfolge</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+          <tr><td><code>referenzniveau</code> / <code>GeR-Niveau</code></td><td>beide</td><td>Text</td><td>z.&nbsp;B. <code>B1</code>, <code>B1/B2</code></td></tr>
+          <tr><td><code>pruefungsart</code> <span class="required-badge">Pflicht</span></td><td>Prüfungen</td><td>Text</td><td><code>HSU</code> oder <code>FSP</code></td></tr>
+          <tr><td><code>jahrgang</code>, <code>pruefungsdatum</code>, <code>anspruchsniveau</code>, <code>note</code>, <code>zeugnisbezeichnung</code></td><td>Prüfungen</td><td>verschieden</td><td>Note 1–6</td></tr>
+          <tr><td><code>ersetztErsteFremdsprache</code>, <code>ersetztZweiteFremdsprache</code>, <code>ersetztWahlpflichtFremdsprache</code></td><td>Prüfungen</td><td>Boolean</td><td>Nur bei <code>FSP</code></td></tr>
+          <tr><td><code>alsFortgefuehrteSprache</code></td><td>Prüfungen</td><td>Boolean</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Vermerke ───────────────────────────────────────────────────────── -->
+    <div id="vermerke" class="format-section">
+      <h3>
+        <i class="pi pi-comment section-icon" /> Schüler Vermerke
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Eine Zeile entspricht einem Vermerk. Beispieldatei: <code>schueler-vermerke.csv</code>.
+        Ob ein Vermerk bereits vorhanden ist, wird an Vermerkart und Text erkannt.
+      </p>
+      <p class="section-desc">
+        <strong>Einschränkung:</strong> Datum und Verfasser setzt der SVWS-Server selbst (Tag des Imports,
+        angemeldeter Benutzer).
+      </p>
+      <p class="section-desc">
+        <strong>Datenschutz:</strong> Vermerke sind Freitext. Importieren Sie nur Inhalte, die Ihre Schule
+        speichern darf. Neue Vermerkarten (höchstens 30 Zeichen) werden nie automatisch angelegt: Über
+        „Prüfen“ lassen sie sich einer vorhandenen zuordnen oder nach Bestätigung des Datenschutzhinweises anlegen.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> / <code>Schüler-ID</code></td><td>Identifikation</td><td>Zahl</td><td>Optional. Hat Vorrang vor Name + Geburtsdatum</td></tr>
+          <tr><td><code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht*</span></td><td>Identifikation</td><td>Text / Datum</td><td>*nicht Pflicht, wenn eine Schüler-ID angegeben ist</td></tr>
+          <tr><td><code>idVermerkart</code></td><td>Vermerk</td><td>Zahl</td><td>Optional. Hat Vorrang vor der Bezeichnung; ist diese zusätzlich angegeben, muss sie zur ID passen</td></tr>
+          <tr><td><code>vermerkart</code> <span class="required-badge">Pflicht*</span></td><td>Vermerk</td><td>Text</td><td>Bezeichnung aus dem Katalog der Schule — *nicht Pflicht mit ID</td></tr>
+          <tr><td><code>vermerk</code> / <code>bemerkung</code> <span class="required-badge">Pflicht</span></td><td>Vermerk</td><td>Text</td><td></td></tr>
+          <tr><td><code>datum</code></td><td>Vermerk</td><td>Datum</td><td>Nur Anzeige, wird nicht übertragen</td></tr>
         </tbody>
       </table>
     </div>

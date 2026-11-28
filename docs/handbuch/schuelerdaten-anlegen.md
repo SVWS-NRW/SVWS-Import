@@ -194,6 +194,51 @@ Hinweise:
 | **Vorhandene Lernabschnitte überschreiben** (Standard) | Der vorhandene Lernabschnitt wird mit den nicht leeren Werten der Datei aktualisiert | ✎ Überschrieben |
 | **Vorhandene Lernabschnitte überspringen** | Die Zeile wird nicht übertragen | ⏭ Übersprungen |
 
+## Vermerke importieren
+
+Im Tab **„Vermerke"** der Schüler-Ansicht werden Vermerke zu vorhandenen Schülern angelegt. Eine Zeile entspricht einem Vermerk. Die Schüler werden über **Nachname + Vorname + Geburtsdatum** oder über die **Schüler-ID** gesucht (Spalte „Abgleich").
+
+| Spalte | Beschreibung | Beispiel |
+|--------|-------------|----------|
+| `schuelerid` | Optional, hat Vorrang vor Name + Geburtsdatum | `625` |
+| `nachname`, `vorname`, `geburtsdatum` | Schüler (Pflicht ohne Schüler-ID) | `Müller`, `Anna`, `12.04.2007` |
+| `idVermerkart` | ID der Vermerkart, optional, hat Vorrang vor der Bezeichnung | `2` |
+| `vermerkart` | Bezeichnung aus dem Katalog der Schule (Pflicht ohne ID) | `Allgemein` |
+| `vermerk` | Text des Vermerks (Pflicht), auch `bemerkung` oder `text` | `Gespräch mit den Eltern` |
+| `datum` | Wird nur angezeigt, **nicht übertragen** | `12.09.2026` |
+
+Beispieldatei: `examples/schueler-vermerke.csv`. Die darin verwendeten Vermerkarten müssen an den Katalog der Schule angepasst werden. Mehrzeilige Texte stehen in der CSV-Datei in Anführungszeichen.
+
+Hinweise:
+
+- **Datum und Verfasser** setzt der SVWS-Server selbst: Tag des Imports und angemeldeter Benutzer. Soll das ursprüngliche Datum erhalten bleiben, muss es im Vermerktext stehen.
+- **Vermerkarten** werden nie automatisch angelegt (siehe unten). Stehen ID und Bezeichnung in der Zeile, müssen sie zusammenpassen. Eine unbekannte ID ist ein Fehler.
+- Der Schild-NRW-Export `SchuelerVermerke.dat` kann geladen werden. Enthält er keine Spalte mit dem Vermerktext, werden die Zeilen rot markiert; der Text kann in der Tabelle ergänzt werden.
+- Ob ein Vermerk bereits vorhanden ist, wird an **Vermerkart und Text** erkannt:
+
+| Auswahl | Verhalten | Status |
+|---------|-----------|--------|
+| **Vorhandene Vermerke überspringen** (Standard) | Gleiche Vermerke werden nicht erneut angelegt – ein wiederholter Import erzeugt keine Dubletten | ⏭ Übersprungen |
+| **Vermerke immer neu anlegen** | Jede Zeile wird als neuer Vermerk angelegt | ✔ Angelegt |
+
+### Datenschutz
+
+> **Vermerke sind Freitext.** Importieren Sie nur Inhalte, die Ihre Schule speichern darf, und prüfen Sie die Texte vorher, besonders bei Altdaten aus anderen Programmen. Besonders geschützt sind unter anderem Angaben zur Gesundheit, zur Religion oder Weltanschauung, zur ethnischen Herkunft, zu politischen Meinungen und zum Sexualleben (Art. 9 DSGVO).
+
+### Neue Vermerkarten
+
+Steht eine Vermerkart nicht im Katalog der Schule, erscheinen die Zeilen mit **⚠ Neue Vermerkart** und werden zunächst nicht gesendet. Über **„Prüfen"** entscheiden Sie für jede neue Vermerkart:
+
+| Entscheidung | Wirkung |
+|--------------|---------|
+| **Nicht importieren** (Voreinstellung) | Die Zeilen werden nicht gesendet |
+| **Vorhandener Vermerkart zuordnen** | Die Vermerke werden unter der gewählten Vermerkart angelegt, z. B. bei Tippfehlern und Schreibvarianten |
+| **Neu im Katalog anlegen** | Die Vermerkart wird beim Senden angelegt (höchstens 30 Zeichen) |
+
+Zum Anlegen müssen Sie den Datenschutzhinweis bestätigen. Mit einer neuen Vermerkart speichert die Schule eine neue Art von Informationen über Schülerinnen und Schüler. Wenn Sie unsicher sind, ob das zulässig ist, brechen Sie ab und fragen Sie die Schulleitung oder die zuständigen Datenschutzbeauftragten. Die Bestätigung macht eine unzulässige Speicherung nicht zulässig; sie wird auch nicht protokolliert.
+
+Die Entscheidungen gelten nur für die geladene Datei. Die Vermerkart wird erst angelegt, wenn ein Vermerk mit ihr gesendet wird.
+
 ## Einwilligungen und Lernplattformen importieren
 
 In den Tabs **„Einwilligungen"** und **„Lernplattformen"** der Schüler-Ansicht wird je Schüler festgehalten, ob die Einwilligung **abgefragt** und ob **zugestimmt** wurde. Eine Zeile entspricht einem Schüler und einer Einwilligungsart bzw. Lernplattform. Die Schüler werden über **Nachname + Vorname + Geburtsdatum** oder über die **Schüler-ID** gesucht (Spalte „Abgleich").
@@ -219,7 +264,61 @@ Hinweise:
 - Die Einträge beim Schüler legt der SVWS-Server selbst an. Fehlt ein Eintrag, meldet der Importstatus „Beim Schüler ist dafür kein Eintrag vorhanden".
 - **Noch nicht möglich:** Benutzername und Initialkennwort der Lernplattformen. Die Einwilligungen zu Audio- und Videokonferenz bleiben unverändert.
 
-Die Tabs **„Vermerke"**, **„Sprachen"** und **„KAoA"** sind vorbereitet, der Import ist dort noch nicht umgesetzt.
+Der Tab **„KAoA"** ist vorbereitet, der Import ist dort noch nicht umgesetzt.
+
+## Sprachen importieren
+
+Der SVWS-Server speichert Sprachen in zwei getrennten Bereichen. Im Tab **„Sprachen"** wählen Sie oben, was Sie importieren:
+
+| Ansicht | Inhalt | Zulässige Sprachen |
+|---------|--------|--------------------|
+| **Sprachenfolge** | Regulär belegte Sprachen mit Reihenfolge und Zeitraum, je Schüler und Sprache ein Eintrag | z. B. `E`, `F`, `L`, `S`, `T` |
+| **Sprachprüfungen** | Herkunftssprachlicher Unterricht (HSU) und Feststellungsprüfungen | Herkunftssprachen, z. B. `TM`, `RM`, `PM` |
+
+Die Schüler werden wie in den anderen Tabs über **Nachname + Vorname + Geburtsdatum** oder die **Schüler-ID** gesucht. Statt des Kürzels kann auch der Sprachname angegeben werden. Geprüft wird gegen die Kataloge des aktuellen Schuljahres. Leere Zellen ändern nichts.
+
+Bei vorhandenen Einträgen wählen Sie zwischen **überspringen** (Standard) und **überschreiben**.
+
+### Sprachenfolge
+
+| Spalte (CSV) | Schild-Spalte | Beschreibung | Beispiel |
+|--------------|---------------|--------------|----------|
+| `sprache` | `Fach` | Sprache (Pflicht) | `L` |
+| `reihenfolge` | `Reihenfolge` | 0–9 | `2` |
+| `jahrgangVon`, `abschnittVon` | `Jahrgang von`, `Abschnitt von` | Beginn; Abschnitt 1 oder 2 | `07`, `1` |
+| `jahrgangBis`, `abschnittBis` | `Jahrgang bis`, `Abschnitt bis` | Ende, falls abgeschlossen | `10`, `2` |
+| `referenzniveau` | `GeR-Niveau` | z. B. `A2`, `B1/B2` | `B1` |
+| `latinum`, `kleinesLatinum` | – | `J`/`N`, nur bei `L`, schließen sich aus | `J` |
+| `graecum`, `hebraicum` | – | `J`/`N`, nur bei `G` bzw. `H` | |
+| `nachweis` | – | `J`/`N`, Weiterbildungskolleg | |
+
+### Sprachprüfungen
+
+| Spalte | Beschreibung | Beispiel |
+|--------|--------------|----------|
+| `sprache` | Herkunftssprache (Pflicht) | `TM` |
+| `pruefungsart` | `HSU` oder `FSP` (Feststellungsprüfung), Pflicht | `HSU` |
+| `jahrgang` | Jahrgang der Prüfung | `09` |
+| `pruefungsdatum` | TT.MM.JJJJ | `12.05.2024` |
+| `anspruchsniveau` | Kürzel oder ID des Prüfungsniveaus aus dem SVWS-Server | |
+| `note` | 1–6 | `2` |
+| `referenzniveau` | wie oben | `B1` |
+| `zeugnisbezeichnung` | höchstens 255 Zeichen | `Türkisch` |
+| `ersetztErsteFremdsprache`, `ersetztZweiteFremdsprache`, `ersetztWahlpflichtFremdsprache` | `J`/`N`, nur bei Feststellungsprüfungen | `J` |
+| `alsFortgefuehrteSprache` | `J`/`N` | |
+
+Eine Prüfung gilt als vorhanden, wenn **Sprache und Prüfungsart** übereinstimmen. Ist ein Jahrgang angegeben, zählen Prüfungen aus anderen Jahrgängen als eigene Prüfungen. Passen mehrere, wird beim Überschreiben ein Fehler gemeldet.
+
+Beispieldateien: `examples/schueler-sprachenfolge.csv` und `examples/schueler-sprachpruefungen.csv`.
+
+### Alte Schild-Exporte
+
+`SchuelerSprachenfolgen.dat` lässt sich in der Ansicht **Sprachenfolge** laden, passt aber **nur bedingt**, weil Schild-NRW 2 Sprachen anders gespeichert hat:
+
+- Reguläre Sprachen wie `E`, `L`, `F` oder `S` werden übernommen.
+- Kürzel für Unterricht außerhalb des Fachunterrichts (z. B. `RQ`) und unbekannte Kürzel (z. B. `OQ`, `VF`, `BH`) werden rot markiert. Die App setzt sie **nicht automatisch** um. Prüfen Sie je Fall, ob die Zeile korrigiert, gelöscht oder als Sprachprüfung erfasst werden muss.
+- Herkunftssprachlicher Unterricht und Feststellungsprüfungen lassen sich aus dieser Datei nicht ableiten.
+- Prüfen Sie auch übernommene Zeilen stichprobenartig, besonders Reihenfolge und Zeitraum.
 
 ## Nach dem Import
 

@@ -31,7 +31,10 @@
           Lernabschnittsdaten
           <Badge v-if="laStore.totalCount > 0" :value="laStore.totalCount" severity="secondary" class="tab-badge" />
         </Tab>
-        <Tab value="vermerke">Vermerke</Tab>
+        <Tab value="vermerke">
+          Vermerke
+          <Badge v-if="vmStore.totalCount > 0" :value="vmStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
         <Tab value="einwilligungen">
           Einwilligungen
           <Badge v-if="ewStore.totalCount > 0" :value="ewStore.totalCount" severity="secondary" class="tab-badge" />
@@ -40,7 +43,10 @@
           Lernplattformen
           <Badge v-if="lpStore.totalCount > 0" :value="lpStore.totalCount" severity="secondary" class="tab-badge" />
         </Tab>
-        <Tab value="sprachen">Sprachen</Tab>
+        <Tab value="sprachen">
+          Sprachen
+          <Badge v-if="sprachAnzahl > 0" :value="sprachAnzahl" severity="secondary" class="tab-badge" />
+        </Tab>
         <Tab value="kaoa">KAoA</Tab>
       </TabList>
 
@@ -453,11 +459,7 @@
 
         <!-- ── Vermerke ─────────────────────────────────────────────── -->
         <TabPanel value="vermerke">
-          <div class="tab-content">
-            <Message severity="info" :closable="false" class="hint-msg">
-              Der Import von Vermerken ist noch nicht umgesetzt.
-            </Message>
-          </div>
+          <VermerkeImportTab />
         </TabPanel>
 
         <!-- ── Einwilligungen ─────────────────────────────────────────── -->
@@ -486,11 +488,7 @@
 
         <!-- ── Sprachen ─────────────────────────────────────────────── -->
         <TabPanel value="sprachen">
-          <div class="tab-content">
-            <Message severity="info" :closable="false" class="hint-msg">
-              Der Import von Sprachen ist noch nicht umgesetzt.
-            </Message>
-          </div>
+          <SprachenImportTab />
         </TabPanel>
 
         <!-- ── KAoA ─────────────────────────────────────────────── -->
@@ -539,6 +537,10 @@ import { type SchuelerErzieherImportRow } from '@/models/SchuelerErzieher'
 import { type SchuelerLernabschnittImportRow } from '@/models/SchuelerLernabschnitt'
 import ImportStats from '@/components/ImportStats.vue'
 import ZustimmungImportTab from '@/components/schueler/ZustimmungImportTab.vue'
+import VermerkeImportTab from '@/components/schueler/VermerkeImportTab.vue'
+import SprachenImportTab from '@/components/schueler/SprachenImportTab.vue'
+import { useSprachbelegungenStore, useSprachpruefungenStore } from '@/stores/sprachen'
+import { useVermerkeStore } from '@/stores/vermerke'
 import { useEinwilligungenStore, useSchuelerLernplattformenStore } from '@/stores/zustimmungen'
 import ColumnMappingDialog from '@/components/ColumnMappingDialog.vue'
 import { parseSchuelerCsv } from '@/utils/csvParser'
@@ -553,6 +555,10 @@ const schuleStore = useSchuleStore()
 const sbStore = useSchulbesuchStore()
 const ezStore = useErzieherStore()
 const laStore = useLernabschnitteStore()
+const vmStore = useVermerkeStore()
+const sprachbelegungStore = useSprachbelegungenStore()
+const sprachpruefungStore = useSprachpruefungenStore()
+const sprachAnzahl = computed(() => sprachbelegungStore.totalCount + sprachpruefungStore.totalCount)
 const ewStore = useEinwilligungenStore()
 const lpStore = useSchuelerLernplattformenStore()
 const confirm = useConfirm()

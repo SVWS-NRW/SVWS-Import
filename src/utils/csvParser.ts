@@ -867,3 +867,125 @@ export function parseSchuelerZustimmungCsv(
     })
   })
 }
+
+/** Vermerke zu Schülern — eine Zeile je Vermerk, auch aus dem Schild-Export SchuelerVermerke.dat */
+export function parseSchuelerVermerkCsv(file: File): Promise<import('@/models/SchuelerVermerk').SchuelerVermerkImportRow[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          const rows = results.data.map((record) => {
+            const m = buildLookup(record)
+            const t = (...keys: string[]) => get(m, ...keys).trim()
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _schuelerId: null,
+              _lookupStatus: 'pending' as const,
+              _idVermerkart: null,
+              _neueArt: null,
+              schuelerId:   t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              nachname:     t('nachname', 'name', 'familienname'),
+              vorname:      t('vorname', 'rufname'),
+              geburtsdatum: normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
+              vermerkartId: t('idvermerkart'),
+              vermerkart:   t('vermerkart'),
+              bemerkung:    t('vermerk', 'bemerkung', 'text'),
+              datum:        normalisiereDatum(t('datum')),
+            }
+          })
+          resolve(rows)
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}
+
+// ── Sprachen ─────────────────────────────────────────────────────────────────
+
+type Spaltenwerte = (...keys: string[]) => string
+
+/** Gemeinsames Einlesen der Sprachdateien; felder liefert die Spalten der jeweiligen Datenart */
+function parseSprachDatei<F extends object>(file: File, felder: (t: Spaltenwerte) => F) {
+  return new Promise<(import('@/models/SchuelerSprache').SprachZeileBasis & F)[]>((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          resolve(results.data.map((record) => {
+            const m = buildLookup(record)
+            const t: Spaltenwerte = (...keys) => get(m, ...keys).trim()
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _schuelerId: null,
+              _lookupStatus: 'pending' as const,
+              schuelerId:     t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              nachname:       t('nachname', 'name', 'familienname'),
+              vorname:        t('vorname', 'rufname'),
+              geburtsdatum:   normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
+              sprache:        t('sprache', 'fach'),
+              referenzniveau: t('referenzniveau', 'gerniveau'),
+              ...felder(t),
+            }
+          }))
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}
+
+/** Sprachenfolge — neue CSV oder Schild-Export SchuelerSprachenfolgen.dat (Spalten „Fach“, „Jahrgang von“ …) */
+export function parseSprachbelegungCsv(file: File): Promise<import('@/models/SchuelerSprache').SprachbelegungImportRow[]> {
+  return parseSprachDatei(file, (t) => ({
+    reihenfolge:    t('reihenfolge'),
+    jahrgangVon:    t('jahrgangvon', 'belegungvonjahrgang'),
+    abschnittVon:   t('abschnittvon', 'belegungvonabschnitt'),
+    jahrgangBis:    t('jahrgangbis', 'belegungbisjahrgang'),
+    abschnittBis:   t('abschnittbis', 'belegungbisabschnitt'),
+    kleinesLatinum: t('kleineslatinum', 'hatkleineslatinum'),
+    latinum:        t('latinum', 'hatlatinum'),
+    graecum:        t('graecum', 'hatgraecum'),
+    hebraicum:      t('hebraicum', 'hathebraicum'),
+    nachweis:       t('nachweis', 'istnachweis'),
+  }))
+}
+
+/** Sprachprüfungen: herkunftssprachlicher Unterricht und Feststellungsprüfungen */
+export function parseSprachpruefungCsv(file: File): Promise<import('@/models/SchuelerSprache').SprachpruefungImportRow[]> {
+  return parseSprachDatei(file, (t) => ({
+    pruefungsart:       t('pruefungsart', 'prüfungsart'),
+    jahrgang:           t('jahrgang'),
+    pruefungsdatum:     normalisiereDatum(t('pruefungsdatum', 'prüfungsdatum')),
+    anspruchsniveau:    t('anspruchsniveau', 'anspruchsniveauid'),
+    note:               t('note'),
+    zeugnisbezeichnung: t('zeugnisbezeichnung'),
+    ersetztErste:       t('ersetzterstefremdsprache', 'kannerstepflichtfremdspracheersetzen'),
+    ersetztZweite:      t('ersetztzweitefremdsprache', 'kannzweitepflichtfremdspracheersetzen'),
+    ersetztWahlpflicht: t('ersetztwahlpflichtfremdsprache', 'kannwahlpflichtfremdspracheersetzen'),
+    fortgefuehrt:       t('alsfortgefuehrtesprache', 'alsfortgeführtesprache', 'kannbelegungalsfortgefuehrtespracheerlauben'),
+  }))
+}

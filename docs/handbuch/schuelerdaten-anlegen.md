@@ -194,6 +194,33 @@ Hinweise:
 | **Vorhandene Lernabschnitte überschreiben** (Standard) | Der vorhandene Lernabschnitt wird mit den nicht leeren Werten der Datei aktualisiert | ✎ Überschrieben |
 | **Vorhandene Lernabschnitte überspringen** | Die Zeile wird nicht übertragen | ⏭ Übersprungen |
 
+## Einwilligungen und Lernplattformen importieren
+
+In den Tabs **„Einwilligungen"** und **„Lernplattformen"** der Schüler-Ansicht wird je Schüler festgehalten, ob die Einwilligung **abgefragt** und ob **zugestimmt** wurde. Eine Zeile entspricht einem Schüler und einer Einwilligungsart bzw. Lernplattform. Die Schüler werden über **Nachname + Vorname + Geburtsdatum** oder über die **Schüler-ID** gesucht (Spalte „Abgleich").
+
+| Spalte | Beschreibung | Beispiel |
+|--------|-------------|----------|
+| `schuelerid` | Optional, hat Vorrang vor Name + Geburtsdatum | `625` |
+| `nachname`, `vorname`, `geburtsdatum` | Schüler (Pflicht ohne Schüler-ID) | `Müller`, `Anna`, `12.04.2007` |
+| `idEinwilligung` | Nur Tab „Einwilligungen": ID der Einwilligungsart, optional, hat Vorrang vor dem Namen (auch `idEinwilligungsart`) | `7` |
+| `einwilligungsart` | Nur Tab „Einwilligungen": Bezeichnung oder Schlüssel aus dem Katalog der Schule (Pflicht ohne ID) | `Foto` |
+| `idLernplattform` | Nur Tab „Lernplattformen": ID der Lernplattform, optional, hat Vorrang vor dem Namen | `3` |
+| `lernplattform` | Nur Tab „Lernplattformen": Bezeichnung aus dem Katalog der Schule (Pflicht ohne ID) | `Moodle` |
+| `abgefragt` | `J`/`N` | `J` |
+| `zugestimmt` | `J`/`N`; bei Lernplattformen die Einwilligung zur Nutzung | `N` |
+
+Beispieldateien: `examples/schueler-einwilligungen.csv` und `examples/schueler-lernplattformen.csv`. Die darin verwendeten Namen `Foto` und `Moodle` müssen an den Katalog der Schule angepasst werden.
+
+Hinweise:
+
+- Vorhandene Werte werden überschrieben. **Leere Zellen ändern nichts**; mindestens eine der Spalten `abgefragt` und `zugestimmt` muss gefüllt sein.
+- **Zuordnung über die ID:** Ist eine ID angegeben, wird darüber zugeordnet, sonst über den Namen. Stehen beide in der Zeile, müssen sie zusammenpassen. Ist ein Name im Katalog mehrfach vorhanden, ist die ID nötig.
+- Einwilligungsarten und Lernplattformen werden nicht automatisch im Katalog angelegt.
+- Die Einträge beim Schüler legt der SVWS-Server selbst an. Fehlt ein Eintrag, meldet der Importstatus „Beim Schüler ist dafür kein Eintrag vorhanden".
+- **Noch nicht möglich:** Benutzername und Initialkennwort der Lernplattformen. Die Einwilligungen zu Audio- und Videokonferenz bleiben unverändert.
+
+Die Tabs **„Vermerke"**, **„Sprachen"** und **„KAoA"** sind vorbereitet, der Import ist dort noch nicht umgesetzt.
+
 ## Nach dem Import
 
 - Gesamtzahl der aktiven Schüler prüfen

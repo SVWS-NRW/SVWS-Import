@@ -19,6 +19,7 @@
       <button @click="scrollTo('schulbesuch')">Schulbesuch</button>
       <button @click="scrollTo('erzieher')">Erzieherdaten</button>
       <button @click="scrollTo('lernabschnitte')">Lernabschnittsdaten</button>
+      <button @click="scrollTo('zustimmungen')">Einwilligungen &amp; Lernplattformen</button>
       <button @click="scrollTo('lehrer')">Lehrkräfte</button>
       <button @click="scrollTo('klassen')">Klassen</button>
       <button @click="scrollTo('faecher')">Fächer</button>
@@ -448,6 +449,37 @@
           <tr><td><code>fehlstunden</code> / <code>SummeFehlstd</code>, <code>fehlstundenunentschuldigt</code></td><td>Fehlstunden</td><td>Zahl</td><td></td></tr>
           <tr><td><code>fehlstundengrenzwert</code></td><td>Fehlstunden</td><td>Zahl</td><td>Berufskolleg</td></tr>
           <tr><td><code>datumvon</code>, <code>datumbis</code></td><td>Zeitraum</td><td>Datum</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Einwilligungen und Lernplattformen ─────────────────────────────── -->
+    <div id="zustimmungen" class="format-section">
+      <h3>
+        <i class="pi pi-check-square section-icon" /> Schüler Einwilligungen und Lernplattformen
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Zwei getrennte Tabs der Schüler-Ansicht. Eine Zeile entspricht einem Schüler und einer Einwilligungsart
+        bzw. Lernplattform. Beispieldateien: <code>schueler-einwilligungen.csv</code>,
+        <code>schueler-lernplattformen.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Einschränkung:</strong> Übertragen werden nur „Abgefragt“ und „Zugestimmt“. Benutzername und
+        Initialkennwort der Lernplattformen können noch nicht importiert werden. Leere Zellen ändern nichts.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> / <code>Schüler-ID</code></td><td>Identifikation</td><td>Zahl</td><td>Optional. Hat Vorrang vor Name + Geburtsdatum</td></tr>
+          <tr><td><code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht*</span></td><td>Identifikation</td><td>Text / Datum</td><td>*nicht Pflicht, wenn eine Schüler-ID angegeben ist</td></tr>
+          <tr><td><code>idEinwilligung</code> / <code>idEinwilligungsart</code></td><td>Einwilligungen</td><td>Zahl</td><td>Optional. Hat Vorrang vor dem Namen; ist dieser zusätzlich angegeben, muss er zur ID passen</td></tr>
+          <tr><td><code>einwilligungsart</code> <span class="required-badge">Pflicht*</span></td><td>Einwilligungen</td><td>Text</td><td>Bezeichnung oder Schlüssel aus dem Katalog der Schule — *nicht Pflicht mit ID</td></tr>
+          <tr><td><code>idLernplattform</code></td><td>Lernplattformen</td><td>Zahl</td><td>Optional. Hat Vorrang vor dem Namen; ist dieser zusätzlich angegeben, muss er zur ID passen</td></tr>
+          <tr><td><code>lernplattform</code> <span class="required-badge">Pflicht*</span></td><td>Lernplattformen</td><td>Text</td><td>Bezeichnung aus dem Katalog der Schule — *nicht Pflicht mit ID</td></tr>
+          <tr><td><code>abgefragt</code>, <code>zugestimmt</code></td><td>Status</td><td>Boolean</td><td><code>J</code>/<code>N</code>; mindestens eine Spalte muss gefüllt sein. Bei Lernplattformen ist <code>zugestimmt</code> die Einwilligung zur Nutzung</td></tr>
         </tbody>
       </table>
     </div>

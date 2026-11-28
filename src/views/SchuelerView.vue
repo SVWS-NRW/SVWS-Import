@@ -31,6 +31,17 @@
           Lernabschnittsdaten
           <Badge v-if="laStore.totalCount > 0" :value="laStore.totalCount" severity="secondary" class="tab-badge" />
         </Tab>
+        <Tab value="vermerke">Vermerke</Tab>
+        <Tab value="einwilligungen">
+          Einwilligungen
+          <Badge v-if="ewStore.totalCount > 0" :value="ewStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="lernplattformen">
+          Lernplattformen
+          <Badge v-if="lpStore.totalCount > 0" :value="lpStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="sprachen">Sprachen</Tab>
+        <Tab value="kaoa">KAoA</Tab>
       </TabList>
 
       <TabPanels>
@@ -439,6 +450,57 @@
             />
           </div>
         </TabPanel>
+
+        <!-- ── Vermerke ─────────────────────────────────────────────── -->
+        <TabPanel value="vermerke">
+          <div class="tab-content">
+            <Message severity="info" :closable="false" class="hint-msg">
+              Der Import von Vermerken ist noch nicht umgesetzt.
+            </Message>
+          </div>
+        </TabPanel>
+
+        <!-- ── Einwilligungen ─────────────────────────────────────────── -->
+        <TabPanel value="einwilligungen">
+          <ZustimmungImportTab
+            :store="ewStore"
+            eintragLabel="Einwilligungsart"
+            :eintragSpalten="['einwilligungsart', 'einwilligung']"
+            :idSpalten="['idEinwilligung', 'idEinwilligungsart']"
+            beispieldatei="schueler-einwilligungen.csv"
+            hinweis="Die Einwilligungsart muss im Katalog der Schule vorhanden sein (Bezeichnung oder Schlüssel)."
+          />
+        </TabPanel>
+
+        <!-- ── Lernplattformen ────────────────────────────────────────── -->
+        <TabPanel value="lernplattformen">
+          <ZustimmungImportTab
+            :store="lpStore"
+            eintragLabel="Lernplattform"
+            :eintragSpalten="['lernplattform']"
+            :idSpalten="['idLernplattform']"
+            beispieldatei="schueler-lernplattformen.csv"
+            hinweis="„Zugestimmt“ ist die Einwilligung zur Nutzung. Benutzername und Initialkennwort können noch nicht importiert werden."
+          />
+        </TabPanel>
+
+        <!-- ── Sprachen ─────────────────────────────────────────────── -->
+        <TabPanel value="sprachen">
+          <div class="tab-content">
+            <Message severity="info" :closable="false" class="hint-msg">
+              Der Import von Sprachen ist noch nicht umgesetzt.
+            </Message>
+          </div>
+        </TabPanel>
+
+        <!-- ── KAoA ─────────────────────────────────────────────── -->
+        <TabPanel value="kaoa">
+          <div class="tab-content">
+            <Message severity="info" :closable="false" class="hint-msg">
+              Der Import von KAoA-Daten ist noch nicht umgesetzt.
+            </Message>
+          </div>
+        </TabPanel>
       </TabPanels>
     </Tabs>
 
@@ -476,6 +538,8 @@ import { type SchuelerSchulbesuchImportRow } from '@/models/SchuelerSchulbesuch'
 import { type SchuelerErzieherImportRow } from '@/models/SchuelerErzieher'
 import { type SchuelerLernabschnittImportRow } from '@/models/SchuelerLernabschnitt'
 import ImportStats from '@/components/ImportStats.vue'
+import ZustimmungImportTab from '@/components/schueler/ZustimmungImportTab.vue'
+import { useEinwilligungenStore, useSchuelerLernplattformenStore } from '@/stores/zustimmungen'
 import ColumnMappingDialog from '@/components/ColumnMappingDialog.vue'
 import { parseSchuelerCsv } from '@/utils/csvParser'
 import { parseSchuelerXlsx } from '@/utils/xlsxParser'
@@ -489,6 +553,8 @@ const schuleStore = useSchuleStore()
 const sbStore = useSchulbesuchStore()
 const ezStore = useErzieherStore()
 const laStore = useLernabschnitteStore()
+const ewStore = useEinwilligungenStore()
+const lpStore = useSchuelerLernplattformenStore()
 const confirm = useConfirm()
 const { isDark } = useDarkMode()
 
@@ -585,7 +651,7 @@ const columnDefs = computed<ColDef<SchuelerImportRow>[]>(() => {
       minWidth: 120,
       checkboxSelection: true,
       headerCheckboxSelection: true,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('Nachname')) ? { background: '#fee2e2' } : null,
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('Nachname')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null,
     },
     {
       field: 'vorname',
@@ -593,11 +659,11 @@ const columnDefs = computed<ColDef<SchuelerImportRow>[]>(() => {
       pinned: 'left',
       flex: 1.5,
       minWidth: 120,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('Vorname')) ? { background: '#fee2e2' } : null,
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('Vorname')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null,
     },
     { field: 'geburtsdatum',              headerName: 'Geburtsdatum',           width: 140, pinned: 'left' },
     { field: 'schuelerId',                headerName: 'Schüler-ID',             width: 110, pinned: 'left', hide: !has('schuelerId'),
-      cellStyle: (p) => p.data?._errors.some(e => e.startsWith('Schüler-ID')) ? { background: '#fee2e2' } : null },
+      cellStyle: (p) => p.data?._errors.some(e => e.startsWith('Schüler-ID')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null },
     { field: 'alleVornamen',              headerName: 'Alle Vornamen',          width: 150 },
     { field: 'geburtsname',               headerName: 'Geburtsname',            width: 130 },
     { field: 'geburtsort',                headerName: 'Geburtsort',             width: 120 },
@@ -831,21 +897,21 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
       width: 140,
       checkboxSelection: true,
       headerCheckboxSelection: true,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('Nachname')) ? { background: '#fee2e2' } : null,
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('Nachname')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null,
     },
     {
       field: 'vorname',
       headerName: 'Vorname',
       pinned: 'left',
       width: 130,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('Vorname')) ? { background: '#fee2e2' } : null,
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('Vorname')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null,
     },
     {
       field: 'geburtsdatum',
       headerName: 'Geburtsdatum',
       pinned: 'left',
       width: 130,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('Geburtsdatum')) ? { background: '#fee2e2' } : null,
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('Geburtsdatum')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null,
     },
     {
       headerName: 'Abgleich',
@@ -1170,12 +1236,12 @@ const ezColumnDefs = computed<ColDef<SchuelerErzieherImportRow>[]>(() => {
     {
       field: 'nachname', headerName: 'Nachname', pinned: 'left', width: 140,
       checkboxSelection: true, headerCheckboxSelection: true,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('Nachname des Schülers')) ? { background: '#fee2e2' } : null,
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('Nachname des Schülers')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null,
     },
     { field: 'vorname',      headerName: 'Vorname',      pinned: 'left', width: 130 },
     { field: 'geburtsdatum', headerName: 'Geburtsdatum', pinned: 'left', width: 130 },
     { field: 'schuelerId',   headerName: 'Schüler-ID',   pinned: 'left', width: 110, hide: !has('schuelerId'),
-      cellStyle: (p) => p.data?._errors.some(e => e.startsWith('Schüler-ID')) ? { background: '#fee2e2' } : null },
+      cellStyle: (p) => p.data?._errors.some(e => e.startsWith('Schüler-ID')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null },
     {
       headerName: 'Abgleich', width: 120, pinned: 'left', editable: false, sortable: false, filter: false,
       cellRenderer: (params: { data: SchuelerErzieherImportRow }) => {
@@ -1200,11 +1266,11 @@ const ezColumnDefs = computed<ColDef<SchuelerErzieherImportRow>[]>(() => {
     { field: 'anrede1',   headerName: 'Anrede 1',   width: 100 },
     { field: 'titel1',    headerName: 'Titel 1',    width: 90,  hide: !has('titel1') },
     { field: 'nachname1', headerName: 'Nachname 1', width: 140,
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('1. Person')) ? { background: '#fee2e2' } : null },
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('1. Person')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null },
     { field: 'vorname1',  headerName: 'Vorname 1',  width: 130 },
     { field: 'email1',    headerName: 'E-Mail 1',   width: 180, hide: !has('email1') },
     { field: 'staatsangehoerigkeit1', headerName: 'Staatsang. 1', width: 120, hide: !has('staatsangehoerigkeit1'),
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('(1. Person)')) ? { background: '#fee2e2' } : null },
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('(1. Person)')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null },
     // 2. Person
     { field: 'anrede2',   headerName: 'Anrede 2',   width: 100, hide: !has('anrede2') },
     { field: 'titel2',    headerName: 'Titel 2',    width: 90,  hide: !has('titel2') },
@@ -1212,7 +1278,7 @@ const ezColumnDefs = computed<ColDef<SchuelerErzieherImportRow>[]>(() => {
     { field: 'vorname2',  headerName: 'Vorname 2',  width: 130, hide: !has('vorname2') },
     { field: 'email2',    headerName: 'E-Mail 2',   width: 180, hide: !has('email2') },
     { field: 'staatsangehoerigkeit2', headerName: 'Staatsang. 2', width: 120, hide: !has('staatsangehoerigkeit2'),
-      cellStyle: (p) => p.data?._errors.some(e => e.includes('(2. Person)')) ? { background: '#fee2e2' } : null },
+      cellStyle: (p) => p.data?._errors.some(e => e.includes('(2. Person)')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null },
     // Adresse
     { field: 'strassenname',     headerName: 'Straße',         width: 180 },
     { field: 'hausnummer',       headerName: 'Hausnr.',        width: 90 },
@@ -1351,7 +1417,7 @@ const laRowClassRules = {
 const laColumnDefs = computed<ColDef<SchuelerLernabschnittImportRow>[]>(() => {
   const has = (field: keyof SchuelerLernabschnittImportRow) => laStore.rows.some(r => !!r[field])
   const fehlerStyle = (feld: string) =>
-    (p: { data?: SchuelerLernabschnittImportRow }) => p.data?._fehlerFelder.includes(feld) ? { background: '#fee2e2' } : null
+    (p: { data?: SchuelerLernabschnittImportRow }) => p.data?._fehlerFelder.includes(feld) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null
   const col = (field: keyof SchuelerLernabschnittImportRow & string, headerName: string, width: number, immer = false): ColDef<SchuelerLernabschnittImportRow> =>
     ({ field, headerName, width, hide: !immer && !has(field), cellStyle: fehlerStyle(field) })
   // Abschlüsse übernimmt der SVWS-Server derzeit nicht per PATCH → nur anzeigen

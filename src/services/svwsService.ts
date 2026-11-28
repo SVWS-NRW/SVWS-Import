@@ -18,6 +18,7 @@ import { ortsteilImportToApi, type OrtsteilImportRow, type OrtsteilDetails } fro
 import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge } from './katalogService'
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
 import type { ErzieherStammdatenPayload, ErzieherStammdaten } from '@/models/SchuelerErzieher'
+import type { Zustimmung } from '@/models/SchuelerZustimmung'
 import type {
   Ankreuzkompetenz,
   AnkreuzkompetenzCreatePayload,
@@ -1330,6 +1331,60 @@ export interface VersetzungsvermerkEintrag {
   Nr: string | null
   Klartext: string | null
   Schulform: string | null
+}
+
+// ── Einwilligungen und Lernplattformen ───────────────────────────────────────
+
+/** ID des Personentyps „Schüler“ im Katalog der Einwilligungsarten */
+const PERSONTYP_SCHUELER = 2
+
+export interface EinwilligungsartEintrag {
+  id: number
+  bezeichnung: string
+  schluessel?: string | null
+  idPersonTyp: number
+}
+
+export async function fetchSchuelerEinwilligungsarten(): Promise<EinwilligungsartEintrag[]> {
+  const response = await getApiClient().get<EinwilligungsartEintrag[]>('/schule/einwilligungsarten')
+  return (Array.isArray(response.data) ? response.data : []).filter(a => a.idPersonTyp === PERSONTYP_SCHUELER)
+}
+
+/** Lernplattform-Katalog der Schule (nicht zu verwechseln mit fetchLernplattformen der externen Export-API) */
+export async function fetchLernplattformKatalog(): Promise<LernplattformEintrag[]> {
+  const response = await getApiClient().get<LernplattformEintrag[]>('/schule/lernplattformen')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+/**
+ * Die Einträge je Schüler legt der Server selbst an (beim Anlegen des Schülers bzw. des Katalogeintrags),
+ * per API werden sie nur geändert. Fehlt der Eintrag, antwortet der Server mit 404.
+ */
+async function patchZustimmung(pfad: string, patch: Record<string, boolean>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch(pfad, patch)
+    return { success: true }
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) {
+      return { success: false, error: 'Beim Schüler ist dafür kein Eintrag vorhanden' }
+    }
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export function patchSchuelerEinwilligung(idSchueler: number, idEinwilligungsart: number, zustimmung: Zustimmung): Promise<UploadResult> {
+  const patch: Record<string, boolean> = {}
+  if (zustimmung.abgefragt !== undefined) patch.abgefragt = zustimmung.abgefragt
+  if (zustimmung.zugestimmt !== undefined) patch.status = zustimmung.zugestimmt
+  return patchZustimmung(`/schueler/${idSchueler}/einwilligungen/${idEinwilligungsart}`, patch)
+}
+
+/** „Zugestimmt“ entspricht der Einwilligung zur Nutzung; Audio-/Videokonferenz bleiben unverändert */
+export function patchSchuelerLernplattform(idSchueler: number, idLernplattform: number, zustimmung: Zustimmung): Promise<UploadResult> {
+  const patch: Record<string, boolean> = {}
+  if (zustimmung.abgefragt !== undefined) patch.einwilligungAbgefragt = zustimmung.abgefragt
+  if (zustimmung.zugestimmt !== undefined) patch.einwilligungNutzung = zustimmung.zugestimmt
+  return patchZustimmung(`/schueler/${idSchueler}/lernplattformen/${idLernplattform}`, patch)
 }
 
 // ── Erzieher ─────────────────────────────────────────────────────────────────

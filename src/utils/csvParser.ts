@@ -816,3 +816,54 @@ export async function istLernabschnittDatei(file: File): Promise<boolean> {
     && (spalten.includes('jahr') || spalten.includes('schuljahr'))
     && spalten.filter(s => typisch.includes(s)).length >= 2
 }
+
+/**
+ * Einwilligungen bzw. Lernplattform-Zustimmungen — eine Zeile je Schüler und Katalogeintrag.
+ * eintragSpalten/idSpalten: Spaltennamen für Name bzw. ID der Einwilligungsart oder Lernplattform.
+ */
+export function parseSchuelerZustimmungCsv(
+  file: File,
+  eintragSpalten: string[],
+  idSpalten: string[],
+): Promise<import('@/models/SchuelerZustimmung').SchuelerZustimmungImportRow[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          const rows = results.data.map((record) => {
+            const m = buildLookup(record)
+            const t = (...keys: string[]) => get(m, ...keys).trim()
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _schuelerId: null,
+              _lookupStatus: 'pending' as const,
+              _idEintrag: null,
+              schuelerId:   t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              nachname:     t('nachname', 'name', 'familienname'),
+              vorname:      t('vorname', 'rufname'),
+              geburtsdatum: normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
+              eintragId:    t(...idSpalten),
+              eintrag:      t(...eintragSpalten),
+              abgefragt:    t('abgefragt', 'einwilligungabgefragt'),
+              zugestimmt:   t('zugestimmt', 'einwilligungnutzung'),
+            }
+          })
+          resolve(rows)
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}

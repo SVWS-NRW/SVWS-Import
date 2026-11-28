@@ -184,6 +184,16 @@ Lernabschnittsdaten im Schuljahresabschnitt 2026/2 zu den Schülern aus `schuele
 
 ---
 
+### `schueler-einwilligungen.csv` und `schueler-lernplattformen.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Einwilligungen" bzw. „Lernplattformen"
+
+Abfrage- und Zustimmungsstatus zu Schülern aus `schueler-stammdaten.csv`. Die Einwilligungsart `Foto` bzw. die Lernplattform `Moodle` muss im Katalog der Schule vorhanden sein oder in der Datei angepasst werden.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `einwilligungsart` bzw. `lernplattform` (oder `idEinwilligung` bzw. `idLernplattform`), `abgefragt`, `zugestimmt`
+
+---
+
 ### `betriebe.csv`
 
 **Verwendung:** Import-Bereich → Betriebe (für berufsbildende Schulen)

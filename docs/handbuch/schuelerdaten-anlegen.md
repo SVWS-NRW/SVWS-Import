@@ -264,6 +264,29 @@ Hinweise:
 - Die Einträge beim Schüler legt der SVWS-Server selbst an. Fehlt ein Eintrag, meldet der Importstatus „Beim Schüler ist dafür kein Eintrag vorhanden".
 - **Noch nicht möglich:** Benutzername und Initialkennwort der Lernplattformen. Die Einwilligungen zu Audio- und Videokonferenz bleiben unverändert.
 
+## Telefonnummern importieren
+
+Im Tab **„Telefone"** werden zusätzliche Telefonnummern zu Schülern angelegt. Eine Zeile entspricht einer Nummer. Neben der CSV-Datei kann der Schild-NRW-Export `SchuelerTelefonnummern.dat` geladen werden. Die Schüler werden über **Nachname + Vorname + Geburtsdatum** oder die **Schüler-ID** gesucht.
+
+Die Felder „Telefon" und „Mobil" der [Stammdaten](#aufbau-der-csv-datei) sind davon unabhängig.
+
+| Spalte (CSV) | Schild-Spalte | Beschreibung | Beispiel |
+|--------------|---------------|--------------|----------|
+| `schuelerid` | – | Optional, hat Vorrang vor Name + Geburtsdatum | `625` |
+| `nachname`, `vorname`, `geburtsdatum` | `Nachname`, `Vorname`, `Geburtsdatum` | Schüler (Pflicht ohne Schüler-ID) | `Müller`, `Anna`, `12.04.2007` |
+| `idTelefonart` | – | ID der Telefonart, optional, hat Vorrang vor dem Namen | `3` |
+| `telefonart` | `Art` | Bezeichnung aus dem Katalog der Schule (Pflicht ohne ID) | `Eltern` |
+| `telefonnummer` | `Telefonnr.` | Pflicht, höchstens 20 Zeichen: Ziffern, führendes `+`, Leerzeichen, `-`, `/`, Klammern | `0231 445566` |
+| `bemerkung` | – | Höchstens 50 Zeichen | `ab 14 Uhr erreichbar` |
+| `gesperrt` | – | `J`/`N`; für die Weitergabe gesperrt | `N` |
+| `sortierung` | – | Reihenfolge der Nummern beim Schüler | `1` |
+
+**Vorhandene Nummern:** Eine Nummer gilt als vorhanden, wenn der Schüler sie schon hat; Leerzeichen und Trennzeichen spielen dabei keine Rolle. Sie wählen zwischen **überspringen** (Standard) und **überschreiben**. Beim Überschreiben werden Telefonart, Schreibweise der Nummer und die ausgefüllten übrigen Spalten übernommen; leere Zellen ändern nichts. Eine geänderte Nummer wird als neue Nummer angelegt, die alte bleibt bestehen. Je Schüler darf eine Nummer nur einmal in der Datei stehen.
+
+**Neue Telefonarten:** Steht eine Telefonart nicht im Katalog der Schule, werden die Zeilen zunächst nicht gesendet. Über **„Prüfen"** wählen Sie für jede Art **Nicht importieren** (Voreinstellung), **Vorhandener Telefonart zuordnen** oder **Neu im Katalog anlegen** (höchstens 30 Zeichen). Angelegt wird die Telefonart erst, wenn eine Nummer mit ihr gesendet wird. Die Entscheidungen gelten nur für die geladene Datei.
+
+Beispieldatei: `examples/schueler-telefonnummern.csv`.
+
 ## KAoA-Daten importieren
 
 Im Tab **„KAoA"** werden Einträge zu **Kein Abschluss ohne Anschluss** angelegt. Schild-NRW hat dafür keinen Export; das Dateiformat ist eigens für SVWS-Import festgelegt. Eine Zeile entspricht einem Eintrag.

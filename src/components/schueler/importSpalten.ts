@@ -35,6 +35,15 @@ export interface EintragStore {
   stopUpload: () => void
 }
 
+export const TELEFON_SPALTEN: ImportSpalte[] = [
+  { feld: 'telefonartId', titel: 'ID Telefonart', breite: 130 },
+  { feld: 'telefonart', titel: 'Telefonart', breite: 160, immer: true },
+  { feld: 'telefonnummer', titel: 'Telefonnummer', breite: 180, immer: true },
+  { feld: 'bemerkung', titel: 'Bemerkung', breite: 240, langtext: true },
+  { feld: 'gesperrt', titel: 'Gesperrt', breite: 110 },
+  { feld: 'sortierung', titel: 'Sortierung', breite: 120 },
+]
+
 export const KAOA_SPALTEN: ImportSpalte[] = [
   { feld: 'schuljahr', titel: 'Schuljahr', breite: 110, immer: true },
   { feld: 'abschnitt', titel: 'Abschnitt', breite: 110, immer: true },

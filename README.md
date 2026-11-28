@@ -48,6 +48,7 @@ Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und 
 | Stammdaten | Schüler anlegen oder überschreiben | `/schueler/…` | `schueler-stammdaten.csv` |
 | Schulbesuch | Schulbesuchsdaten ändern | `/schueler/{id}/schulbesuch` | `schueler-schulbesuch.csv` |
 | Erzieherdaten | Erzieher anlegen oder überschreiben | `/schueler/erzieher/new/…`, `/erzieher/{id}/stammdaten` | `schueler-erzieher.csv` |
+| Telefone | Telefonnummern anlegen oder überschreiben; neue Telefonarten nur nach Entscheidung | `/schueler/{id}/telefone`, `/schueler/{id}/telefon`, `/schueler/telefon/{id}`, `/schule/telefonarten` | `schueler-telefonnummern.csv` |
 | Lernabschnittsdaten | Vorhandene Lernabschnitte ändern | `/schueler/lernabschnittsdaten/…` | `schueler-lernabschnitte.csv` |
 | Vermerke | Vermerke anlegen; neue Vermerkarten nur nach Bestätigung | `/schueler/vermerke`, `/schule/vermerkarten` | `schueler-vermerke.csv` |
 | Einwilligungen | „Abgefragt“ und „Zugestimmt“ ändern | `PATCH /schueler/{id}/einwilligungen/{idArt}` | `schueler-einwilligungen.csv` |
@@ -282,11 +283,11 @@ Gemeinsame Bausteine der neueren Schüler-Reiter:
 
 | Baustein | Aufgabe | Genutzt von |
 |---|---|---|
-| `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen und KAoA |
-| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA |
-| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA |
+| `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen, KAoA und Telefone |
+| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone |
+| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA, Telefone |
 | `components/schueler/ZustimmungImportTab.vue` mit `stores/zustimmungen.ts` | Ein Import für zwei Kataloge | Einwilligungen, Lernplattformen |
-| `components/schueler/importTab.css` | Gemeinsames Layout | Vermerke, Einwilligungen, Lernplattformen, Sprachen, KAoA |
+| `components/schueler/importTab.css` | Gemeinsames Layout | Vermerke, Einwilligungen, Lernplattformen, Sprachen, KAoA, Telefone |
 
 Stammdaten, Schulbesuch, Erzieher und Lernabschnittsdaten haben eigene Stores; ihre Tabellen stehen in `views/SchuelerView.vue`.
 

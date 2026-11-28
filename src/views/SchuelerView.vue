@@ -27,6 +27,10 @@
           Erzieherdaten
           <Badge v-if="ezStore.totalCount > 0" :value="ezStore.totalCount" severity="secondary" class="tab-badge" />
         </Tab>
+        <Tab value="telefone">
+          Telefone
+          <Badge v-if="telefonStore.totalCount > 0" :value="telefonStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
         <Tab value="lernabschnitte">
           Lernabschnittsdaten
           <Badge v-if="laStore.totalCount > 0" :value="laStore.totalCount" severity="secondary" class="tab-badge" />
@@ -460,6 +464,11 @@
           </div>
         </TabPanel>
 
+        <!-- ── Telefone ─────────────────────────────────────────────── -->
+        <TabPanel value="telefone">
+          <TelefoneImportTab />
+        </TabPanel>
+
         <!-- ── Vermerke ─────────────────────────────────────────────── -->
         <TabPanel value="vermerke">
           <VermerkeImportTab />
@@ -539,6 +548,8 @@ import ZustimmungImportTab from '@/components/schueler/ZustimmungImportTab.vue'
 import VermerkeImportTab from '@/components/schueler/VermerkeImportTab.vue'
 import SprachenImportTab from '@/components/schueler/SprachenImportTab.vue'
 import KAoAImportTab from '@/components/schueler/KAoAImportTab.vue'
+import TelefoneImportTab from '@/components/schueler/TelefoneImportTab.vue'
+import { useTelefoneStore } from '@/stores/telefone'
 import { useKAoAStore } from '@/stores/kaoa'
 import { useSprachbelegungenStore, useSprachpruefungenStore } from '@/stores/sprachen'
 import { useVermerkeStore } from '@/stores/vermerke'
@@ -558,6 +569,7 @@ const ezStore = useErzieherStore()
 const laStore = useLernabschnitteStore()
 const vmStore = useVermerkeStore()
 const kaoaStore = useKAoAStore()
+const telefonStore = useTelefoneStore()
 const sprachbelegungStore = useSprachbelegungenStore()
 const sprachpruefungStore = useSprachpruefungenStore()
 const sprachAnzahl = computed(() => sprachbelegungStore.totalCount + sprachpruefungStore.totalCount)

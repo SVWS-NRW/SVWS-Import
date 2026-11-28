@@ -1026,6 +1026,20 @@ export function parseKAoACsv(file: File): Promise<import('@/models/SchuelerKAoA'
   }))
 }
 
+/** Telefonnummern — neue CSV oder Schild-Export SchuelerTelefonnummern.dat (Spalten „Telefonnr.“ und „Art“) */
+export function parseTelefonCsv(file: File): Promise<import('@/models/SchuelerTelefon').SchuelerTelefonImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => ({
+    telefonartId:  t('idtelefonart', 'telefonartid'),
+    telefonart:    t('telefonart', 'art'),
+    telefonnummer: t('telefonnummer', 'telefonnr.', 'telefon', 'nummer'),
+    bemerkung:     t('bemerkung'),
+    gesperrt:      t('gesperrt', 'istgesperrt'),
+    sortierung:    t('sortierung'),
+    _neueArt:      null,
+    _entscheidung: null,
+  }))
+}
+
 /**
  * Teilleistungsarten — CSV mit „bezeichnung“, „sortierung“, „sichtbar“ oder der Schild-Export
  * SchuelerTeilleistungen.dat. Aus ihm werden nur die verschiedenen Werte der Spalte „Teilleistung“

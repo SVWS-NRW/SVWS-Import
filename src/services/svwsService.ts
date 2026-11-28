@@ -1570,6 +1570,46 @@ export const createSchuelerKAoA = (idSchueler: number, daten: ImportDaten) =>
 export const patchSchuelerKAoA = (idSchueler: number, idEintrag: number, daten: ImportDaten) =>
   sendeEintrag('patch', `/schueler/${idSchueler}/kaoa/${idEintrag}`, daten)
 
+// ── Telefone ─────────────────────────────────────────────────────────────────
+
+export interface TelefonartEintrag {
+  id: number
+  bezeichnung: string
+}
+
+export async function fetchTelefonarten(): Promise<TelefonartEintrag[]> {
+  const response = await getApiClient().get<TelefonartEintrag[]>('/schule/telefonarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export async function createTelefonart(bezeichnung: string): Promise<{ id: number } | { error: string }> {
+  try {
+    const resp = await getApiClient().post<TelefonartEintrag>('/schule/telefonarten/create', {
+      bezeichnung,
+      sortierung: 32000,
+      istSichtbar: true,
+    })
+    return { id: resp.data.id }
+  } catch (error: unknown) {
+    return { error: toAppError(error).messageUser }
+  }
+}
+
+export interface TelefonVorhanden {
+  id: number
+  idTelefonArt: number
+  telefonnummer?: string | null
+}
+
+export const fetchSchuelerTelefone = (idSchueler: number) =>
+  fetchEintragsListe<TelefonVorhanden>(`/schueler/${idSchueler}/telefone`)
+
+export const createSchuelerTelefon = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/telefon`, daten)
+
+export const patchSchuelerTelefon = (idEintrag: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/telefon/${idEintrag}`, daten)
+
 // ── Erzieher ─────────────────────────────────────────────────────────────────
 
 export interface ErzieherartEintrag {

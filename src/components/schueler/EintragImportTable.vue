@@ -59,6 +59,8 @@
       </div>
     </div>
 
+    <slot name="meldungen" />
+
     <Message v-if="info" severity="info" :closable="true" @close="info = ''">
       {{ info }}
     </Message>
@@ -192,7 +194,12 @@ async function ladeDatei(file: File, hinweis = ''): Promise<void> {
   }
 }
 
-defineExpose({ ladeDatei })
+/** Zeilen werden in place geprüft → Zellen und Zeilenfarben neu zeichnen */
+function neuZeichnen(): void {
+  gridApi.value?.redrawRows()
+}
+
+defineExpose({ ladeDatei, neuZeichnen })
 
 async function handleReloadLookup(): Promise<void> {
   lookupError.value = ''

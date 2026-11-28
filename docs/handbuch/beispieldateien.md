@@ -194,6 +194,16 @@ Lernabschnittsdaten im Schuljahresabschnitt 2026/2 zu den Schülern aus `schuele
 
 ---
 
+### `schueler-telefonnummern.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Telefone"
+
+Telefonnummern zu Schülern aus `schueler-stammdaten.csv`. Über Telefonarten, die nicht im Katalog der Schule stehen, entscheiden Sie vor dem Senden. Alternativ kann der Schild-NRW-Export `SchuelerTelefonnummern.dat` geladen werden.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `telefonart` (oder `idTelefonart`), `telefonnummer`
+
+---
+
 ### `schueler-kaoa.csv`
 
 **Verwendung:** Import-Bereich → Schülerdaten → Tab „KAoA"

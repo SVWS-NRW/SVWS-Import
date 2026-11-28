@@ -18,6 +18,7 @@
       <button @click="scrollTo('schueler')">Schüler Stammdaten</button>
       <button @click="scrollTo('schulbesuch')">Schulbesuch</button>
       <button @click="scrollTo('erzieher')">Erzieherdaten</button>
+      <button @click="scrollTo('telefone')">Telefone</button>
       <button @click="scrollTo('lernabschnitte')">Lernabschnittsdaten</button>
       <button @click="scrollTo('kaoa')">KAoA</button>
       <button @click="scrollTo('sprachen')">Sprachen</button>
@@ -476,6 +477,34 @@
           <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Katalog</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
           <tr><td><code>sortierung</code></td><td>Katalog</td><td>Zahl</td><td>Leer = 32000</td></tr>
           <tr><td><code>sichtbar</code></td><td>Katalog</td><td>Boolean</td><td><code>J</code>/<code>N</code>; leer = sichtbar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Telefone ───────────────────────────────────────────────────────── -->
+    <div id="telefone" class="format-section">
+      <h3>
+        <i class="pi pi-phone section-icon" /> Schüler Telefone
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Eine Zeile entspricht einer Telefonnummer. Beispieldatei: <code>schueler-telefonnummern.csv</code>; auch
+        <code>SchuelerTelefonnummern.dat</code> aus Schild kann geladen werden. Über Telefonarten, die nicht im
+        Katalog der Schule stehen, entscheiden Sie vor dem Senden. Ob eine Nummer bereits vorhanden ist, wird an
+        der Nummer erkannt.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>telefonart</code> / <code>Art</code> <span class="required-badge">Pflicht</span></td><td>Telefon</td><td>Text</td><td>Nicht nötig, wenn <code>idTelefonart</code> angegeben ist</td></tr>
+          <tr><td><code>idTelefonart</code></td><td>Telefon</td><td>Zahl</td><td>Hat Vorrang vor dem Namen</td></tr>
+          <tr><td><code>telefonnummer</code> / <code>Telefonnr.</code> <span class="required-badge">Pflicht</span></td><td>Telefon</td><td>Text</td><td>Höchstens 20 Zeichen</td></tr>
+          <tr><td><code>bemerkung</code></td><td>Telefon</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
+          <tr><td><code>gesperrt</code></td><td>Telefon</td><td>Boolean</td><td><code>J</code>/<code>N</code>; für die Weitergabe gesperrt</td></tr>
+          <tr><td><code>sortierung</code></td><td>Telefon</td><td>Zahl</td><td></td></tr>
         </tbody>
       </table>
     </div>

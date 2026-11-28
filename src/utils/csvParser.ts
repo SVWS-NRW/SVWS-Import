@@ -917,9 +917,9 @@ export function parseSchuelerVermerkCsv(file: File): Promise<import('@/models/Sc
 
 type Spaltenwerte = (...keys: string[]) => string
 
-/** Gemeinsames Einlesen der Sprachdateien; felder liefert die Spalten der jeweiligen Datenart */
-function parseSprachDatei<F extends object>(file: File, felder: (t: Spaltenwerte) => F) {
-  return new Promise<(import('@/models/SchuelerSprache').SprachZeileBasis & F)[]>((resolve, reject) => {
+/** Gemeinsames Einlesen mit Angaben zum Schüler; felder liefert die Spalten der jeweiligen Datenart */
+function parseSchuelerZeilen<F extends object>(file: File, felder: (t: Spaltenwerte) => F) {
+  return new Promise<(import('@/models/SchuelerImportZeile').SchuelerImportZeile & F)[]>((resolve, reject) => {
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: true,
@@ -942,8 +942,6 @@ function parseSprachDatei<F extends object>(file: File, felder: (t: Spaltenwerte
               nachname:       t('nachname', 'name', 'familienname'),
               vorname:        t('vorname', 'rufname'),
               geburtsdatum:   normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
-              sprache:        t('sprache', 'fach'),
-              referenzniveau: t('referenzniveau', 'gerniveau'),
               ...felder(t),
             }
           }))
@@ -958,9 +956,15 @@ function parseSprachDatei<F extends object>(file: File, felder: (t: Spaltenwerte
   })
 }
 
+const sprachFelder = (t: Spaltenwerte) => ({
+  sprache:        t('sprache', 'fach'),
+  referenzniveau: t('referenzniveau', 'gerniveau'),
+})
+
 /** Sprachenfolge — neue CSV oder Schild-Export SchuelerSprachenfolgen.dat (Spalten „Fach“, „Jahrgang von“ …) */
 export function parseSprachbelegungCsv(file: File): Promise<import('@/models/SchuelerSprache').SprachbelegungImportRow[]> {
-  return parseSprachDatei(file, (t) => ({
+  return parseSchuelerZeilen(file, (t) => ({
+    ...sprachFelder(t),
     reihenfolge:    t('reihenfolge'),
     jahrgangVon:    t('jahrgangvon', 'belegungvonjahrgang'),
     abschnittVon:   t('abschnittvon', 'belegungvonabschnitt'),
@@ -976,7 +980,8 @@ export function parseSprachbelegungCsv(file: File): Promise<import('@/models/Sch
 
 /** Sprachprüfungen: herkunftssprachlicher Unterricht und Feststellungsprüfungen */
 export function parseSprachpruefungCsv(file: File): Promise<import('@/models/SchuelerSprache').SprachpruefungImportRow[]> {
-  return parseSprachDatei(file, (t) => ({
+  return parseSchuelerZeilen(file, (t) => ({
+    ...sprachFelder(t),
     pruefungsart:       t('pruefungsart', 'prüfungsart'),
     jahrgang:           t('jahrgang'),
     pruefungsdatum:     normalisiereDatum(t('pruefungsdatum', 'prüfungsdatum')),
@@ -987,5 +992,28 @@ export function parseSprachpruefungCsv(file: File): Promise<import('@/models/Sch
     ersetztZweite:      t('ersetztzweitefremdsprache', 'kannzweitepflichtfremdspracheersetzen'),
     ersetztWahlpflicht: t('ersetztwahlpflichtfremdsprache', 'kannwahlpflichtfremdspracheersetzen'),
     fortgefuehrt:       t('alsfortgefuehrtesprache', 'alsfortgeführtesprache', 'kannbelegungalsfortgefuehrtespracheerlauben'),
+  }))
+}
+
+/** Erkennt an der Kopfzeile, ob eine Sprachdatei Prüfungen oder die Sprachenfolge enthält; null = unklar */
+export async function erkenneSprachDatei(file: File): Promise<'belegungen' | 'pruefungen' | null> {
+  const kopf = (await file.slice(0, 4096).text()).replace(/^\uFEFF/, '').split(/\r?\n/)[0] ?? ''
+  const spalten = kopf.split(/[;|,\t]/).map(s => normalizeKey(s.replace(/"/g, '').trim()))
+  if (spalten.some(s => ['pruefungsart', 'prüfungsart'].includes(s))) return 'pruefungen'
+  if (spalten.some(s => ['reihenfolge', 'jahrgangvon', 'abschnittvon', 'belegungvonjahrgang'].includes(s))) return 'belegungen'
+  return null
+}
+
+/** KAoA-Einträge — Schild-NRW hat dafür keinen Export, das Format ist eigens für SVWS-Import festgelegt */
+export function parseKAoACsv(file: File): Promise<import('@/models/SchuelerKAoA').KAoAImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => ({
+    schuljahr:       t('schuljahr', 'jahr').replace(/^(\d{4}).*$/, '$1'),
+    abschnitt:       t('abschnitt', 'halbjahr'),
+    zusatzmerkmal:   t('zusatzmerkmal'),
+    anschlussoption: t('anschlussoption'),
+    berufsfeld:      t('berufsfeld'),
+    ebene4:          t('ebene4'),
+    bemerkung:       t('bemerkung'),
+    _jahrgang:       '',
   }))
 }

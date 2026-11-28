@@ -1,13 +1,52 @@
-export interface SprachSpalte {
+/** Spalten und Store-Schnittstelle der Tabelle EintragImportTable */
+import type { SchuelerImportZeile } from '@/models/SchuelerImportZeile'
+import type { DuplikatImportModus, EintragUploadErgebnis } from '@/stores/eintragImport'
+
+export interface ImportSpalte {
   /** Feldname der Importzeile */
   feld: string
   titel: string
   breite: number
   /** Auch anzeigen, wenn keine Zeile einen Wert hat */
   immer?: boolean
+  nurAnzeige?: boolean
+  /** Ganzen Text als Tooltip anzeigen */
+  langtext?: boolean
 }
 
-export const BELEGUNG_SPALTEN: SprachSpalte[] = [
+export interface EintragStore {
+  rows: SchuelerImportZeile[]
+  totalCount: number
+  validCount: number
+  errorCount: number
+  sentCount: number
+  uploading: boolean
+  uploadProgress: number
+  uploadTotal: number
+  lookupLoaded: boolean
+  lookupLoading: boolean
+  setRows: (rows: never[]) => Promise<void>
+  updateRow: (id: string, changes: Record<string, string>) => Promise<void>
+  deleteRow: (id: string) => void
+  clear: () => void
+  resolveAndValidate: () => void
+  loadLookup: (force?: boolean) => Promise<{ error?: string }>
+  uploadAll: (selectedIds: Set<string> | undefined, modus: DuplikatImportModus) => Promise<EintragUploadErgebnis>
+  stopUpload: () => void
+}
+
+export const KAOA_SPALTEN: ImportSpalte[] = [
+  { feld: 'schuljahr', titel: 'Schuljahr', breite: 110, immer: true },
+  { feld: 'abschnitt', titel: 'Abschnitt', breite: 110, immer: true },
+  { feld: '_jahrgang', titel: 'Jahrgang', breite: 110, immer: true, nurAnzeige: true },
+  { feld: 'zusatzmerkmal', titel: 'Zusatzmerkmal', breite: 160, immer: true },
+  { feld: 'anschlussoption', titel: 'Anschlussoption', breite: 160 },
+  { feld: 'berufsfeld', titel: 'Berufsfeld', breite: 130 },
+  { feld: 'ebene4', titel: 'Ebene 4', breite: 140 },
+  { feld: 'bemerkung', titel: 'Bemerkung', breite: 240, langtext: true },
+]
+
+export const BELEGUNG_SPALTEN: ImportSpalte[] = [
   { feld: 'sprache', titel: 'Sprache', breite: 130, immer: true },
   { feld: 'reihenfolge', titel: 'Reihenfolge', breite: 120, immer: true },
   { feld: 'jahrgangVon', titel: 'Jahrgang von', breite: 130, immer: true },
@@ -22,7 +61,7 @@ export const BELEGUNG_SPALTEN: SprachSpalte[] = [
   { feld: 'nachweis', titel: 'Nachweis', breite: 110 },
 ]
 
-export const PRUEFUNG_SPALTEN: SprachSpalte[] = [
+export const PRUEFUNG_SPALTEN: ImportSpalte[] = [
   { feld: 'sprache', titel: 'Sprache', breite: 130, immer: true },
   { feld: 'pruefungsart', titel: 'Prüfungsart', breite: 130, immer: true },
   { feld: 'jahrgang', titel: 'Jahrgang', breite: 110, immer: true },

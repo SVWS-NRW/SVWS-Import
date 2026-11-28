@@ -264,7 +264,37 @@ Hinweise:
 - Die Einträge beim Schüler legt der SVWS-Server selbst an. Fehlt ein Eintrag, meldet der Importstatus „Beim Schüler ist dafür kein Eintrag vorhanden".
 - **Noch nicht möglich:** Benutzername und Initialkennwort der Lernplattformen. Die Einwilligungen zu Audio- und Videokonferenz bleiben unverändert.
 
-Der Tab **„KAoA"** ist vorbereitet, der Import ist dort noch nicht umgesetzt.
+## KAoA-Daten importieren
+
+Im Tab **„KAoA"** werden Einträge zu **Kein Abschluss ohne Anschluss** angelegt. Schild-NRW hat dafür keinen Export; das Dateiformat ist eigens für SVWS-Import festgelegt. Eine Zeile entspricht einem Eintrag.
+
+**Voraussetzung:** Der Schüler hat im angegebenen Schuljahresabschnitt einen Lernabschnitt mit Jahrgang. Aus ihm übernimmt die App den Jahrgang (Spalte „Jahrgang", nur Anzeige).
+
+| Spalte | Beschreibung | Beispiel |
+|--------|--------------|----------|
+| `schuelerid` bzw. `nachname`, `vorname`, `geburtsdatum` | Schüler (Pflicht) | `Müller`, `Anna`, `12.04.2007` |
+| `schuljahr`, `abschnitt` | Schuljahresabschnitt (Pflicht) | `2026`, `2` |
+| `zusatzmerkmal` | Kürzel (Pflicht); Merkmal und Kategorie ergeben sich daraus. Auch ohne „SBO" möglich | `SBO 10.7.8` |
+| `anschlussoption` | Kürzel oder Bezeichnung | `GY` |
+| `berufsfeld` | Kürzel oder Bezeichnung | `ITC` |
+| `ebene4` | Kürzel | `SBO 6.5.1.1` |
+| `bemerkung` | Freitext, höchstens 255 Zeichen | `Praktikum in einer Tischlerei` |
+
+Welche der letzten vier Spalten gefüllt wird, hängt vom Zusatzmerkmal ab. **Höchstens eine** darf gefüllt sein:
+
+| Art des Zusatzmerkmals | Wertspalte | Beispiele |
+|------------------------|------------|-----------|
+| Anschlussoption | `anschlussoption` (Pflicht, nur die beim Zusatzmerkmal zulässigen) | `SBO 10.7.8` |
+| Berufsfeld | `berufsfeld` (Pflicht) | `SBO 5.1.1` |
+| Ebene 4 | `ebene4` (Pflicht) | `SBO 6.5.1`, `SBO 9.2.1` |
+| Freitext | `bemerkung` (optional) | `SBO 2.1.1`, `SBO 6.1.2` |
+| ohne Zusatzangabe | keine | `SBO 4.1.1` |
+
+Geprüft wird gegen die Kataloge des Schuljahres der Zeile, auch ob die Kategorie im Jahrgang zulässig ist.
+
+**Vorhandene Einträge:** Ein Eintrag gilt als vorhanden, wenn der Schüler im selben Abschnitt dasselbe Zusatzmerkmal hat. Sie wählen zwischen **überspringen** (Standard) und **überschreiben**; leere Zellen ändern dabei nichts. Je Schüler, Abschnitt und Zusatzmerkmal ist nur eine Zeile pro Datei möglich.
+
+Beispieldatei: `examples/schueler-kaoa.csv` (Abschnitt 2026/2; bei Bedarf an den Datenbestand anpassen).
 
 ## Sprachen importieren
 
@@ -278,6 +308,8 @@ Der SVWS-Server speichert Sprachen in zwei getrennten Bereichen. Im Tab **„Spr
 Die Schüler werden wie in den anderen Tabs über **Nachname + Vorname + Geburtsdatum** oder die **Schüler-ID** gesucht. Statt des Kürzels kann auch der Sprachname angegeben werden. Geprüft wird gegen die Kataloge des aktuellen Schuljahres. Leere Zellen ändern nichts.
 
 Bei vorhandenen Einträgen wählen Sie zwischen **überspringen** (Standard) und **überschreiben**.
+
+Laden Sie eine Datei in der falschen Ansicht, öffnet sie sich automatisch in der passenden. Erkannt wird das an den Spalten: `pruefungsart` steht für Sprachprüfungen, `reihenfolge`, `jahrgangVon` oder `abschnittVon` für die Sprachenfolge.
 
 ### Sprachenfolge
 

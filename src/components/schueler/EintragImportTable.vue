@@ -59,6 +59,9 @@
       </div>
     </div>
 
+    <Message v-if="info" severity="info" :closable="true" @close="info = ''">
+      {{ info }}
+    </Message>
     <Message v-if="lookupError" severity="warn" :closable="true" @close="lookupError = ''">
       {{ lookupError }}
     </Message>
@@ -108,18 +111,22 @@ import Select from 'primevue/select'
 import { useConfirm } from 'primevue/useconfirm'
 import ImportStats from '@/components/ImportStats.vue'
 import { useDarkMode } from '@/composables/useDarkMode'
-import type { SprachStore, SprachDuplikatModus, SprachUploadErgebnis } from '@/stores/sprachen'
-import type { SprachZeileBasis } from '@/models/SchuelerSprache'
-import type { SprachSpalte } from '@/components/schueler/sprachSpalten'
+import type { DuplikatImportModus, EintragUploadErgebnis } from '@/stores/eintragImport'
+import type { SchuelerImportZeile } from '@/models/SchuelerImportZeile'
+import type { ImportSpalte, EintragStore } from '@/components/schueler/importSpalten'
 
 const props = defineProps<{
-  store: SprachStore
+  store: EintragStore
   /** Spalten nach den Angaben zum Schüler; Spalten ohne Werte werden ausgeblendet, außer immer = true */
-  spalten: SprachSpalte[]
-  parse: (file: File) => Promise<SprachZeileBasis[]>
+  spalten: ImportSpalte[]
+  parse: (file: File) => Promise<SchuelerImportZeile[]>
+  /** true = die Datei gehört in eine andere Ansicht und wird dorthin weitergereicht */
+  istFremdeDatei?: (file: File) => Promise<boolean>
 }>()
 
-const DUPLIKAT_OPTIONEN: { label: string; value: SprachDuplikatModus }[] = [
+const emit = defineEmits<{ fremdeDatei: [file: File] }>()
+
+const DUPLIKAT_OPTIONEN: { label: string; value: DuplikatImportModus }[] = [
   { label: 'Vorhandene Einträge überspringen',  value: 'ueberspringen' },
   { label: 'Vorhandene Einträge überschreiben', value: 'ueberschreiben' },
 ]
@@ -129,11 +136,12 @@ const store = props.store
 const confirm = useConfirm()
 const { isDark } = useDarkMode()
 
-const duplikatModus = ref<SprachDuplikatModus>('ueberspringen')
+const duplikatModus = ref<DuplikatImportModus>('ueberspringen')
 const parsing = ref(false)
 const parseError = ref('')
 const lookupError = ref('')
-const uploadResult = ref<SprachUploadErgebnis | null>(null)
+const uploadResult = ref<EintragUploadErgebnis | null>(null)
+const info = ref('')
 const gridApi = ref<GridApi | null>(null)
 const fileKey = ref(0)
 const selectedCount = ref(0)
@@ -149,9 +157,20 @@ function onSelectionChanged(): void {
 async function onFileSelect(event: { files: File[] }): Promise<void> {
   const file = event.files[0]
   if (!file) return
+  if (await props.istFremdeDatei?.(file)) {
+    // Die hier geladenen Zeilen bleiben erhalten
+    fileKey.value++
+    emit('fremdeDatei', file)
+    return
+  }
+  await ladeDatei(file)
+}
+
+async function ladeDatei(file: File, hinweis = ''): Promise<void> {
   parsing.value = true
   parseError.value = ''
   lookupError.value = ''
+  info.value = ''
   uploadResult.value = null
   try {
     const rows = await props.parse(file)
@@ -161,7 +180,9 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
       if (result.error) lookupError.value = `Schülerliste und Kataloge konnten nicht geladen werden: ${result.error} — Abgleich nicht möglich.`
     }
     // parse und Store gehören zur selben Datenart
-    ;(store.setRows as (r: SprachZeileBasis[]) => void)(rows)
+    await (store.setRows as (r: SchuelerImportZeile[]) => Promise<void>)(rows)
+    selectedCount.value = 0
+    info.value = hinweis
   } catch (e) {
     parseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen der Datei'
   } finally {
@@ -170,6 +191,8 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
     parsing.value = false
   }
 }
+
+defineExpose({ ladeDatei })
 
 async function handleReloadLookup(): Promise<void> {
   lookupError.value = ''
@@ -202,27 +225,27 @@ function confirmClear(): void {
   })
 }
 
-function onCellChanged(event: CellValueChangedEvent<SprachZeileBasis>): void {
+async function onCellChanged(event: CellValueChangedEvent<SchuelerImportZeile>): Promise<void> {
   if (event.data) {
-    store.updateRow(event.data._id, { [event.colDef.field as string]: String(event.newValue ?? '') })
+    await store.updateRow(event.data._id, { [event.colDef.field as string]: String(event.newValue ?? '') })
     gridApi.value?.redrawRows()
   }
 }
 
-function onCellClicked(event: CellClickedEvent<SprachZeileBasis>): void {
+function onCellClicked(event: CellClickedEvent<SchuelerImportZeile>): void {
   if (event.colDef.colId === 'loeschen' && event.data && !event.data._sent && !store.uploading) {
     store.deleteRow(event.data._id)
     gridApi.value?.redrawRows()
   }
 }
 
-function getRowId(params: GetRowIdParams<SprachZeileBasis>): string {
+function getRowId(params: GetRowIdParams<SchuelerImportZeile>): string {
   return params.data._id
 }
 
 const rowClassRules = {
-  'row-sent':  (params: { data?: SprachZeileBasis }) => !!params.data?._sent,
-  'row-error': (params: { data?: SprachZeileBasis }) => !!params.data && !params.data._valid && !params.data._sent,
+  'row-sent':  (params: { data?: SchuelerImportZeile }) => !!params.data?._sent,
+  'row-error': (params: { data?: SchuelerImportZeile }) => !!params.data && !params.data._valid && !params.data._sent,
 }
 
 const defaultColDef: ColDef = {
@@ -233,10 +256,12 @@ const defaultColDef: ColDef = {
   minWidth: 80,
 }
 
-const columnDefs = computed<ColDef<SprachZeileBasis>[]>(() => {
+const columnDefs = computed<ColDef<SchuelerImportZeile>[]>(() => {
   const rows = store.rows as unknown as Record<string, unknown>[]
-  const col = ({ feld, titel, breite, immer }: SprachSpalte): ColDef<SprachZeileBasis> => ({
-    field: feld as keyof SprachZeileBasis,
+  const col = ({ feld, titel, breite, immer, nurAnzeige, langtext }: ImportSpalte): ColDef<SchuelerImportZeile> => ({
+    field: feld as keyof SchuelerImportZeile,
+    ...(nurAnzeige ? { editable: false } : {}),
+    ...(langtext ? { tooltipField: feld as keyof SchuelerImportZeile } : {}),
     headerName: titel,
     headerTooltip: titel,
     width: breite,
@@ -250,7 +275,7 @@ const columnDefs = computed<ColDef<SprachZeileBasis>[]>(() => {
     { ...col({ feld: 'schuelerId', titel: 'Schüler-ID', breite: 110 }), pinned: 'left' },
     {
       headerName: 'Abgleich', width: 120, pinned: 'left', editable: false, sortable: false, filter: false,
-      cellRenderer: (params: { data: SprachZeileBasis }) => {
+      cellRenderer: (params: { data: SchuelerImportZeile }) => {
         switch (params.data._lookupStatus) {
           case 'ok':        return `<span style="color:#22c55e" title="ID: ${params.data._schuelerId}">✔ Gefunden</span>`
           case 'not_found': return '<span style="color:#ef4444">✖ Nicht gefunden</span>'
@@ -264,7 +289,7 @@ const columnDefs = computed<ColDef<SprachZeileBasis>[]>(() => {
     {
       headerName: 'Importstatus', width: 150, editable: false,
       tooltipValueGetter: (params) => params.data?._errors.join('; '),
-      cellRenderer: (params: { data: SprachZeileBasis }) => {
+      cellRenderer: (params: { data: SchuelerImportZeile }) => {
         if (params.data._result === 'uebersprungen') return '<span style="color:#f59e0b">⏭ Übersprungen</span>'
         if (params.data._result === 'ueberschrieben') return '<span style="color:#3b82f6">✎ Überschrieben</span>'
         if (params.data._sent) return '<span style="color:#22c55e">✔ Angelegt</span>'
@@ -274,7 +299,7 @@ const columnDefs = computed<ColDef<SprachZeileBasis>[]>(() => {
     },
     {
       colId: 'loeschen', headerName: '', width: 60, editable: false, sortable: false, filter: false,
-      cellRenderer: (params: { data: SprachZeileBasis }) =>
+      cellRenderer: (params: { data: SchuelerImportZeile }) =>
         params.data._sent
           ? ''
           : '<button style="border:none;background:none;cursor:pointer;color:#ef4444;font-size:1rem" title="Zeile löschen">✕</button>',

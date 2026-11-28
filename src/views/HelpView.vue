@@ -19,6 +19,7 @@
       <button @click="scrollTo('schulbesuch')">Schulbesuch</button>
       <button @click="scrollTo('erzieher')">Erzieherdaten</button>
       <button @click="scrollTo('lernabschnitte')">Lernabschnittsdaten</button>
+      <button @click="scrollTo('kaoa')">KAoA</button>
       <button @click="scrollTo('sprachen')">Sprachen</button>
       <button @click="scrollTo('vermerke')">Vermerke</button>
       <button @click="scrollTo('zustimmungen')">Einwilligungen &amp; Lernplattformen</button>
@@ -451,6 +452,36 @@
           <tr><td><code>fehlstunden</code> / <code>SummeFehlstd</code>, <code>fehlstundenunentschuldigt</code></td><td>Fehlstunden</td><td>Zahl</td><td></td></tr>
           <tr><td><code>fehlstundengrenzwert</code></td><td>Fehlstunden</td><td>Zahl</td><td>Berufskolleg</td></tr>
           <tr><td><code>datumvon</code>, <code>datumbis</code></td><td>Zeitraum</td><td>Datum</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── KAoA ───────────────────────────────────────────────────────────── -->
+    <div id="kaoa" class="format-section">
+      <h3>
+        <i class="pi pi-compass section-icon" /> Schüler KAoA
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Einträge zu „Kein Abschluss ohne Anschluss“. Der Schüler braucht im Abschnitt einen Lernabschnitt; daraus
+        wird der Jahrgang übernommen. Beispieldatei: <code>schueler-kaoa.csv</code>
+      </p>
+      <p class="section-desc">
+        Von <code>anschlussoption</code>, <code>berufsfeld</code>, <code>ebene4</code> und <code>bemerkung</code> darf
+        höchstens eine Spalte gefüllt sein. Welche, bestimmt das Zusatzmerkmal.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>schuljahr</code>, <code>abschnitt</code> <span class="required-badge">Pflicht</span></td><td>Abschnitt</td><td>Zahl</td><td>z.&nbsp;B. <code>2026</code>, <code>2</code></td></tr>
+          <tr><td><code>zusatzmerkmal</code> <span class="required-badge">Pflicht</span></td><td>KAoA</td><td>Text</td><td>z.&nbsp;B. <code>SBO 10.7.8</code></td></tr>
+          <tr><td><code>anschlussoption</code></td><td>Wert</td><td>Text</td><td>z.&nbsp;B. <code>GY</code></td></tr>
+          <tr><td><code>berufsfeld</code></td><td>Wert</td><td>Text</td><td>z.&nbsp;B. <code>ITC</code></td></tr>
+          <tr><td><code>ebene4</code></td><td>Wert</td><td>Text</td><td>z.&nbsp;B. <code>SBO 6.5.1.1</code></td></tr>
+          <tr><td><code>bemerkung</code></td><td>Wert</td><td>Text</td><td>Höchstens 255 Zeichen</td></tr>
         </tbody>
       </table>
     </div>

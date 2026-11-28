@@ -19,7 +19,7 @@ import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVer
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
 import type { ErzieherStammdatenPayload, ErzieherStammdaten } from '@/models/SchuelerErzieher'
 import type { Zustimmung } from '@/models/SchuelerZustimmung'
-import type { SprachPatch } from '@/models/SchuelerSprache'
+import type { ImportDaten } from '@/models/SchuelerImportZeile'
 import type {
   Ankreuzkompetenz,
   AnkreuzkompetenzCreatePayload,
@@ -1447,7 +1447,7 @@ export async function createSchuelerVermerk(idSchueler: number, idVermerkart: nu
 // ── Sprachen ─────────────────────────────────────────────────────────────────
 
 /** Liste zu einem Schüler; 404 bedeutet „keine Einträge“ */
-async function fetchSprachListe<T>(pfad: string): Promise<T[]> {
+async function fetchEintragsListe<T>(pfad: string): Promise<T[]> {
   try {
     const response = await getApiClient().get<T[]>(pfad)
     return Array.isArray(response.data) ? response.data : []
@@ -1457,7 +1457,7 @@ async function fetchSprachListe<T>(pfad: string): Promise<T[]> {
   }
 }
 
-async function sendeSprache(methode: 'post' | 'patch', pfad: string, daten: SprachPatch): Promise<UploadResult> {
+async function sendeEintrag(methode: 'post' | 'patch', pfad: string, daten: ImportDaten): Promise<UploadResult> {
   try {
     const resp = await getApiClient()[methode](pfad, daten)
     return { success: true, id: resp.data?.id }
@@ -1471,14 +1471,14 @@ export interface SprachbelegungVorhanden {
 }
 
 export const fetchSprachbelegungen = (idSchueler: number) =>
-  fetchSprachListe<SprachbelegungVorhanden>(`/schueler/${idSchueler}/sprachen/belegungen`)
+  fetchEintragsListe<SprachbelegungVorhanden>(`/schueler/${idSchueler}/sprachen/belegungen`)
 
-export const createSprachbelegung = (idSchueler: number, daten: SprachPatch) =>
-  sendeSprache('post', `/schueler/${idSchueler}/sprachen/belegungen`, daten)
+export const createSprachbelegung = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/sprachen/belegungen`, daten)
 
 /** Eine Belegung wird über das Sprachkürzel angesprochen; es muss auch im Patch stehen */
-export const patchSprachbelegung = (idSchueler: number, sprache: string, daten: SprachPatch) =>
-  sendeSprache('patch', `/schueler/${idSchueler}/sprache/${encodeURIComponent(sprache)}/belegung`, daten)
+export const patchSprachbelegung = (idSchueler: number, sprache: string, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/${idSchueler}/sprache/${encodeURIComponent(sprache)}/belegung`, daten)
 
 export interface SprachpruefungVorhanden {
   id: number
@@ -1488,13 +1488,40 @@ export interface SprachpruefungVorhanden {
 }
 
 export const fetchSprachpruefungen = (idSchueler: number) =>
-  fetchSprachListe<SprachpruefungVorhanden>(`/schueler/${idSchueler}/sprachen/pruefungen`)
+  fetchEintragsListe<SprachpruefungVorhanden>(`/schueler/${idSchueler}/sprachen/pruefungen`)
 
-export const createSprachpruefung = (idSchueler: number, daten: SprachPatch) =>
-  sendeSprache('post', `/schueler/${idSchueler}/sprachen/pruefungen`, daten)
+export const createSprachpruefung = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/sprachen/pruefungen`, daten)
 
-export const patchSprachpruefung = (idSchueler: number, idPruefung: number, daten: SprachPatch) =>
-  sendeSprache('patch', `/schueler/${idSchueler}/sprache/${idPruefung}/pruefung`, daten)
+export const patchSprachpruefung = (idSchueler: number, idPruefung: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/${idSchueler}/sprache/${idPruefung}/pruefung`, daten)
+
+// ── KAoA ─────────────────────────────────────────────────────────────────────
+
+export interface LernabschnittListeEintrag {
+  schuljahresabschnitt: number
+  wechselNr: number
+  /** ASD-Kürzel des Jahrgangs */
+  jahrgang?: string | null
+}
+
+export const fetchSchuelerLernabschnittsliste = (idSchueler: number) =>
+  fetchEintragsListe<LernabschnittListeEintrag>(`/schueler/${idSchueler}/lernabschnitte`)
+
+export interface KAoAVorhanden {
+  id: number
+  idSchuljahresabschnitt: number
+  idZusatzmerkmal: number
+}
+
+export const fetchSchuelerKAoA = (idSchueler: number) =>
+  fetchEintragsListe<KAoAVorhanden>(`/schueler/${idSchueler}/kaoa`)
+
+export const createSchuelerKAoA = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/kaoa/create`, daten)
+
+export const patchSchuelerKAoA = (idSchueler: number, idEintrag: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/${idSchueler}/kaoa/${idEintrag}`, daten)
 
 // ── Erzieher ─────────────────────────────────────────────────────────────────
 

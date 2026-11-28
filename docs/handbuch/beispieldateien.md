@@ -184,6 +184,16 @@ Lernabschnittsdaten im Schuljahresabschnitt 2026/2 zu den Schülern aus `schuele
 
 ---
 
+### `schueler-kaoa.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „KAoA"
+
+KAoA-Einträge für Schüler der Jahrgänge 8 bis EF aus `schueler-stammdaten.csv` im Abschnitt 2026/2, mit Beispielen für jede Art von Zusatzmerkmal. Die Schüler brauchen in diesem Abschnitt einen Lernabschnitt.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `schuljahr`, `abschnitt`, `zusatzmerkmal` und je nach Art `anschlussoption`, `berufsfeld`, `ebene4` oder `bemerkung`
+
+---
+
 ### `schueler-sprachenfolge.csv` und `schueler-sprachpruefungen.csv`
 
 **Verwendung:** Import-Bereich → Schülerdaten → Tab „Sprachen" → Ansicht „Sprachenfolge" bzw. „Sprachprüfungen"

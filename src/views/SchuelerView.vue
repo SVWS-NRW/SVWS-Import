@@ -47,7 +47,10 @@
           Sprachen
           <Badge v-if="sprachAnzahl > 0" :value="sprachAnzahl" severity="secondary" class="tab-badge" />
         </Tab>
-        <Tab value="kaoa">KAoA</Tab>
+        <Tab value="kaoa">
+          KAoA
+          <Badge v-if="kaoaStore.totalCount > 0" :value="kaoaStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
       </TabList>
 
       <TabPanels>
@@ -493,11 +496,7 @@
 
         <!-- ── KAoA ─────────────────────────────────────────────── -->
         <TabPanel value="kaoa">
-          <div class="tab-content">
-            <Message severity="info" :closable="false" class="hint-msg">
-              Der Import von KAoA-Daten ist noch nicht umgesetzt.
-            </Message>
-          </div>
+          <KAoAImportTab />
         </TabPanel>
       </TabPanels>
     </Tabs>
@@ -539,6 +538,8 @@ import ImportStats from '@/components/ImportStats.vue'
 import ZustimmungImportTab from '@/components/schueler/ZustimmungImportTab.vue'
 import VermerkeImportTab from '@/components/schueler/VermerkeImportTab.vue'
 import SprachenImportTab from '@/components/schueler/SprachenImportTab.vue'
+import KAoAImportTab from '@/components/schueler/KAoAImportTab.vue'
+import { useKAoAStore } from '@/stores/kaoa'
 import { useSprachbelegungenStore, useSprachpruefungenStore } from '@/stores/sprachen'
 import { useVermerkeStore } from '@/stores/vermerke'
 import { useEinwilligungenStore, useSchuelerLernplattformenStore } from '@/stores/zustimmungen'
@@ -556,6 +557,7 @@ const sbStore = useSchulbesuchStore()
 const ezStore = useErzieherStore()
 const laStore = useLernabschnitteStore()
 const vmStore = useVermerkeStore()
+const kaoaStore = useKAoAStore()
 const sprachbelegungStore = useSprachbelegungenStore()
 const sprachpruefungStore = useSprachpruefungenStore()
 const sprachAnzahl = computed(() => sprachbelegungStore.totalCount + sprachpruefungStore.totalCount)

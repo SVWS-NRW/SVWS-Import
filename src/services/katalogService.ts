@@ -3,6 +3,7 @@ import type { ImportKataloge, OrtKatalogEintrag, ReligionKatalogEintrag } from '
 import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
 import type { HerkunftKataloge, HerkunftKatalogEintrag } from '@/models/Herkunft'
 import type { SprachKataloge, SprachEintrag } from '@/models/SchuelerSprache'
+import type { KAoAKataloge, KAoAEintrag } from '@/models/SchuelerKAoA'
 
 // ── allinone.json types ──────────────────────────────────────────────────────
 
@@ -412,6 +413,27 @@ export async function fetchSprachKataloge(schuljahr: number): Promise<SprachKata
     jahrgaenge: new Set(gueltige('Jahrgaenge').map(h => h.kuerzel.trim().toUpperCase())),
     referenzniveaus,
     pruefungsniveaus,
+  }
+}
+
+// ── KAoA ─────────────────────────────────────────────────────────────────────
+
+/** KAoA-Kataloge mit allen Historien-Einträgen; die Gültigkeit hängt vom Schuljahr der Zeile ab */
+export async function fetchKAoAKataloge(): Promise<KAoAKataloge> {
+  const data = await fetchAllInOne()
+  const eintraege = (name: string): KAoAEintrag[] => {
+    const katalog = data[name]
+    if (!katalog) throw new Error(`Der Katalog „${name}“ fehlt in allinone.json`)
+    return katalog.daten.flatMap(e => e.historie.map(h => ({ ...h, bezeichner: e.bezeichner })))
+  }
+  return {
+    kategorien:        eintraege('KAOAKategorie'),
+    merkmale:          eintraege('KAOAMerkmal'),
+    zusatzmerkmale:    eintraege('KAOAZusatzmerkmal'),
+    anschlussoptionen: eintraege('KAOAAnschlussoptionen'),
+    berufsfelder:      eintraege('KAOABerufsfeld'),
+    ebene4:            eintraege('KAOAEbene4'),
+    jahrgaenge:        eintraege('Jahrgaenge'),
   }
 }
 

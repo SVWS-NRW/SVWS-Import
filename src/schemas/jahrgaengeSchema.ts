@@ -7,5 +7,6 @@ export const jahrgaengeSchema: ImportModule = {
   label: 'Jahrgänge',
   description: 'Jahrgangsstufen anlegen: Kürzel, Bezeichnung, ASD-Jahrgang, Sortierung',
   icon: 'pi pi-calendar',
+  comingSoon: true,
   fields: [],
 }

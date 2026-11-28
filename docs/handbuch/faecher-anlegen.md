@@ -5,7 +5,7 @@
 
 Den Fächerkatalog der Schule über eine CSV- oder XLSX-Datei in SVWS anlegen. Fächerkürzel werden in allen Unterrichtsimporten referenziert – dieser Import sollte deshalb früh erfolgen.
 
-## Schritte
+## Schritte (Kachel „Fächer“)
 
 1. Öffnen Sie die Kachel **Fächer** im Import-Bereich.
 2. Klicken Sie auf **„Datei laden"** und wählen Sie Ihre CSV- oder XLSX-Datei.
@@ -13,6 +13,18 @@ Den Fächerkatalog der Schule über eine CSV- oder XLSX-Datei in SVWS anlegen. F
 4. Führen Sie das Spalten-Mapping durch: ordnen Sie die Quellspalten den SVWS-Feldern zu.
 5. Korrigieren Sie rot markierte Pflichtfelder.
 6. Klicken Sie auf **„Importieren"** und prüfen Sie das Ergebnis.
+
+## Import mit dem Import-Assistenten
+
+Fächer lassen sich auch über den **Import-Assistenten** (oben in der Navigationsleiste) anlegen. Er nimmt CSV, XLSX und den Schild-NRW-Export `Faecher.dat` an und überträgt auch die optionalen Felder dieser Seite.
+
+- **Pflicht** sind Kürzel, Bezeichnung und **Statistik-Kürzel**. Der SVWS-Server lehnt Fächer ohne gültiges Statistik-Kürzel ab.
+- **Kürzel und Bezeichnung** dürfen jeweils nur einmal vorkommen (Groß- und Kleinschreibung egal). Das und das Statistik-Kürzel prüft erst der Server beim Senden; die Meldung steht dann bei der Zeile. Prüfen Sie besonders Schild-Exporte vorher auf doppelte Bezeichnungen.
+- **Unterrichtssprache:** `D`, `E`, `F`, `I`, `N`, `S`, `T`, `Z` oder der Sprachname, z. B. `Englisch`.
+- **Ja/Nein-Felder:** `J`/`N`, `ja`/`nein` oder `true`/`false`.
+- Ohne Angabe werden Fächer **sichtbar** angelegt und mit der Sortierung 32000 eingeordnet.
+- Bei `Faecher.dat` wird `Sortierung S1` als Sortierung vorgeschlagen; `Sortierung S2` und `Gewichtung` werden nicht übertragen.
+- Vorhandene Fächer werden nicht überschrieben.
 
 ## Aufbau der CSV-Datei
 

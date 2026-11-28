@@ -82,6 +82,6 @@ export interface ImportModule {
   /** IDs von Modulen, die vor diesem importiert sein müssen (z.B. Stammdaten vor Lernabschnitt) */
   requiredModules?: string[]
   toApiPayload?: (row: MappedRow, context: ImportContext) => unknown
-  /** Modul noch nicht implementiert — Kachel wird als Vorschau angezeigt */
+  /** Modul noch nicht implementiert — im Wizard sichtbar, aber nicht wählbar */
   comingSoon?: boolean
 }

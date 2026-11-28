@@ -5,6 +5,14 @@
 
 Sie führen einen geführten Import in klaren Schritten durch.
 
+## Aufruf
+
+Den Assistenten erreichen Sie über **„Import-Assistent“** oben in der Navigationsleiste, neben „Export“.
+
+## Verfügbare Module
+
+Nutzbar sind **Schüler-** und **Lehrerstammdaten** sowie **[Fächer](faecher-anlegen.md)**. Klassen, Jahrgänge und Betriebe sind als **„In Vorbereitung“** gekennzeichnet und noch nicht wählbar. Verwenden Sie dafür die gleichnamigen Kacheln im Import-Bereich.
+
 ## Schrittfolge im Assistenten
 
 1. Importmodul wählen und Datei hochladen

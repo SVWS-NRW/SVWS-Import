@@ -7,7 +7,7 @@ Die Anwenderdokumentation entsteht separat unter `docs/`.
 
 ## Ziel und Kontext
 
-Die Anwendung importiert Daten (derzeit v. a. Schüler-, Lehrer-, Klassen- und Jahrgangsbezug) aus CSV/XLSX in den SVWS-Server.
+Die Anwendung importiert Schulverwaltungsdaten in den SVWS-Server: Daten zu Schülern und Lehrkräften, schulische Stammdaten und Kataloge sowie Unterrichtsdaten. Welche Dateiformate möglich sind, hängt vom Import ab (CSV, teils XLSX oder Schild-NRW-Export `.dat`), siehe [Importumfang](#importumfang).
 
 Leitgedanken aus den ADRs:
 
@@ -19,12 +19,58 @@ Leitgedanken aus den ADRs:
 
 ## Projektstatus
 
-Es existieren aktuell zwei Importpfade:
+Es existieren zwei gleichwertige Importpfade:
 
-- Legacy-Flow (`/import` + entitätsspezifische Views/Stores)
+- Direktimport (`/import` + entitätsspezifische Views/Stores)
 - Wizard-Flow (`/wizard`) mit modularem Importansatz
 
 Der Wizard ist implementiert und in aktiver Weiterentwicklung. ADR 0015 ist noch als `Proposed` markiert, wird aber bereits technisch umgesetzt.
+
+## Importumfang
+
+Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1.
+
+### Direktimport (Kacheln unter `/import`)
+
+- Schülerdaten (Reiter siehe unten) und Lehrerdaten
+- Klassen, Jahrgänge, Fächer, Schuljahresabschnitte
+- Floskeln und Ankreuzkompetenzen
+- Betriebe (mit Ansprechpartnern) und Ortsteile
+- Unterricht (Klassen-, Kurs- und Schülerunterricht)
+- Teilleistungen: Katalog der Teilleistungsarten
+
+Im Wizard sind Schüler- und Lehrerstammdaten sowie Fächer nutzbar. Klassen, Jahrgänge und Betriebe sind dort als „In Vorbereitung“ gekennzeichnet (`comingSoon: true`) und nicht wählbar. Ihren Schemas fehlen Zielfelder und `toApiPayload`, für Betriebe außerdem der Eintrag in `ENTITY_ENDPOINTS`.
+
+### Reiter der Schülerdaten
+
+| Reiter | Wirkung | Endpunkte (unter `/db/{schema}`) | Beispieldatei in `examples/` |
+|---|---|---|---|
+| Stammdaten | Schüler anlegen oder überschreiben | `/schueler/…` | `schueler-stammdaten.csv` |
+| Schulbesuch | Schulbesuchsdaten ändern | `/schueler/{id}/schulbesuch` | `schueler-schulbesuch.csv` |
+| Erzieherdaten | Erzieher anlegen oder überschreiben | `/schueler/erzieher/new/…`, `/erzieher/{id}/stammdaten` | `schueler-erzieher.csv` |
+| Lernabschnittsdaten | Vorhandene Lernabschnitte ändern | `/schueler/lernabschnittsdaten/…` | `schueler-lernabschnitte.csv` |
+| Vermerke | Vermerke anlegen; neue Vermerkarten nur nach Bestätigung | `/schueler/vermerke`, `/schule/vermerkarten` | `schueler-vermerke.csv` |
+| Einwilligungen | „Abgefragt“ und „Zugestimmt“ ändern | `PATCH /schueler/{id}/einwilligungen/{idArt}` | `schueler-einwilligungen.csv` |
+| Lernplattformen | „Abgefragt“ und Einwilligung zur Nutzung ändern | `PATCH /schueler/{id}/lernplattformen/{idPlattform}` | `schueler-lernplattformen.csv` |
+| Sprachen | Sprachenfolge sowie Sprachprüfungen (HSU, Feststellungsprüfung) anlegen oder überschreiben | `/schueler/{id}/sprachen/…`, `/schueler/{id}/sprache/…` | `schueler-sprachenfolge.csv`, `schueler-sprachpruefungen.csv` |
+| KAoA | KAoA-Einträge anlegen oder überschreiben | `/schueler/{id}/kaoa…` | `schueler-kaoa.csv` |
+
+Der Teilleistungsarten-Katalog nutzt `/teilleistungsarten`, Beispieldatei `teilleistungsarten.csv`.
+
+Die Spalten der Dateien beschreibt das [Anwenderhandbuch](docs/index.md).
+
+### Grenzen durch den SVWS-Server
+
+Stand der Prüfung gegen 1.6.0-SNAPSHOT (November 2026). Bei neuen Serverversionen prüfen:
+
+| Bereich | Einschränkung |
+|---|---|
+| Lernabschnittsdaten | Neue Lernabschnitte lassen sich nicht anlegen (Schalter `LERNABSCHNITT_ANLEGEN_UNTERSTUETZT` in `svwsService.ts`). Abschlüsse werden nicht übertragen. |
+| Vermerke | Datum und Verfasser setzt der Server (Tag des Imports, angemeldeter Benutzer). Eine Anfrage mit diesen Feldern lehnt er ab. |
+| Einwilligungen, Lernplattformen | Die Einträge je Schüler legt der Server selbst an, die API ändert sie nur. Benutzername und Initialkennwort der Lernplattformen sind nicht änderbar. |
+| Schüler-Teilleistungen | Keine Endpunkte zum Anlegen. Ändern ist nur über die Notenmodul-Schnittstellen (ENM) möglich, was SVWS-Import nicht nutzt. Der Reiter ist ein Platzhalter. |
+
+Nicht durch den Server bedingt: Von den Lernplattform-Einwilligungen bleiben Audio- und Videokonferenz bewusst unverändert.
 
 ## Tech-Stack
 
@@ -192,8 +238,10 @@ Wichtige Build-Eigenschaften:
 src/
   components/        Wiederverwendbare UI-Bausteine
   components/import/ Wizard-spezifische Schritt-Komponenten
+  components/schueler/       Reiter der Schülerdaten und gemeinsame Importtabelle
+  components/teilleistungen/ Katalog der Teilleistungsarten
   views/             Seiten (Routing-Ziele)
-  stores/            Pinia-Stores (Auth, Wizard, Legacy-Entitäten)
+  stores/            Pinia-Stores (Auth, Wizard, Direktimporte)
   services/          API-Kommunikation, Kataloge, Mapping-Logik
   schemas/           ImportModule-Definitionen (modularer Ansatz)
   models/            Typdefinitionen und Entitätsmodelle
@@ -222,17 +270,43 @@ Kernbausteine:
 - `stores/wizardStore.ts` für Ablauf- und Zustandssteuerung
 - `schemas/*.ts` als deklarative ImportModule-Definitionen
 - `utils/rawParser.ts` für formatunabhängiges Einlesen
-- `services/columnMatcher.ts` für Mapping-Vorschläge
+- `composables/useColumnMatcher.ts` für Mapping-Vorschläge (jedes Zielfeld wird höchstens einmal vergeben)
 - `utils/applyMapping.ts` für Überführung in interne Datensätze
 - `components/import/*` für Schritt-UI
 
-### 2) Legacy-Flow (weiterhin vorhanden)
+### 2) Direktimport
 
-Der ältere Pfad importiert entitätsspezifisch über eigene Views/Stores (z. B. Schüler/Lehrer) und bleibt aktuell für bestehende Prozesse nutzbar.
+Dieser Pfad importiert entitätsspezifisch über eigene Views/Stores und deckt auch Aufgaben ab, die der Wizard nicht abbildet, etwa die Reiter der Schülerdaten.
 
-## Neues Importmodul hinzufügen
+Gemeinsame Bausteine der neueren Schüler-Reiter:
 
-Empfohlener Weg über `schemas/`:
+| Baustein | Aufgabe | Genutzt von |
+|---|---|---|
+| `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen und KAoA |
+| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA |
+| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA |
+| `components/schueler/ZustimmungImportTab.vue` mit `stores/zustimmungen.ts` | Ein Import für zwei Kataloge | Einwilligungen, Lernplattformen |
+| `components/schueler/importTab.css` | Gemeinsames Layout | Vermerke, Einwilligungen, Lernplattformen, Sprachen, KAoA |
+
+Stammdaten, Schulbesuch, Erzieher und Lernabschnittsdaten haben eigene Stores; ihre Tabellen stehen in `views/SchuelerView.vue`.
+
+## Neuen Schüler-Reiter hinzufügen
+
+Für Importe, die je Zeile einen Eintrag zu einem vorhandenen Schüler anlegen oder überschreiben (Vorlage: `stores/kaoa.ts`):
+
+1. Zeilentyp in `models/` anlegen (erweitert `SchuelerImportZeile`)
+2. Parser in `utils/csvParser.ts` mit `parseSchuelerZeilen` ergänzen
+3. API-Aufrufe in `services/svwsService.ts` ergänzen
+4. Fachliche Prüfung als reine Funktion in `utils/` ablegen
+5. Store mit `defineEintragStore` definieren
+6. Spalten in `importSpalten.ts` ergänzen und `EintragImportTable.vue` in einem Reiter verwenden
+7. Reiter in `views/SchuelerView.vue` eintragen, Beispieldatei, Handbuch und `views/HelpView.vue` ergänzen
+
+Vorher im Server-Code prüfen, welche Felder der Server beim Anlegen annimmt und welche Regeln er prüft; die OpenAPI-Beschreibung allein reicht dafür oft nicht.
+
+## Neues Wizard-Importmodul hinzufügen
+
+Der Weg über `schemas/`:
 
 1. Neues Schema in `src/schemas/` anlegen (gemäß `ImportModule`)
 2. In `src/schemas/index.ts` registrieren
@@ -255,8 +329,7 @@ Wenn ein neuer Entitätstyp einen neuen SVWS-Endpunkt benötigt:
 ## Entwicklungsprinzipien
 
 - UI, Geschäftslogik und API-Kommunikation sauber trennen
-- Neue Features bevorzugt im Wizard-/Schema-Modell umsetzen
-- Legacy-Code nur gezielt anfassen (Bugfixing/Kompatibilität)
+- Wizard und Direktimport werden beide weiterentwickelt
 - Typen strikt halten (TypeScript `strict: true`)
 
 ## ADR-Übersicht
@@ -278,6 +351,7 @@ Die Architekturentscheidungen sind in `docs/adr/` dokumentiert:
 - 0013 Routing
 - 0014 Einheitliches Datenmodell
 - 0015 Import-Wizard UX (Proposed, in Umsetzung)
+- 0016 Electron-Konfiguration
 
 ## Hinweise für Beiträge
 

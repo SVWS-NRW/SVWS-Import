@@ -1881,7 +1881,7 @@ function doExport(): void {
 
 <style scoped>
 .export-view {
-  padding: 2rem 1.5rem;
+  padding: 5rem 1.5rem 2rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;

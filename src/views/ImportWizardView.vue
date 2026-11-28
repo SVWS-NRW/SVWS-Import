@@ -31,20 +31,22 @@
     <div class="wizard-content" :class="{ 'is-grid-step': wizardStore.currentStep === 'edit' }">
 
       <!-- Schritt 1: Modul & Datei wählen -->
-      <template v-if="wizardStore.currentStep === 'upload'">
+      <div v-if="wizardStore.currentStep === 'upload'" class="upload-step">
         <h3 class="content-title">Importmodul &amp; Datei wählen</h3>
 
         <div class="module-grid">
           <div
-            v-for="mod in importModules.filter(m => !m.comingSoon)"
+            v-for="mod in importModules"
             :key="mod.id"
             class="module-card"
-            :class="{ active: wizardStore.selectedModule?.id === mod.id }"
-            :title="mod.description"
-            @click="wizardStore.setModule(mod)"
+            :class="{ active: wizardStore.selectedModule?.id === mod.id, 'coming-soon': mod.comingSoon }"
+            :title="mod.comingSoon ? 'Noch nicht verfügbar' : mod.description"
+            :aria-disabled="mod.comingSoon"
+            @click="!mod.comingSoon && wizardStore.setModule(mod)"
           >
             <i :class="[mod.icon, 'module-icon']" />
             <strong>{{ mod.label }}</strong>
+            <span v-if="mod.comingSoon" class="coming-soon-badge">In Vorbereitung</span>
           </div>
         </div>
 
@@ -59,12 +61,21 @@
             :maxFileSize="10000000"
             @select="onFileSelect"
           />
+          <Button
+            label="Weiter"
+            icon="pi pi-arrow-right"
+            iconPos="right"
+            size="small"
+            :disabled="!canGoNext"
+            :loading="parsing"
+            @click="goNext"
+          />
         </div>
 
         <Message v-if="parseError" severity="error" :closable="true" @close="parseError = ''">
           {{ parseError }}
         </Message>
-      </template>
+      </div>
 
       <!-- Schritt 2: Rohdaten-Vorschau -->
       <template v-else-if="wizardStore.currentStep === 'preview'">
@@ -134,8 +145,8 @@
 
     </div>
 
-    <!-- Footer: Navigation -->
-    <div class="wizard-footer">
+    <!-- Footer: Navigation; in Schritt 1 steht „Weiter“ neben der Dateiauswahl -->
+    <div v-if="wizardStore.currentStep !== 'upload'" class="wizard-footer">
       <Button
         v-if="wizardStore.currentStepIndex > 0"
         label="Zurück"
@@ -255,9 +266,10 @@ function goBack(): void {
 .wizard-steps {
   display: flex;
   align-items: center;
+  justify-content: center;
+  /* Abstand zur Kopfzeile wie auf dem Import- und Export-Dashboard; die Leiste steht darunter */
+  margin-top: 5rem;
   padding: 0.6rem 1.5rem;
-  background: var(--p-surface-card);
-  border-bottom: 1px solid var(--p-surface-border);
   flex-shrink: 0;
 }
 
@@ -317,7 +329,8 @@ function goBack(): void {
 }
 
 .step-connector {
-  flex: 1;
+  /* begrenzte Länge, damit die Schritte als Block in der Mitte stehen */
+  flex: 0 1 7rem;
   height: 2px;
   background: var(--p-surface-border);
   margin: 0 0.5rem;
@@ -392,15 +405,34 @@ function goBack(): void {
   overflow: visible !important;
 }
 
-/* Modul-Karten */
+/* Schritt 1: zentriert, Breite wie auf dem Import-Dashboard */
+
+.upload-step {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: calc(1040px - 3rem);
+  margin: 0 auto;
+  padding-top: 1rem;
+}
+
+.upload-step .content-title {
+  text-align: center;
+}
+
+/* Modul-Karten: Flexbox statt Raster, damit auch eine unvollständige Reihe mittig steht */
 
 .module-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.75rem;
 }
 
 .module-card {
+  /* vier je Reihe */
+  flex: 0 0 calc((100% - 3 * 0.75rem) / 4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -419,6 +451,29 @@ function goBack(): void {
   border-color: var(--p-primary-400);
 }
 
+.module-card.coming-soon {
+  opacity: 0.55;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.module-card.coming-soon:hover {
+  border-color: var(--p-surface-border);
+}
+
+.coming-soon-badge {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+  background: var(--p-surface-200, #e5e7eb);
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+}
+
+:global(.dark) .coming-soon-badge {
+  background: var(--p-surface-700, #374151);
+}
+
 .module-card.active {
   border-color: var(--p-primary-color);
   background: var(--p-primary-50);
@@ -426,6 +481,18 @@ function goBack(): void {
 
 :global(.dark) .module-card.active {
   background: color-mix(in srgb, var(--p-primary-color) 15%, var(--p-surface-card));
+}
+
+@media (max-width: 900px) {
+  .module-card {
+    flex-basis: calc((100% - 2 * 0.75rem) / 3);
+  }
+}
+
+@media (max-width: 640px) {
+  .module-card {
+    flex-basis: calc((100% - 0.75rem) / 2);
+  }
 }
 
 .module-icon {
@@ -444,7 +511,21 @@ function goBack(): void {
 .upload-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12rem;
+  /* setzt die Dateiauswahl von den Modul-Kacheln ab (zusätzlich zum Abstand von .upload-step) */
+  margin-top: 2rem;
+}
+
+/* „Weiter“ so groß wie der Button der Dateiauswahl */
+.upload-row :deep(.p-button) {
+  font-size: 0.9rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.upload-row :deep(.p-button .p-button-icon) {
+  font-size: 0.9rem;
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */

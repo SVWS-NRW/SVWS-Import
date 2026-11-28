@@ -9,6 +9,9 @@
         <RouterLink :to="{ name: 'export' }" class="nav-link" v-if="auth.darfNutzen('export')">
           <i class="pi pi-file-export" /> Export
         </RouterLink>
+        <RouterLink :to="{ name: 'wizard' }" class="nav-link" v-if="auth.darfNutzen('import')" title="Geführter Import Schritt für Schritt">
+          <i class="pi pi-list-check" /> Import-Assistent
+        </RouterLink>
         <RouterLink :to="{ name: 'schueler' }" class="nav-link" v-if="auth.darfNutzen('import') && schuelerStore.totalCount > 0">
           <i class="pi pi-users" /> Schüler
           <Badge :value="schuelerStore.totalCount" severity="secondary" />
@@ -204,7 +207,7 @@ html, body {
 
 .nav-brand {
   font-weight: 700;
-  font-size: 1.35rem;
+  font-size: 1.55rem;
   color: var(--p-primary-color);
   white-space: nowrap;
 }
@@ -222,7 +225,7 @@ html, body {
   border-radius: 8px;
   text-decoration: none;
   color: var(--p-text-color);
-  font-size: 1rem;
+  font-size: 1.15rem;
   transition: background 0.15s;
 }
 
@@ -240,11 +243,16 @@ html, body {
 }
 
 .conn-info {
-  font-size: 0.95rem;
+  font-size: 1.1rem;
   color: var(--p-text-muted-color);
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.nav-conn :deep(.p-button-label),
+.nav-conn :deep(.p-button-icon) {
+  font-size: 1.1rem;
 }
 
 .app-main {

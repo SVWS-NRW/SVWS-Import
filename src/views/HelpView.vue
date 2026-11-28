@@ -46,7 +46,7 @@
             <strong>Import-Assistent (Wizard)</strong>
           </div>
           <p>Geführter 5-Schritte-Ablauf mit automatischer Spaltenerkennung. Ideal für den Einstieg oder unbekannte Dateistrukturen. Spaltenbezeichnungen müssen nicht exakt stimmen — das System erkennt viele Alternativen automatisch.</p>
-          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten</p>
+          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten · Fächer</p>
           <p class="path-route"><code>/#/wizard</code></p>
         </div>
         <div class="path-card">
@@ -799,11 +799,16 @@
     <div id="faecher" class="format-section">
       <h3>
         <i class="pi pi-book section-icon" /> Fächer
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Fächerkatalog anlegen oder aktualisieren.
         Beispieldatei: <code>faecher.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> legt neue Fächer an, auch aus <code>Faecher.dat</code>. Dort ist neben
+        Kürzel und Bezeichnung das Statistik-Kürzel Pflicht. Kürzel und Bezeichnung müssen eindeutig sein.
       </p>
       <table class="field-table">
         <thead>

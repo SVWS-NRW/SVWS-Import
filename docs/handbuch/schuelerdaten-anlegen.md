@@ -69,6 +69,7 @@ Ein Schüler gilt als vorhanden, wenn **Nachname, Vorname und Geburtsdatum** üb
 | `hausnummer` | Hausnummer | `12a` |
 | `postleitzahl` | PLZ | `40210` |
 | `wohnort` | Wohnort | `Düsseldorf` |
+| `ortsteil` | Ortsteil des Wohnorts (muss im [Ortsteilkatalog](#ortsteil-und-schulgliederung) stehen) | `Bilk` |
 | `telefon` | Telefonnummer | `0211 445566` |
 | `mobil` | Mobilnummer | `0176 12345678` |
 | `e-mail` | Private E-Mail | `f.yilmaz@privat.de` |
@@ -80,11 +81,20 @@ Ein Schüler gilt als vorhanden, wenn **Nachname, Vorname und Geburtsdatum** üb
 |-------------|-------------|----------|
 | `status` | `aktiv`, `abgegangen`, `neuaufnahme` | `aktiv` |
 | `jahrgang` | Jahrgangs-Kürzel | `09` |
+| `schulgliederung` | Kürzel der Schulgliederung bzw. des Bildungsgangs, `***` = Standard der Schulform | `GY9` |
 | `anmeldedatum` | Datum der Anmeldung (TT.MM.JJJJ) | _(leer)_ |
 | `aufnahmedatum` | Datum der Aufnahme | `01.08.2023` |
 | `externe schulnummer` | Schulnummer der Herkunftsschule | _(leer)_ |
 | `masernimpfnachweis` | Nachweis vorhanden? (`ja`/`nein`) | `ja` |
 | `keine auskunft an dritte` | Auskunftssperre? (`ja`/`nein`) | `nein` |
+
+### Ortsteil und Schulgliederung
+
+Beide Angaben werden vor dem Senden geprüft. Passt ein Wert nicht, wird die Zeile **nicht** importiert; die Meldung steht beim Importstatus.
+
+- **Ortsteil:** Er muss zum Wohnort (PLZ und Ort) im Ortsteilkatalog der Schule stehen. Fehlende Ortsteile legen Sie vorher über die Kachel **Ortsteile verwalten** an.
+- **Ortsteil beim Überschreiben:** Eine Zeile nur mit `ortsteil` (ohne PLZ und Ort) bezieht sich auf den bisherigen Wohnort. Ist `ortsteil` leer, bleibt der vorhandene Ortsteil erhalten, solange sich der Wohnort nicht ändert. Bei einem neuen Wohnort wird er entfernt.
+- **Schulgliederung:** Das Kürzel muss im Schuljahr des gewählten Abschnitts gültig sein. Sie wird im Lernabschnitt dieses Abschnitts gespeichert. Hat ein vorhandener Schüler dort keinen Lernabschnitt, meldet die Zeile einen Fehler; die Stammdaten sind dann bereits geändert.
 
 ## Beispieldatei
 

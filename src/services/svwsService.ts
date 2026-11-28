@@ -16,7 +16,8 @@ import { fachImportToApi } from '@/models/Faecher'
 import type { ImportModule, MappedRow, ImportContext, EntityType, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import { betriebImportToApi, ansprechpartnerImportToApi, type BetriebImportRow, type BetriebDetails, type AnsprechpartnerImportRow } from '@/models/Betriebe'
 import { ortsteilImportToApi, type OrtsteilImportRow, type OrtsteilDetails } from '@/models/Ortsteile'
-import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge } from './katalogService'
+import { loeseSchuelerZuordnung, ortsteilSchluessel, type SchuelerZuordnung, type SchuelerZuordnungKataloge } from '@/utils/schuelerZuordnung'
+import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge, fetchLernabschnittAsdKataloge } from './katalogService'
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
 import type { Teilleistungsart, TeilleistungsartDaten } from '@/models/Teilleistungsart'
 import type { ErzieherStammdatenPayload, ErzieherStammdaten } from '@/models/SchuelerErzieher'
@@ -298,12 +299,23 @@ export async function sendMappedRow(
     return { success: false, error: `Kein API-Endpunkt für Entitätstyp "${module.entityType}" konfiguriert` }
   }
   try {
+    // Vor dem Anlegen auflösen, damit kein Schüler mit unvollständigen Angaben entsteht
+    let zuordnung: SchuelerZuordnung | undefined
+    if (module.entityType === 'schueler') {
+      const str = (key: string) => String(row[key] ?? '').trim()
+      zuordnung = loeseSchuelerZuordnung(
+        { plz: str('plz'), ort: str('ort'), ortsteil: str('ortsteil'), schulgliederung: str('schulgliederung') },
+        context.kataloge ?? {},
+      )
+      if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
+    }
+
     const payload = module.toApiPayload(row, context)
     const response = await getApiClient().post(endpoint, payload)
     const newId: number = response.data?.id
 
-    if (module.entityType === 'schueler' && newId) {
-      await patchSchuelerAfterCreate(newId, row, context)
+    if (zuordnung && newId) {
+      await patchSchuelerAfterCreate(newId, row, context, zuordnung)
     }
 
     return { success: true, id: newId }
@@ -337,6 +349,7 @@ async function patchSchuelerAfterCreate(
   newId: number,
   row: MappedRow,
   context: ImportContext,
+  zuordnung: SchuelerZuordnung,
 ): Promise<void> {
   const str = (key: string) => String(row[key] ?? '').trim()
 
@@ -368,13 +381,7 @@ async function patchSchuelerAfterCreate(
     if (migration !== null) stammdatenPatch.hatMigrationshintergrund = migration
   }
 
-  if (context.kataloge?.orte) {
-    const wohnortID = resolveWohnortId(context.kataloge.orte, str('plz'), str('ort'))
-    if (wohnortID !== null) {
-      stammdatenPatch.wohnortID  = wohnortID
-      stammdatenPatch.ortsteilID = null
-    }
-  }
+  Object.assign(stammdatenPatch, zuordnung.adresse)
 
   if (context.kataloge?.religionen) {
     const religionID = resolveReligionId(
@@ -402,6 +409,8 @@ async function patchSchuelerAfterCreate(
     if (jahrgangID !== null) lernabschnittPatch.jahrgangID = jahrgangID
   }
 
+  if (zuordnung.idSchulgliederung !== undefined) lernabschnittPatch.idSchulgliederung = zuordnung.idSchulgliederung
+
   if (Object.keys(lernabschnittPatch).length > 0 && context.idSchuljahresabschnitt) {
     const laResp = await getApiClient().get<SchuelerLernabschnitt[]>(
       `/schueler/lernabschnittsdaten/${newId}/${context.idSchuljahresabschnitt}`,
@@ -412,6 +421,8 @@ async function patchSchuelerAfterCreate(
         `/schueler/lernabschnittsdaten/${lernabschnitt.id}`,
         lernabschnittPatch,
       )
+    } else if (zuordnung.idSchulgliederung !== undefined) {
+      throw new Error(KEIN_LERNABSCHNITT_FUER_GLIEDERUNG)
     }
   }
 }
@@ -419,13 +430,29 @@ async function patchSchuelerAfterCreate(
 // ── Veraltete, typenspezifische Funktionen (für SchuelerView / LehrerView) ──
 
 /** Kataloge, mit denen Klartextwerte einer Schülerzeile in IDs aufgelöst werden */
-export interface SchuelerKataloge {
-  orte?: Map<string, OrtKatalogEintrag>
+export interface SchuelerKataloge extends SchuelerZuordnungKataloge {
   religionen?: Map<string, ReligionKatalogEintrag>
   klassen?: Map<string, number>
   jahrgaenge?: Map<string, number>
   nationalitaetenById?: Map<string, number>
   verkehrssprachenById?: Map<string, number>
+}
+
+const KEIN_LERNABSCHNITT_FUER_GLIEDERUNG =
+  'Schulgliederung nicht übertragen: Der Schüler hat im gewählten Schuljahresabschnitt keinen Lernabschnitt'
+
+/** Ortsteile und Schulgliederungen; was nicht ladbar ist, bleibt undefined und wird je betroffener Zeile gemeldet */
+export async function ladeSchuelerZuordnungKataloge(): Promise<Pick<SchuelerZuordnungKataloge, 'ortsteile' | 'schulgliederungen'>> {
+  const [ortsteile, asd] = await Promise.allSettled([fetchOrtsteile(), fetchLernabschnittAsdKataloge()])
+  const ergebnis: Pick<SchuelerZuordnungKataloge, 'ortsteile' | 'schulgliederungen'> = {}
+  if (ortsteile.status === 'fulfilled') {
+    ergebnis.ortsteile = new Map()
+    for (const ot of ortsteile.value) {
+      if (ot.ortsteil && ot.idOrt !== null) ergebnis.ortsteile.set(ortsteilSchluessel(ot.idOrt, ot.ortsteil), ot.id)
+    }
+  }
+  if (asd.status === 'fulfilled') ergebnis.schulgliederungen = asd.value.schulgliederungen
+  return ergebnis
 }
 
 /** Stammdaten über die Grunddaten hinaus (Adresse, Kontakt, Religion, Herkunft); leere Werte werden nicht gesendet */
@@ -472,15 +499,6 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   const meisterBafoeg = parseJaNein(row.erhaeltMeisterBAFOEG)
   if (meisterBafoeg !== null)       stammdatenPatch.erhaeltMeisterBAFOEG    = meisterBafoeg
 
-  if (k.orte) {
-    const wohnortID = resolveWohnortId(k.orte, row.plz, row.ort)
-    if (wohnortID !== null) {
-      // wohnortID und ortsteilID müssen immer zusammen gepatcht werden (API-Anforderung)
-      stammdatenPatch.wohnortID  = wohnortID
-      stammdatenPatch.ortsteilID = null
-    }
-  }
-
   if (k.religionen) {
     const religionID = resolveReligionId(k.religionen, row.religionKuerzel, row.religionID)
     if (religionID !== null) stammdatenPatch.religionID = religionID
@@ -488,12 +506,13 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   return stammdatenPatch
 }
 
-/** Klasse und Jahrgang im Lernabschnitt des gewählten Schuljahresabschnitts setzen */
+/** Klasse, Jahrgang und Schulgliederung im Lernabschnitt des gewählten Schuljahresabschnitts setzen */
 async function patchSchuelerLernabschnitt(
   idSchueler: number,
   idSchuljahresabschnitt: number,
   row: SchuelerImportRow,
   k: SchuelerKataloge,
+  idSchulgliederung: number | undefined,
 ): Promise<void> {
   const lernabschnittPatch: Record<string, unknown> = {}
   if (k.klassen) {
@@ -504,6 +523,7 @@ async function patchSchuelerLernabschnitt(
     const jahrgangID = resolveByKuerzel(k.jahrgaenge, row.jahrgang)
     if (jahrgangID !== null) lernabschnittPatch.jahrgangID = jahrgangID
   }
+  if (idSchulgliederung !== undefined) lernabschnittPatch.idSchulgliederung = idSchulgliederung
   if (Object.keys(lernabschnittPatch).length === 0) return
 
   const laResp = await getApiClient().get<SchuelerLernabschnitt[]>(
@@ -512,6 +532,8 @@ async function patchSchuelerLernabschnitt(
   const lernabschnitt = laResp.data.find(la => la.wechselNr === 0) ?? laResp.data[0]
   if (lernabschnitt?.id) {
     await getApiClient().patch(`/schueler/lernabschnittsdaten/${lernabschnitt.id}`, lernabschnittPatch)
+  } else if (idSchulgliederung !== undefined) {
+    throw new Error(KEIN_LERNABSCHNITT_FUER_GLIEDERUNG)
   }
 }
 
@@ -521,15 +543,18 @@ export async function createSchueler(
   kataloge: SchuelerKataloge,
 ): Promise<UploadResult> {
   try {
+    const zuordnung = loeseSchuelerZuordnung(row, kataloge)
+    if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
+
     const payload: SchuelerNeu = schuelerImportToApi(row, idSchuljahresabschnitt)
     const response = await getApiClient().post('/schueler/create', payload)
     const newId: number = response.data.id
 
-    const stammdatenPatch = schuelerZusatzPatch(row, kataloge)
+    const stammdatenPatch = { ...schuelerZusatzPatch(row, kataloge), ...zuordnung.adresse }
     if (Object.keys(stammdatenPatch).length > 0) {
       await getApiClient().patch(`/schueler/${newId}/stammdaten`, stammdatenPatch)
     }
-    await patchSchuelerLernabschnitt(newId, idSchuljahresabschnitt, row, kataloge)
+    await patchSchuelerLernabschnitt(newId, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
 
     return { success: true, id: newId }
   } catch (error: unknown) {
@@ -545,11 +570,20 @@ export async function updateSchueler(
   kataloge: SchuelerKataloge,
 ): Promise<UploadResult> {
   try {
-    const patch = { ...schuelerStammdatenUpdatePatch(row), ...schuelerZusatzPatch(row, kataloge) }
+    // Der bisherige Wohnort entscheidet, was mit dem vorhandenen Ortsteil geschieht
+    let vorhanden: { wohnortID: number | null } = { wohnortID: null }
+    if ([row.plz, row.ort, row.ortsteil].some(v => v?.trim())) {
+      const response = await getApiClient().get<{ wohnortID?: number | null }>(`/schueler/${idSchueler}/stammdaten`)
+      vorhanden = { wohnortID: response.data.wohnortID ?? null }
+    }
+    const zuordnung = loeseSchuelerZuordnung(row, kataloge, vorhanden)
+    if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
+
+    const patch = { ...schuelerStammdatenUpdatePatch(row), ...schuelerZusatzPatch(row, kataloge), ...zuordnung.adresse }
     if (Object.keys(patch).length > 0) {
       await getApiClient().patch(`/schueler/${idSchueler}/stammdaten`, patch)
     }
-    await patchSchuelerLernabschnitt(idSchueler, idSchuljahresabschnitt, row, kataloge)
+    await patchSchuelerLernabschnitt(idSchueler, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
     return { success: true, id: idSchueler }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }

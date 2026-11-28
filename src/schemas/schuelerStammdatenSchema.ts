@@ -298,8 +298,8 @@ export const schuelerStammdatenSchema: ImportModule = {
       category: 'Schulbezogen',
       required: false,
       type: 'string',
-      aliases: ['schulgliederung', 'bildungsgang', 'gliederung', 'track', 'schulform'],
-      hint: 'z.B. GY8, GY9; bei Berufskolleg: HBF, BF, BGJ, …',
+      aliases: ['schulgliederung', 'bildungsgang', 'gliederung', 'track'],
+      hint: 'Kürzel aus dem Katalog, z.B. GY8, GY9, *** (Standard der Schulform)',
     },
   ],
 

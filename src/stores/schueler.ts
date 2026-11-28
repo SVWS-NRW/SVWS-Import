@@ -11,9 +11,11 @@ import {
   fetchKlassenDetails,
   buildJahrgaengeMap,
   fetchJahrgaenge,
+  ladeSchuelerZuordnungKataloge,
   type SchuelerKataloge,
 } from '@/services/svwsService'
 import { loadKataloge } from '@/services/katalogService'
+import { useSchuleStore } from '@/stores/schule'
 
 /** Umgang mit Schülern, die bereits in der Datenbank vorhanden sind */
 export type SchuelerDuplikatModus = 'ueberspringen' | 'ueberschreiben' | 'neu'
@@ -136,6 +138,9 @@ export const useSchuelerStore = defineStore('schueler', () => {
     } catch {
       // Klassen/Jahrgänge nicht verfügbar — Zuordnungen werden übersprungen
     }
+
+    Object.assign(kataloge, await ladeSchuelerZuordnungKataloge())
+    kataloge.schuljahr = useSchuleStore().abschnittForId(idSchuljahresabschnitt.value)?.schuljahr
 
     // Vorhandene Schüler für die Duplikaterkennung; ohne diese Liste wäre „Überspringen“ wirkungslos → abbrechen
     const byKey = new Map<string, number[]>()

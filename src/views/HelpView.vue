@@ -230,7 +230,7 @@
           <tr>
             <td><code>Ortsteil</code></td>
             <td>Adresse</td><td>Text</td>
-            <td>Alias: <code>Stadtteil</code></td>
+            <td>Muss zum Wohnort im Ortsteilkatalog stehen, sonst wird die Zeile nicht importiert. Alias: <code>Stadtteil</code></td>
           </tr>
           <tr class="cat-row"><td colspan="4">Kontakt</td></tr>
           <tr>
@@ -291,7 +291,7 @@
           <tr>
             <td><code>Schulgliederung</code></td>
             <td>Schulbezogen</td><td>Text</td>
-            <td>z.&nbsp;B. <code>GY8</code>, <code>GY9</code>; bei BK: <code>HBF</code>, <code>BF</code>, <code>BGJ</code>. Alias: <code>Bildungsgang</code></td>
+            <td>Kürzel aus dem Katalog, im Schuljahr des Zielabschnitts gültig, z.&nbsp;B. <code>GY8</code>, <code>GY9</code>, <code>***</code>. Ein unbekanntes Kürzel verhindert den Import der Zeile. Alias: <code>Bildungsgang</code></td>
           </tr>
           <tr>
             <td><code>Beruf</code></td>

@@ -1,4 +1,5 @@
 import type { JahrgangAsdKataloge, JahrgangDetails } from '@/models/Jahrgaenge'
+import type { HistorisierterKatalog } from '@/services/katalogService'
 
 export type FieldType = 'string' | 'date' | 'number' | 'enum' | 'boolean'
 
@@ -49,6 +50,11 @@ export interface ImportKataloge {
   nationalitaetenById?: Map<string, number>
   /** "PLZ|ortsname" (lowercase) → OrtKatalogEintrag */
   orte?: Map<string, OrtKatalogEintrag>
+  /** `${ortId}|${ortsteil lowercase}` → ID */
+  ortsteile?: Map<string, number>
+  schulgliederungen?: HistorisierterKatalog
+  /** Schuljahr des Zielabschnitts beim Schülerimport */
+  schuljahr?: number
   /** Statistik-kuerzel (uppercase, über idReligion aus allinone.json) → ReligionKatalogEintrag; ohne Kürzel: "#<id>" */
   religionen?: Map<string, ReligionKatalogEintrag>
   /** text / kuerzel / iso3 (lowercase) → numerische Katalog-ID */

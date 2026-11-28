@@ -161,7 +161,7 @@ import { useAuthStore } from '@/stores/auth'
 import Message from 'primevue/message'
 import { useSchuleStore } from '@/stores/schule'
 import { abschnittLabel } from '@/models/Schule'
-import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap } from '@/services/svwsService'
+import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap, ladeSchuelerZuordnungKataloge } from '@/services/svwsService'
 import type { ImportModule, MappedRow } from '@/models/ImportSchema'
 
 const props = defineProps<{ module: ImportModule }>()
@@ -215,6 +215,14 @@ onMounted(() => {
 
 async function loadSchuelerKataloge(abschnittId: number): Promise<void> {
   if (props.module.entityType !== 'schueler' || abschnittId <= 0) return
+  const zuordnung = await ladeSchuelerZuordnungKataloge()
+  wizardStore.setContext({
+    kataloge: {
+      ...wizardStore.context.kataloge,
+      ...zuordnung,
+      schuljahr: schuleStore.abschnittForId(abschnittId)?.schuljahr,
+    },
+  })
   try {
     const [klassen, jahrgaenge] = await Promise.all([
       fetchKlassenDetails(abschnittId),

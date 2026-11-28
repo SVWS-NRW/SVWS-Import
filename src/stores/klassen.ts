@@ -1,6 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
-import { type KlasseImportRow, type KlasseDetails } from '@/models/Klassen'
+import { klasseWertFehler, type KlasseImportRow, type KlasseDetails } from '@/models/Klassen'
 import { type JahrgangDetails } from '@/models/Jahrgaenge'
 import { createKlasse, fetchKlassenDetails, type LehrkraftListEntry } from '@/services/svwsService'
 
@@ -70,6 +70,7 @@ export const useKlassenStore = defineStore('klassen', () => {
     const row = rows.value[idx]
     const errors: string[] = []
     if (!row.kuerzel.trim()) errors.push('Kürzel fehlt')
+    errors.push(...klasseWertFehler(row))
     rows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 

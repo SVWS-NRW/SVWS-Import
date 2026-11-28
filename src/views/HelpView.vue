@@ -781,15 +781,15 @@
           <tr><td><code>kuerzel</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Klassenbezeichnung, z.&nbsp;B. <code>10a</code></td></tr>
           <tr><td><code>beschreibung</code></td><td>Text</td><td>Vollständige Beschreibung der Klasse</td></tr>
           <tr><td><code>jahrgang</code></td><td>Text</td><td>Jahrgangskürzel, z.&nbsp;B. <code>10</code></td></tr>
-          <tr><td><code>parallelitaet</code></td><td>Text</td><td>Parallelklassen-Buchstabe, z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
-          <tr><td><code>folgeklasse</code></td><td>Text</td><td>Kürzel der Folgeklasse, z.&nbsp;B. <code>EF</code></td></tr>
-          <tr><td><code>vorgaengerklasse</code></td><td>Text</td><td>Kürzel der Vorgängerklasse</td></tr>
-          <tr><td><code>sortierung</code></td><td>Zahl</td><td>Anzeigereihenfolge</td></tr>
-          <tr><td><code>teilstandort</code></td><td>Text</td><td>Kürzel des Teilstandorts</td></tr>
-          <tr><td><code>noteneingabeGesperrt</code></td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
-          <tr><td><code>verwendungAnkreuzkompetenzen</code></td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
-          <tr><td><code>pruefungsordnung</code></td><td>Text</td><td>z.&nbsp;B. <code>APO-SI 05: Jahrgänge 5-10</code></td></tr>
-          <tr><td><code>beginnSommersemester</code></td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
+          <tr><td><code>parallelitaet</code></td><td>Text</td><td>Ein Buchstabe von A bis Z</td></tr>
+          <tr><td><code>folgeklasse</code></td><td>Text</td><td>Wird nicht übertragen</td></tr>
+          <tr><td><code>vorgaengerklasse</code></td><td>Text</td><td>Wird nicht übertragen</td></tr>
+          <tr><td><code>sortierung</code></td><td>Zahl</td><td>Ganze Zahl ab 0</td></tr>
+          <tr><td><code>teilstandort</code></td><td>Text</td><td>Genau ein Zeichen; muss in SVWS vorhanden sein</td></tr>
+          <tr><td><code>noteneingabeGesperrt</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
+          <tr><td><code>verwendungAnkreuzkompetenzen</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
+          <tr><td><code>pruefungsordnung</code></td><td>Text</td><td>Wird nicht übertragen</td></tr>
+          <tr><td><code>beginnSommersemester</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
           <tr><td><code>klassenlehrer</code></td><td>Text</td><td>Kürzel der Klassenlehrkraft</td></tr>
         </tbody>
       </table>
@@ -1058,10 +1058,10 @@
           <tr><td><code>istasv</code></td><td>Boolean</td><td><code>true</code> für allgemeine Schul- und Sozialverhaltens-Aussagen</td></tr>
           <tr><td><code>schulgliederung</code></td><td>Text</td><td>Gilt nur für diese Schulgliederung (leer = alle)</td></tr>
           <tr><td><code>abschnitt</code></td><td>Zahl</td><td><code>0</code> = beide Abschnitte, <code>1</code> oder <code>2</code></td></tr>
-          <tr><td><code>aktiv</code></td><td>Boolean</td><td>Standard: <code>true</code></td></tr>
+          <tr><td><code>aktiv</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = ja</td></tr>
           <tr><td><code>jahrgaenge</code></td><td>Text</td><td>Kommagetrennte Jahrgangskürzel, z.&nbsp;B. <code>05,06</code></td></tr>
           <tr><td><code>sortierung</code></td><td>Zahl</td><td>Anzeigereihenfolge innerhalb der Gruppe</td></tr>
-          <tr><td><code>sichtbar</code></td><td>Boolean</td><td>Standard: <code>true</code></td></tr>
+          <tr><td><code>sichtbar</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = ja</td></tr>
           <tr><td><code>text</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Kompetenzaussage, z.&nbsp;B. „kann Texte lesen und verstehen"</td></tr>
         </tbody>
       </table>

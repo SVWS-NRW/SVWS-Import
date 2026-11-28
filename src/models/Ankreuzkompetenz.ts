@@ -33,6 +33,10 @@ export interface AnkreuzkompetenzImportRow {
   abschnitt: string
   /** "true"/"false"/"1"/"0" – ob es ASV ist */
   istASV: string
+  /** J/N, leer = ja */
+  istAktiv: string
+  /** J/N, leer = ja */
+  istSichtbar: string
   /** Sortierung als Zahl-String, Default 32000 */
   sortierung: string
   /** Schulgliederung (optional, z. B. "A02") */

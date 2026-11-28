@@ -233,6 +233,8 @@
             </template>
           </Column>
           <Column field="istASV" header="ASV" style="width: 65px" />
+          <Column field="istAktiv" header="Aktiv" style="width: 70px" />
+          <Column field="istSichtbar" header="Sichtbar" style="width: 85px" />
           <Column field="sortierung" header="Sort." style="width: 75px" />
           <Column field="text" header="Text" />
         </DataTable>
@@ -512,7 +514,7 @@ async function handleImport(): Promise<void> {
       ? Number(row.abschnitt)
       : 0
 
-    const asvFehler = jaNeinFehler([[row.istASV, 'istASV']])
+    const asvFehler = jaNeinFehler([[row.istASV, 'istASV'], [row.istAktiv, 'Aktiv'], [row.istSichtbar, 'Sichtbar']])
     if (asvFehler.length > 0) {
       failed++
       asvFehler.forEach(f => unverstaendlich.add(f))
@@ -540,8 +542,8 @@ async function handleImport(): Promise<void> {
       schulgliederung: row.schulgliederung || null,
       floskelText,
       abschnitt,
-      istAktiv: true,
-      istSichtbar: true,
+      istAktiv: parseJaNein(row.istAktiv) ?? true,
+      istSichtbar: parseJaNein(row.istSichtbar) ?? true,
       fachSortierung: 32000,
       sortierung: row.sortierung && !Number.isNaN(Number(row.sortierung))
         ? Number(row.sortierung)
@@ -593,8 +595,8 @@ async function handleImport(): Promise<void> {
         schulgliederung: payload.schulgliederung,
         floskelText,
         abschnitt,
-        istAktiv: true,
-        istSichtbar: true,
+        istAktiv: payload.istAktiv,
+        istSichtbar: payload.istSichtbar,
         fachSortierung: 32000,
         sortierung: payload.sortierung,
         jahrgaengezuordnung: jahrgangIds.map(idJahrgang => ({ id: 0, idAnkreuzkompetenz: result.id!, idJahrgang })),

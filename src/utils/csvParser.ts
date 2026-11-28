@@ -301,6 +301,12 @@ export async function parseKlassenCsv(file: File): Promise<KlasseImportRow[]> {
             klassenart:       get(m, 'klassenart'),
             gliederung:       get(m, 'gliederung'),
             fachklasse:       get(m, 'fachklasse'),
+            parallelitaet:    get(m, 'parallelitaet', 'parallelität'),
+            sortierung:       get(m, 'sortierung'),
+            teilstandort:     get(m, 'teilstandort'),
+            noteneingabeGesperrt:         get(m, 'noteneingabegesperrt'),
+            verwendungAnkreuzkompetenzen: get(m, 'verwendungankreuzkompetenzen'),
+            beginnSommersemester:         get(m, 'beginnsommersemester'),
             jahr:             get(m, 'jahr', 'schuljahr'),
             abschnitt:        get(m, 'abschnitt'),
           }
@@ -538,6 +544,8 @@ export async function parseAnkreuzkompetenzCsv(file: File): Promise<Ankreuzkompe
             jahrgang:       get(m, 'jahrgang', 'jg', 'jahrgangsstufe', 'stufe', 'jahrgaenge'),
             abschnitt:      get(m, 'abschnitt', 'hj', 'halbjahr'),
             istASV:         get(m, 'istasv', 'asv', 'arbeitsundsozialverhalten'),
+            istAktiv:       get(m, 'istaktiv', 'aktiv'),
+            istSichtbar:    get(m, 'istsichtbar', 'sichtbar'),
             sortierung:     get(m, 'sortierung', 'sort'),
             schulgliederung: get(m, 'schulgliederung', 'gliederung'),
           }

@@ -195,6 +195,8 @@ export async function parseAnkreuzkompetenzXlsx(file: File): Promise<Ankreuzkomp
     jahrgang:        col(row, headerMap, 'jahrgang', 'jg', 'jahrgangsstufe', 'stufe', 'jahrgaenge'),
     abschnitt:       col(row, headerMap, 'abschnitt', 'hj', 'halbjahr'),
     istASV:          col(row, headerMap, 'istasv', 'asv', 'arbeitsundsozialverhalten'),
+    istAktiv:        col(row, headerMap, 'istaktiv', 'aktiv'),
+    istSichtbar:     col(row, headerMap, 'istsichtbar', 'sichtbar'),
     sortierung:      col(row, headerMap, 'sortierung', 'sort'),
     schulgliederung: col(row, headerMap, 'schulgliederung', 'gliederung'),
   }))

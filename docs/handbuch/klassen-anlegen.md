@@ -33,18 +33,28 @@ Klassenstammdaten für einen Schuljahresabschnitt über eine CSV- oder XLSX-Date
 
 ### Wichtige optionale Felder
 
+Leere Zellen werden nicht gesendet; dann gelten die Vorgaben des SVWS-Servers.
+
 | Spaltenname | Beschreibung | Beispiel |
 |-------------|-------------|----------|
 | `beschreibung` | Langbezeichnung der Klasse | `Klasse 5a` |
-| `parallelitaet` | Buchstabe für parallele Klassen | `A` |
 | `klassenlehrer` | Kürzel der Klassenlehrkraft | `BIES` |
-| `folgeklasse` | Kürzel der Klasse im nächsten Halbjahr | `6a` |
-| `vorgaengerklasse` | Kürzel der Klasse im vorigen Halbjahr | _(leer)_ |
-| `sortierung` | Anzeigereihenfolge | `10` |
-| `teilstandort` | Kürzel des Schulstandorts | `A` |
-| `pruefungsordnung` | Bezeichnung der Prüfungsordnung | `APO-SI 05: Jahrgänge 5-10` |
-| `noteneingabeGesperrt` | Noteneingabe gesperrt? (`true`/`false`) | `false` |
-| `beginnSommersemester` | Beginn im Sommersemester? (`true`/`false`) | `false` |
+| `parallelitaet` | Ein Buchstabe von A bis Z | `A` |
+| `sortierung` | Anzeigereihenfolge, ganze Zahl ab 0 | `10` |
+| `teilstandort` | Kürzel des Teilstandorts, genau ein Zeichen; muss in SVWS vorhanden sein. Leer = erster Teilstandort | `A` |
+| `noteneingabeGesperrt` | Noteneingabe gesperrt? (`J`/`N`, `ja`/`nein` oder `true`/`false`) | `N` |
+| `verwendungAnkreuzkompetenzen` | Werden Ankreuzkompetenzen verwendet? (`J`/`N`, `ja`/`nein` oder `true`/`false`) | `N` |
+| `beginnSommersemester` | Beginn im Sommersemester? (`J`/`N`, `ja`/`nein` oder `true`/`false`) | `N` |
+
+### Nicht übertragene Spalten
+
+| Spaltenname | Grund |
+|-------------|-------|
+| `folgeklasse`, `vorgaengerklasse` | Der Server verlangt die IDs der Klassen im Nachbarabschnitt; SVWS-Import ermittelt sie noch nicht |
+| `pruefungsordnung` | Beim Anlegen einer Klasse vom Server nicht vorgesehen |
+| `orgform`, `klassenart`, `gliederung`, `fachklasse`, `statistikbez` | Müssten erst über Kataloge in IDs übersetzt werden |
+
+Diese Angaben müssen Sie bei Bedarf im SVWS-Client ergänzen. In der Importtabelle sind nur angezeigte Spalten grau.
 
 ## Beispieldatei
 
@@ -69,7 +79,7 @@ Unter `examples/klassen.csv` finden Sie eine vollständige Klassenliste. Ein Aus
 
 - Alle Klassen in der gewünschten Anzahl vorhanden
 - Klassenlehrkräfte korrekt zugeordnet
-- Folgeklassen sind plausibel (z. B. Klasse 5a → 6a)
+- Folgeklassen im SVWS-Client prüfen und ergänzen (werden nicht importiert)
 
 
 <nav style="display:flex;justify-content:space-between;margin-top:2rem;padding-top:1rem;border-top:1px solid var(--vp-c-divider)">

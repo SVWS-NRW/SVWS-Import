@@ -253,6 +253,10 @@ const existingColDefs: ColDef[] = [
   { field: 'beschreibung',     headerName: 'Bezeichnung',  flex: 1 },
 ]
 
+/** Spalten, die nur angezeigt werden */
+const NICHT_UEBERTRAGEN = 'Wird nur angezeigt und nicht übertragen'
+const nurAnzeige = { color: '#94a3b8' }
+
 const importColDefs: ColDef<KlasseImportRow>[] = [
   { field: 'kuerzel',          headerName: 'Kürzel',        width: 100,
     checkboxSelection: true, headerCheckboxSelection: true,
@@ -271,7 +275,7 @@ const importColDefs: ColDef<KlasseImportRow>[] = [
       return `<span style="color:#f59e0b" title="Kein passender Jahrgang in der DB">${jahrgang} ⚠</span>`
     },
   },
-  { field: 'folgeklasse',      headerName: 'Folgeklasse',   width: 120 },
+  { field: 'folgeklasse',      headerName: 'Folgeklasse',   width: 120, headerTooltip: NICHT_UEBERTRAGEN, cellStyle: nurAnzeige },
   {
     field: 'klassenlehrer',
     headerName: 'Klassenlehrer',
@@ -283,10 +287,16 @@ const importColDefs: ColDef<KlasseImportRow>[] = [
       return `<span style="color:#f59e0b" title="Kein passender Lehrer in der DB">${klassenlehrer} ⚠</span>`
     },
   },
-  { field: 'orgForm',          headerName: 'Org.Form',      width: 100 },
-  { field: 'klassenart',       headerName: 'Klassenart',    width: 110 },
-  { field: 'gliederung',       headerName: 'Gliederung',    width: 110 },
-  { field: 'fachklasse',       headerName: 'Fachklasse',    width: 110 },
+  { field: 'parallelitaet',    headerName: 'Parallelität',  width: 120 },
+  { field: 'sortierung',       headerName: 'Sortierung',    width: 115 },
+  { field: 'teilstandort',     headerName: 'Teilstandort',  width: 120 },
+  { field: 'noteneingabeGesperrt',         headerName: 'Noten gesperrt',     width: 145 },
+  { field: 'verwendungAnkreuzkompetenzen', headerName: 'Ankreuzkompetenzen', width: 180 },
+  { field: 'beginnSommersemester',         headerName: 'Beginn Sommersem.',  width: 175 },
+  { field: 'orgForm',          headerName: 'Org.Form',      width: 100, headerTooltip: NICHT_UEBERTRAGEN, cellStyle: nurAnzeige },
+  { field: 'klassenart',       headerName: 'Klassenart',    width: 110, headerTooltip: NICHT_UEBERTRAGEN, cellStyle: nurAnzeige },
+  { field: 'gliederung',       headerName: 'Gliederung',    width: 110, headerTooltip: NICHT_UEBERTRAGEN, cellStyle: nurAnzeige },
+  { field: 'fachklasse',       headerName: 'Fachklasse',    width: 110, headerTooltip: NICHT_UEBERTRAGEN, cellStyle: nurAnzeige },
   { field: 'jahr',             headerName: 'Jahr',          width: 80 },
   { field: 'abschnitt',        headerName: 'Abschnitt',     width: 100 },
   {

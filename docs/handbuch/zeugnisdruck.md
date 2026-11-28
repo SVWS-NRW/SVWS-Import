@@ -4,6 +4,8 @@
 
 Für jede Klasse eine **Steuerdatei** erzeugen, mit der die Klassenleitung ihre Zeugnisse als **Serienbrief in Word** druckt. Die Datei enthält eine Zeile je Schülerin bzw. Schüler.
 
+> **Anleitung zum Weitergeben:** [Anleitung_Zeugnisdruck.pdf](../../examples/zeugnisdruck/Anleitung_Zeugnisdruck.pdf) erklärt den Zeugnisdruck mit Word und LibreOffice Schritt für Schritt. In der Anwendung laden Sie sie unter **Export › Zeugnisdruck** herunter.
+
 ---
 
 ## Voraussetzungen
@@ -50,7 +52,7 @@ Die Datei ist in UTF-8 mit BOM gespeichert. Alle Werte stehen in Anführungszeic
 
 ## Beispielvorlage Grundschule, Klasse 1 und 2
 
-Die Textzeugnis-Vorlage liegt im Verzeichnis [examples/zeugnisdruck](../../examples/zeugnisdruck/):
+Unter **Export › Zeugnisdruck** laden Sie die Textzeugnis-Vorlage im Abschnitt **Beispielvorlage Grundschule, Klasse 1 und 2** herunter. Dieselben Dateien liegen im Verzeichnis [examples/zeugnisdruck](../../examples/zeugnisdruck/):
 
 | Datei | Verwendung |
 |-------|------------|
@@ -80,11 +82,11 @@ Jedes dieser Kürzel muss in der Klasse bei mindestens einem Kind vorkommen. And
 Die ODT-Vorlage erwartet eine Datenquelle namens **Zeugnisdaten** mit einer Tabelle gleichen Namens.
 
 1. Steuerdatei in einen eigenen Ordner kopieren und in `Zeugnisdaten.csv` umbenennen.
-2. **Datei › Neu › Datenbank**: Verbindung zu einer bestehenden Datenbank vom Typ **Text** herstellen. Ordner wählen, Dateityp CSV, Feldtrenner `;`, Texttrenner `"`, Zeichensatz UTF-8, erste Zeile als Überschrift.
-3. Datenbank registrieren und unter dem Namen `Zeugnisdaten` speichern. Dieser Schritt ist nur einmal nötig; für die nächste Klasse ersetzen Sie die Datei im Ordner.
+2. **Datei › Neu › Datenbank**: Verbindung zu einer bestehenden Datenbank vom Typ **Text** herstellen. Ordner wählen, Dateityp **Kommagetrennte Dateien (*.csv)**, Feldtrennzeichen `;`, Texttrennzeichen `"`, Zeichensatz **Unicode (UTF-8)**, **Text enthält Kopfzeile**.
+3. **Ja, die Datenbank soll angemeldet werden** wählen und unter dem Namen `Zeugnisdaten` speichern. Dieser Schritt ist nur einmal nötig; für die nächste Klasse ersetzen Sie die Datei im Ordner.
 4. Eine Kopie der ODT-Vorlage öffnen, **Datei › Drucken** wählen und die Frage nach dem Serienbrief bejahen.
-5. Als Ausgabe **Datei** und **als einzelnes Dokument speichern** wählen.
-6. Im neuen Dokument die Texte einfügen, am besten unformatiert (**Bearbeiten › Inhalte einfügen › Unformatierten Text einfügen**).
+5. Als Ausgabe **Datei** und **Als ein Dokument speichern** wählen.
+6. Im neuen Dokument die Texte einfügen, am besten unformatiert (**Bearbeiten › Inhalte einfügen › Unformatierter Text**).
 
 ### Beim Einfügen der Texte
 

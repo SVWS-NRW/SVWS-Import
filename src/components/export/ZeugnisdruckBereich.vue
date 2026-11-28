@@ -47,6 +47,28 @@
     </div>
 
     <div class="abschnitt-kopf">
+      <h3>Beispielvorlage Grundschule, Klasse 1 und 2</h3>
+    </div>
+    <p class="hinweis">
+      Textzeugnis als Hülle zum Anpassen, kein amtlich geprüftes Formular. Wählen Sie dafür unten
+      <em>Fachbezogene Bemerkung</em> aus. Die Beispieldaten sind erfunden und dienen zum Ausprobieren.
+    </p>
+    <div class="vorlagen">
+      <Button
+        v-for="v in VORLAGEN"
+        :key="v.datei"
+        as="a"
+        :href="v.url"
+        :download="v.datei"
+        :label="v.label"
+        :icon="v.icon"
+        severity="secondary"
+        outlined
+        size="small"
+      />
+    </div>
+
+    <div class="abschnitt-kopf">
       <h3>Angaben je Fach</h3>
     </div>
     <div class="fach-spalten">
@@ -132,6 +154,19 @@ import {
 import { toAppError } from '@/services/errorService'
 import { useSchuleStore } from '@/stores/schule'
 import { exportText } from '@/utils/exportUtils'
+// ?inline: als Data-URL im Programm enthalten, damit der Download auch ohne Webserver (file://, Desktop-App) geht
+import vorlageDocx from '../../../examples/zeugnisdruck/Grundschule_Zeugnis_Klasse_1-2.docx?inline'
+import vorlageOdt from '../../../examples/zeugnisdruck/Grundschule_Zeugnis_Klasse_1-2.odt?inline'
+import beispieldaten from '../../../examples/zeugnisdruck/Zeugnisdaten.csv?inline'
+import anleitung from '../../../examples/zeugnisdruck/Anleitung_Zeugnisdruck.pdf?inline'
+
+const VORLAGEN = [
+  { label: 'Anleitung für Word und LibreOffice (PDF)', icon: 'pi pi-file-pdf', url: anleitung, datei: 'Anleitung_Zeugnisdruck.pdf' },
+  { label: 'Word-Vorlage (DOCX)', icon: 'pi pi-file-word', url: vorlageDocx, datei: 'Grundschule_Zeugnis_Klasse_1-2.docx' },
+  { label: 'LibreOffice-Vorlage (ODT)', icon: 'pi pi-file', url: vorlageOdt, datei: 'Grundschule_Zeugnis_Klasse_1-2.odt' },
+  // Der Name muss bleiben: Die ODT-Vorlage erwartet die Tabelle „Zeugnisdaten“
+  { label: 'Beispieldaten (CSV)', icon: 'pi pi-table', url: beispieldaten, datei: 'Zeugnisdaten.csv' },
+]
 
 const STATUS_OPTIONEN = [
   { value: 2, label: 'Aktiv' },
@@ -321,6 +356,16 @@ async function erzeuge(): Promise<void> {
   font-size: 0.8rem;
   font-weight: normal;
   color: var(--p-text-muted-color);
+}
+
+.vorlagen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vorlagen a {
+  text-decoration: none;
 }
 
 .fach-spalten {

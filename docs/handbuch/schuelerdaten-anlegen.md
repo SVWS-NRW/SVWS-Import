@@ -94,7 +94,16 @@ Beide Angaben werden vor dem Senden geprüft. Passt ein Wert nicht, wird die Zei
 
 - **Ortsteil:** Er muss zum Wohnort (PLZ und Ort) im Ortsteilkatalog der Schule stehen. Fehlende Ortsteile legen Sie vorher über die Kachel **Ortsteile verwalten** an.
 - **Ortsteil beim Überschreiben:** Eine Zeile nur mit `ortsteil` (ohne PLZ und Ort) bezieht sich auf den bisherigen Wohnort. Ist `ortsteil` leer, bleibt der vorhandene Ortsteil erhalten, solange sich der Wohnort nicht ändert. Bei einem neuen Wohnort wird er entfernt.
-- **Schulgliederung:** Das Kürzel muss im Schuljahr des gewählten Abschnitts gültig sein. Sie wird im Lernabschnitt dieses Abschnitts gespeichert. Hat ein vorhandener Schüler dort keinen Lernabschnitt, meldet die Zeile einen Fehler; die Stammdaten sind dann bereits geändert.
+- **Schulgliederung:** Das Kürzel muss im Schuljahr des gewählten Abschnitts gültig sein. Sie wird im Lernabschnitt dieses Abschnitts gespeichert.
+
+### Klasse, Jahrgang und Lernabschnitt
+
+`klasse`, `jahrgang` und `schulgliederung` gehören zum Lernabschnitt des gewählten Schuljahresabschnitts. Hat ein vorhandener Schüler dort noch keinen, wird er beim Überschreiben angelegt:
+
+- Die Zeile braucht einen `jahrgang` oder eine `klasse`, der ein Jahrgang zugeordnet ist. Ist nur die Klasse angegeben, wird deren Jahrgang übernommen.
+- Andere Angaben werden nicht aus der Klasse oder einem früheren Abschnitt übernommen.
+- Fehlt der Jahrgang, wird die Zeile mit einer Meldung abgelehnt; der Schüler bleibt unverändert.
+- Enthält die Zeile weder Klasse noch Jahrgang noch Schulgliederung, wird kein Lernabschnitt angelegt.
 
 ## Beispieldatei
 
@@ -163,12 +172,19 @@ Unterstützte Dateien:
 - die CSV-Datei im Format von `examples/schueler-lernabschnitte.csv`
 - der Schild-NRW-Export **`SchuelerLernabschnittsdaten.dat`** (Pipe-getrennt, Spalten wie `Jahr`, `Abschnitt`, `SummeFehlstd`)
 
-> **Einschränkungen (Stand SVWS-Server 1.5.0)**
+> **Einschränkungen**
 >
-> - **Nur bekannte Schuljahresabschnitte:** Zeilen zu einem Schuljahresabschnitt, den der SVWS-Server noch nicht kennt, werden rot markiert (✘ in der Spalte „Abschnitt"). Fehlende Abschnitte können vorher unter [Schuljahresabschnitte anlegen](schuljahresabschnitte-anlegen.md) ergänzt werden (ab SVWS-Server 1.6).
-> - **Nur vorhandene Lernabschnitte:** Der SVWS-Server kann zu einem vorhandenen Schüler noch keinen weiteren Lernabschnitt anlegen. Ein Schüler erhält seinen ersten Lernabschnitt beim Anlegen (Tab „Stammdaten"). Fehlt der Lernabschnitt, erscheint beim Senden **⚠ Lernabschnitt fehlt**; die Zeile bleibt erhalten und kann nach einem Server-Update erneut gesendet werden.
-> - **Abschlüsse** (`allg.-bildender Abschluss`, `berufsbez. Abschluss`) werden angezeigt, aber nicht übertragen – der SVWS-Server übernimmt sie derzeit nicht über die API.
+> - **Nur bekannte Schuljahresabschnitte:** Zeilen zu einem Schuljahresabschnitt, den der SVWS-Server noch nicht kennt, werden rot markiert (✘ in der Spalte „Abschnitt"). Fehlende Abschnitte können vorher unter [Schuljahresabschnitte anlegen](schuljahresabschnitte-anlegen.md) ergänzt werden.
+> - **Abschlüsse** (`allg.-bildender Abschluss`, `berufsbez. Abschluss`) werden angezeigt, aber nicht übertragen. Der SVWS-Server bietet das bisher nur für einen kleinen Teil der Fälle an (Gesamt-, Sekundar- und Primusschulen, Jahrgang 9 und 10).
 > - **Fachklasse** und **Schwerpunkt** (Berufskolleg) werden nicht eingelesen.
+
+### Fehlende Lernabschnitte anlegen
+
+Hat ein Schüler im Schuljahresabschnitt noch keinen Lernabschnitt, legt SVWS-Import ihn an (Status **✔ Angelegt**).
+
+- Die Zeile braucht einen `jahrgang` oder eine `klasse`, der ein Jahrgang zugeordnet ist. Ist nur die Klasse angegeben, wird deren Jahrgang übernommen.
+- **Alle anderen Angaben** wie Gliederung, Klassenlehrkraft oder Klassenart werden **nicht** aus der Klasse oder einem früheren Abschnitt übernommen. Tragen Sie sie in der Datei ein.
+- Angelegt werden kann nur der Abschnitt mit WechselNr `0` (Spalte leer). Weitere Abschnitte nach einem Klassenwechsel lassen sich nur ändern, wenn sie schon vorhanden sind.
 
 | Spalte (CSV) | Schild-Spalte | Beschreibung | Beispiel |
 |--------------|---------------|-------------|----------|
@@ -184,7 +200,7 @@ Unterstützte Dateien:
 | `foerderschwerpunkt`, `foerderschwerpunkt2` | `Förderschwerpunkt`, `2. Förderschwerpunkt` | Kürzel aus dem Förderschwerpunkt-Katalog der Schule | `LB` |
 | `schwerbehinderung` | `Schwerstbehinderung` | `J`/`N` | `N` |
 | `gewertet`, `wiederholung` | `Wertung`, `Wiederholung` | `J`/`N` | `J`, `N` |
-| `versetzung` | gleich | Versetzungsvermerk, z. B. `V`, `N`, `NP`, `FR` | `V` |
+| `versetzung` | gleich | Versetzungsvermerk: `V`, `VN`, `VV`, `FR`, `N`, `NP`, `A`, `BE`, `BS`, `VP` (je nach Schulform) | `V` |
 | `abschlussart` | `Abschluss` | Art des Abschlusses (Zahl) | `0` |
 | `konferenzdatum`, `zeugnisdatum` | gleich | Datum (TT.MM.JJJJ) | `26.01.2027` |
 | `zeugnisart` | gleich | Höchstens 5 Zeichen | |
@@ -197,6 +213,7 @@ Hinweise:
 - **Kataloge je Schuljahr:** Gliederung, Organisationsform und Klassenart werden mit dem Katalog geprüft, der im Schuljahr der Zeile gültig war. Ein Wert, der in diesem Schuljahr nicht (mehr) gültig ist – z. B. Klassenart `IL` nach 2018 –, wird rot markiert. Leeren Sie die Zelle, wenn der Wert nicht übernommen werden soll.
 - **Unbekannte Kürzel** (Klasse, Jahrgang, Lehrkraft, Förderschwerpunkt, Versetzungsvermerk) werden rot markiert und müssen vor dem Senden korrigiert werden.
 - **Leere Zellen ändern nichts** – vorhandene Werte im Lernabschnitt bleiben erhalten.
+- Die Auswahl in der folgenden Tabelle betrifft nur vorhandene Lernabschnitte; fehlende werden immer angelegt.
 - Lernabschnitts-Dateien, die versehentlich im Tab „Stammdaten" geladen werden, öffnen sich automatisch im Tab „Lernabschnittsdaten".
 
 | Auswahl | Verhalten | Status |

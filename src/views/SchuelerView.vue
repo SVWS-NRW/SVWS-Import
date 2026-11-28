@@ -430,11 +430,10 @@
             <Message v-if="laParseError" severity="error" :closable="true" @close="laParseError = ''">
               {{ laParseError }}
             </Message>
-            <Message v-if="laUploadResult" :severity="laUploadResult.failed > 0 || laUploadResult.missing > 0 ? 'warn' : 'success'" :closable="true" @close="laUploadResult = null">
+            <Message v-if="laUploadResult" :severity="laUploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="laUploadResult = null">
               {{ laUploadResult.updated }} Lernabschnitte aktualisiert
               <span v-if="laUploadResult.sent > 0">, {{ laUploadResult.sent }} angelegt</span>
               <span v-if="laUploadResult.skipped > 0">, {{ laUploadResult.skipped }} übersprungen (bereits vorhanden)</span>
-              <span v-if="laUploadResult.missing > 0">, {{ laUploadResult.missing }} nicht vorhanden (Anlegen vom Server noch nicht unterstützt)</span>
               <span v-if="laUploadResult.failed > 0">, {{ laUploadResult.failed }} fehlgeschlagen</span>
             </Message>
 
@@ -443,9 +442,8 @@
               <strong>SchuelerLernabschnittsdaten.dat</strong> laden. Der Schüler wird anhand von
               <strong>Nachname</strong>, <strong>Vorname</strong> und <strong>Geburtsdatum</strong> (oder der Schüler-ID) gesucht.
               Eine Zeile entspricht dem Lernabschnitt eines Schülers in einem Schuljahresabschnitt.
-              Importiert werden kann nur in Schuljahresabschnitte, die im SVWS-Server bereits vorhanden sind,
-              und nur in Lernabschnitte, die beim Schüler schon existieren – das Anlegen neuer Lernabschnitte
-              unterstützt der SVWS-Server noch nicht.
+              Importiert werden kann nur in Schuljahresabschnitte, die im SVWS-Server bereits vorhanden sind.
+              Hat der Schüler dort noch keinen Lernabschnitt, wird er angelegt.
             </Message>
 
             <ag-grid-vue
@@ -1524,7 +1522,6 @@ const laColumnDefs = computed<ColDef<SchuelerLernabschnittImportRow>[]>(() => {
       cellRenderer: (params: { data: SchuelerLernabschnittImportRow }) => {
         const title = params.data._errors.join('; ').replace(/"/g, '&quot;')
         if (params.data._result === 'uebersprungen') return `<span style="color:#f59e0b" title="${title}">⏭ Übersprungen</span>`
-        if (params.data._result === 'fehlt') return `<span style="color:#f59e0b" title="${title}">⚠ Lernabschnitt fehlt</span>`
         if (params.data._result === 'ueberschrieben') return '<span style="color:#3b82f6">✎ Überschrieben</span>'
         if (params.data._sent) return '<span style="color:#22c55e">✔ Angelegt</span>'
         if (!params.data._valid) return `<span style="color:#ef4444" title="${title}">✖ Fehler</span>`

@@ -421,10 +421,11 @@
         <code>SchuelerLernabschnittsdaten.dat</code>. Beispieldatei: <code>schueler-lernabschnitte.csv</code>
       </p>
       <p class="section-desc">
-        <strong>Einschränkung:</strong> Der Schuljahresabschnitt muss im SVWS-Server vorhanden sein (ab Server 1.6
-        unter „Schuljahresabschnitte“ anlegbar), und der Schüler
-        muss dort bereits einen Lernabschnitt haben – das Anlegen neuer Lernabschnitte unterstützt der SVWS-Server
-        noch nicht. Leere Zellen ändern nichts. Abschlüsse werden derzeit nicht übertragen.
+        Der Schuljahresabschnitt muss im SVWS-Server vorhanden sein (unter „Schuljahresabschnitte“ anlegbar).
+        Hat der Schüler dort noch keinen Lernabschnitt, wird er angelegt. Dafür braucht die Zeile einen
+        <code>jahrgang</code> oder eine <code>klasse</code> mit zugeordnetem Jahrgang; andere leere Angaben werden
+        nicht aus der Klasse übernommen. Lernabschnitte mit WechselNr größer 0 lassen sich nur ändern.
+        Leere Zellen ändern an vorhandenen Lernabschnitten nichts. Abschlüsse werden nicht übertragen.
       </p>
       <table class="field-table">
         <thead>
@@ -447,7 +448,7 @@
           <tr><td><code>schwerbehinderung</code> / <code>Schwerstbehinderung</code></td><td>Förderung</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
           <tr class="cat-row"><td colspan="4">Bewertung</td></tr>
           <tr><td><code>gewertet</code> / <code>Wertung</code>, <code>wiederholung</code></td><td>Bewertung</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
-          <tr><td><code>versetzung</code></td><td>Bewertung</td><td>Text</td><td>Versetzungsvermerk, z.&nbsp;B. <code>V</code>, <code>N</code>, <code>NP</code>, <code>FR</code></td></tr>
+          <tr><td><code>versetzung</code></td><td>Bewertung</td><td>Text</td><td>Kürzel des Versetzungsvermerks: <code>V</code>, <code>VN</code>, <code>VV</code>, <code>FR</code>, <code>N</code>, <code>NP</code>, <code>A</code>, <code>BE</code>, <code>BS</code>, <code>VP</code> (je nach Schulform)</td></tr>
           <tr><td><code>abschlussart</code> / <code>Abschluss</code></td><td>Bewertung</td><td>Zahl</td><td></td></tr>
           <tr><td><code>konferenzdatum</code>, <code>zeugnisdatum</code></td><td>Bewertung</td><td>Datum</td><td><code>TT.MM.JJJJ</code> oder <code>JJJJ-MM-TT</code></td></tr>
           <tr><td><code>zeugnisart</code></td><td>Bewertung</td><td>Text</td><td>Höchstens 5 Zeichen</td></tr>

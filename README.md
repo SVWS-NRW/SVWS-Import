@@ -49,7 +49,7 @@ Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und 
 | Schulbesuch | Schulbesuchsdaten ändern | `/schueler/{id}/schulbesuch` | `schueler-schulbesuch.csv` |
 | Erzieherdaten | Erzieher anlegen oder überschreiben | `/schueler/erzieher/new/…`, `/erzieher/{id}/stammdaten` | `schueler-erzieher.csv` |
 | Telefone | Telefonnummern anlegen oder überschreiben; neue Telefonarten nur nach Entscheidung | `/schueler/{id}/telefone`, `/schueler/{id}/telefon`, `/schueler/telefon/{id}`, `/schule/telefonarten` | `schueler-telefonnummern.csv` |
-| Lernabschnittsdaten | Vorhandene Lernabschnitte ändern | `/schueler/lernabschnittsdaten/…` | `schueler-lernabschnitte.csv` |
+| Lernabschnittsdaten | Lernabschnitte anlegen oder überschreiben | `/schueler/lernabschnittsdaten`, `/schueler/lernabschnittsdaten/…` | `schueler-lernabschnitte.csv` |
 | Vermerke | Vermerke anlegen; neue Vermerkarten nur nach Bestätigung | `/schueler/vermerke`, `/schule/vermerkarten` | `schueler-vermerke.csv` |
 | Betriebe | Ausbildungs- und Praktikumsbetriebe eintragen oder überschreiben; neue Betriebe nur nach Entscheidung | `/schueler/schueler-betriebe/…`, `/schule/betriebe`, `/beschaeftigungsarten`, `/lehrer`, `/orte` | `schueler-betriebe.csv` |
 | Einwilligungen | „Abgefragt“ und „Zugestimmt“ ändern | `PATCH /schueler/{id}/einwilligungen/{idArt}` | `schueler-einwilligungen.csv` |
@@ -67,7 +67,7 @@ Stand der Prüfung gegen 1.6.0-SNAPSHOT (November 2026). Bei neuen Serverversion
 
 | Bereich | Einschränkung |
 |---|---|
-| Lernabschnittsdaten | Neue Lernabschnitte lassen sich nicht anlegen (Schalter `LERNABSCHNITT_ANLEGEN_UNTERSTUETZT` in `svwsService.ts`). Abschlüsse werden nicht übertragen. |
+| Lernabschnittsdaten | Angelegt wird nur mit WechselNr 0. Abschlüsse werden nicht übertragen: `PATCH /abschluesse/…` unterstützt nur GE, SK und PS (Jahrgang 9 und 10, ohne gymnasiale Oberstufe, nur allgemeinbildend). |
 | Vermerke | Datum und Verfasser setzt der Server (Tag des Imports, angemeldeter Benutzer). Eine Anfrage mit diesen Feldern lehnt er ab. |
 | Einwilligungen, Lernplattformen | Die Einträge je Schüler legt der Server selbst an, die API ändert sie nur. Benutzername und Initialkennwort der Lernplattformen sind nicht änderbar. |
 | Schüler-Teilleistungen | Keine Endpunkte zum Anlegen. Ändern ist nur über die Notenmodul-Schnittstellen (ENM) möglich, was SVWS-Import nicht nutzt. Der Reiter ist ein Platzhalter. |

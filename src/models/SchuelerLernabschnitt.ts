@@ -19,8 +19,7 @@ export interface SchuelerLernabschnittImportRow {
   _lookupStatus: 'pending' | 'ok' | 'not_found' | 'ambiguous' | 'mismatch'
   /** ID des Schuljahresabschnitts im SVWS-Server, null wenn dort unbekannt */
   _idSchuljahresabschnitt: number | null
-  /** fehlt: Lernabschnitt existiert beim Schüler noch nicht und kann (noch) nicht angelegt werden */
-  _result?: 'angelegt' | 'ueberschrieben' | 'uebersprungen' | 'fehlt'
+  _result?: 'angelegt' | 'ueberschrieben' | 'uebersprungen'
   // Identifikation des Schülers — Schüler-ID hat Vorrang vor Name + Geburtsdatum
   schuelerId: string
   nachname: string
@@ -73,7 +72,17 @@ export interface LernabschnittIds {
   idKlassenart?: number
   foerderschwerpunkt1ID?: number
   foerderschwerpunkt2ID?: number
+  idVersetzungsvermerk?: number
 }
+
+/**
+ * Kürzel → ID aus dem Core-Type „Versetzungsvermerk“ des SVWS-Servers (Versetzungsvermerk.json).
+ * Die allinone.json enthält diesen Katalog nicht. Welche Vermerke zur Schulform passen, prüft der Server.
+ */
+export const VERSETZUNGSVERMERKE: ReadonlyMap<string, number> = new Map([
+  ['V', 10], ['VN', 20], ['VV', 30], ['FR', 40], ['N', 50],
+  ['NP', 60], ['A', 70], ['BE', 80], ['BS', 90], ['VP', 100],
+])
 
 /** Ganze Zahl ≥ 0, sonst null */
 export function parseGanzzahl(raw: string): number | null {
@@ -82,9 +91,8 @@ export function parseGanzzahl(raw: string): number | null {
 }
 
 /**
- * Patch für PATCH /schueler/lernabschnittsdaten/{id}. Leere Zellen werden nicht gesendet,
- * damit vorhandene Werte erhalten bleiben. Der Versetzungsvermerk wird als Kürzel übertragen
- * (Attribut „versetzungsvermerk“, nicht idVersetzungsvermerk).
+ * Attribute für PATCH /schueler/lernabschnittsdaten/{id} und für das Anlegen. Leere Zellen werden nicht gesendet,
+ * damit vorhandene Werte erhalten bleiben bzw. beim Anlegen die Standardwerte des Servers gelten.
  */
 export function lernabschnittPatch(row: SchuelerLernabschnittImportRow, ids: LernabschnittIds): Record<string, unknown> {
   const patch: Record<string, unknown> = { ...ids }
@@ -105,7 +113,6 @@ export function lernabschnittPatch(row: SchuelerLernabschnittImportRow, ids: Ler
   bool(row.gewertet, 'istGewertet')
   bool(row.wiederholung, 'istWiederholung')
   bool(row.schwerbehinderung, 'hatSchwerbehinderungsNachweis')
-  text(row.versetzung, 'versetzungsvermerk')
   zahl(row.abschlussart, 'abschlussart')
   text(row.datumKonferenz, 'datumKonferenz')
   text(row.datumZeugnis, 'datumZeugnis')

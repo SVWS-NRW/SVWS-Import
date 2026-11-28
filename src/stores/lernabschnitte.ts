@@ -11,11 +11,9 @@ import {
   createLernabschnittsdaten,
   buildJahrgaengeMap,
   buildKlassenMap,
-  LERNABSCHNITT_ANLEGEN_UNTERSTUETZT,
   type FoerderschwerpunktEintrag,
   type LernabschnittVorhanden,
   type SchuelerListeEintrag,
-  type VersetzungsvermerkEintrag,
 } from '@/services/svwsService'
 import {
   fetchLernabschnittAsdKataloge,
@@ -29,6 +27,7 @@ import {
   lernabschnittPatch,
   parseJaNein,
   parseGanzzahl,
+  VERSETZUNGSVERMERKE,
 } from '@/models/SchuelerLernabschnitt'
 import { useSchuleStore } from '@/stores/schule'
 import { normalisiereDatum } from '@/utils/csvParser'
@@ -46,7 +45,6 @@ export interface LernabschnittUploadErgebnis {
   sent: number
   updated: number
   skipped: number
-  missing: number
   failed: number
 }
 
@@ -73,11 +71,11 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
   const lehrerMap = ref<Map<string, number>>(new Map())
   /** Kürzel/Statistik-Kürzel (lowercase) → ID aus dem Förderschwerpunkt-Katalog der Schule */
   const foerderschwerpunkteMap = ref<Map<string, number>>(new Map())
-  /** Kürzel der Versetzungsvermerke (Großschreibung); leer = Katalog nicht verfügbar, keine Prüfung */
-  const versetzungsvermerke = ref<Set<string>>(new Set())
   const asdKataloge = ref<LernabschnittAsdKataloge | null>(null)
   /** ID des Schuljahresabschnitts → Klassen-Kürzel (lowercase) → ID */
   const klassenJeAbschnitt = ref<Map<number, Map<string, number>>>(new Map())
+  /** ID der Klasse → ID ihres Jahrgangs */
+  const jahrgangJeKlasse = ref<Map<number, number>>(new Map())
   const lookupLoaded = ref(false)
   const lookupLoading = ref(false)
 
@@ -92,12 +90,11 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
     try {
       // Immer neu laden: der Schuljahresabschnitt kann nach dem Verbinden angelegt worden sein
       await schuleStore.fetch()
-      const [schuelerList, jahrgaenge, lehrer, foerderschwerpunkte, vermerke, asd] = await Promise.all([
+      const [schuelerList, jahrgaenge, lehrer, foerderschwerpunkte, asd] = await Promise.all([
         fetchSchuelerAktuell(true),
         fetchJahrgaenge(),
         fetchLehrkraefte(),
         fetchKatalog('/foerderschwerpunkte') as Promise<FoerderschwerpunktEintrag[]>,
-        (fetchKatalog('/schild3/versetzungsvermerke') as Promise<VersetzungsvermerkEintrag[]>).catch(() => []),
         fetchLernabschnittAsdKataloge(),
       ])
 
@@ -123,7 +120,6 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
       }
       foerderschwerpunkteMap.value = fMap
 
-      versetzungsvermerke.value = new Set(vermerke.map(v => (v.Nr ?? '').trim().toUpperCase()).filter(Boolean))
       asdKataloge.value = asd
       klassenJeAbschnitt.value = new Map()
       lookupLoaded.value = true
@@ -149,7 +145,11 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
     for (const id of ids) {
       if (klassenJeAbschnitt.value.has(id)) continue
       try {
-        klassenJeAbschnitt.value.set(id, buildKlassenMap(await fetchKlassenDetails(id)))
+        const klassen = await fetchKlassenDetails(id)
+        klassenJeAbschnitt.value.set(id, buildKlassenMap(klassen))
+        for (const k of klassen) {
+          if (typeof k.idJahrgang === 'number') jahrgangJeKlasse.value.set(k.id, k.idJahrgang)
+        }
       } catch {
         klassenJeAbschnitt.value.set(id, new Map())
       }
@@ -216,8 +216,10 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
     perMap(row.foerderschwerpunkt2, foerderschwerpunkteMap.value, 'foerderschwerpunkt2', '2. Förderschwerpunkt', 'foerderschwerpunkt2ID')
 
     const vermerk = row.versetzung.trim().toUpperCase()
-    if (vermerk && versetzungsvermerke.value.size > 0 && !versetzungsvermerke.value.has(vermerk)) {
-      fehler.push({ feld: 'versetzung', text: `Versetzungsvermerk „${row.versetzung.trim()}" unbekannt` })
+    if (vermerk) {
+      const id = VERSETZUNGSVERMERKE.get(vermerk)
+      if (id === undefined) fehler.push({ feld: 'versetzung', text: `Versetzungsvermerk „${row.versetzung.trim()}" unbekannt` })
+      else ids.idVersetzungsvermerk = id
     }
     return { ids, fehler }
   }
@@ -325,7 +327,7 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
     uploadProgress.value = 0
     uploadTotal.value = toSend.length
     uploadCancelled.value = false
-    const ergebnis: LernabschnittUploadErgebnis = { sent: 0, updated: 0, skipped: 0, missing: 0, failed: 0 }
+    const ergebnis: LernabschnittUploadErgebnis = { sent: 0, updated: 0, skipped: 0, failed: 0 }
 
     const fail = (row: SchuelerLernabschnittImportRow, msg: string) => {
       row._errors = [msg]
@@ -350,7 +352,8 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
       }
       const wechselNr = parseGanzzahl(row.wechselNr) ?? 0
       const vorhanden = vorhandene.find(la => la.wechselNr === wechselNr)
-      const patch = lernabschnittPatch(row, loese(row).ids)
+      const ids = loese(row).ids
+      const patch = lernabschnittPatch(row, ids)
 
       if (vorhanden) {
         if (modus === 'ueberspringen') {
@@ -369,14 +372,17 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
         continue
       }
 
-      if (!LERNABSCHNITT_ANLEGEN_UNTERSTUETZT) {
-        // Bleibt sendbar, damit die Zeile nach einem Server-Update erneut gesendet werden kann
-        row._errors = ['Lernabschnitt beim Schüler nicht vorhanden – das Anlegen unterstützt der SVWS-Server noch nicht']
-        row._result = 'fehlt'
-        ergebnis.missing++
+      if (wechselNr !== 0) {
+        fail(row, `Lernabschnitt mit WechselNr ${wechselNr} nicht vorhanden – angelegt werden kann nur der Abschnitt mit WechselNr 0`)
         continue
       }
-      const created = await createLernabschnittsdaten(idSchueler, idAbschnitt, { wechselNr, ...patch })
+      // Der Server übernimmt nichts aus der Klasse; ohne Jahrgang entstünde ein unvollständiger Lernabschnitt
+      const jahrgangID = ids.jahrgangID ?? (ids.klassenID === undefined ? undefined : jahrgangJeKlasse.value.get(ids.klassenID))
+      if (jahrgangID === undefined) {
+        fail(row, 'Anlegen nicht möglich: Jahrgang angeben oder eine Klasse, der ein Jahrgang zugeordnet ist')
+        continue
+      }
+      const created = await createLernabschnittsdaten(idSchueler, idAbschnitt, { ...patch, jahrgangID })
       if (!created.success) { fail(row, `Anlegen fehlgeschlagen – ${created.error}`); continue }
       row._errors = []
       row._result = 'angelegt'

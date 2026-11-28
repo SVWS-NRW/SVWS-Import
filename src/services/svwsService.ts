@@ -433,6 +433,8 @@ async function patchSchuelerAfterCreate(
 export interface SchuelerKataloge extends SchuelerZuordnungKataloge {
   religionen?: Map<string, ReligionKatalogEintrag>
   klassen?: Map<string, number>
+  /** ID der Klasse → ID ihres Jahrgangs, zum Anlegen fehlender Lernabschnitte */
+  jahrgangJeKlasse?: Map<number, number>
   jahrgaenge?: Map<string, number>
   nationalitaetenById?: Map<string, number>
   verkehrssprachenById?: Map<string, number>
@@ -506,35 +508,38 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   return stammdatenPatch
 }
 
-/** Klasse, Jahrgang und Schulgliederung im Lernabschnitt des gewählten Schuljahresabschnitts setzen */
-async function patchSchuelerLernabschnitt(
+/**
+ * Bereitet Klasse, Jahrgang und Schulgliederung für den Lernabschnitt des gewählten Schuljahresabschnitts vor.
+ * Fehlt der Lernabschnitt, wird er angelegt. Das Schreiben übernimmt die zurückgegebene Funktion, damit
+ * vorher feststeht, ob es möglich ist. Wirft, wenn nicht.
+ */
+async function bereiteSchuelerLernabschnittVor(
   idSchueler: number,
   idSchuljahresabschnitt: number,
   row: SchuelerImportRow,
   k: SchuelerKataloge,
   idSchulgliederung: number | undefined,
-): Promise<void> {
-  const lernabschnittPatch: Record<string, unknown> = {}
-  if (k.klassen) {
-    const klassenID = resolveByKuerzel(k.klassen, row.klasse)
-    if (klassenID !== null) lernabschnittPatch.klassenID = klassenID
-  }
-  if (k.jahrgaenge) {
-    const jahrgangID = resolveByKuerzel(k.jahrgaenge, row.jahrgang)
-    if (jahrgangID !== null) lernabschnittPatch.jahrgangID = jahrgangID
-  }
-  if (idSchulgliederung !== undefined) lernabschnittPatch.idSchulgliederung = idSchulgliederung
-  if (Object.keys(lernabschnittPatch).length === 0) return
+): Promise<() => Promise<void>> {
+  const klassenID = (k.klassen && resolveByKuerzel(k.klassen, row.klasse)) ?? undefined
+  const jahrgangID = (k.jahrgaenge && resolveByKuerzel(k.jahrgaenge, row.jahrgang)) ?? undefined
+  const daten: Record<string, unknown> = {}
+  if (klassenID !== undefined) daten.klassenID = klassenID
+  if (jahrgangID !== undefined) daten.jahrgangID = jahrgangID
+  if (idSchulgliederung !== undefined) daten.idSchulgliederung = idSchulgliederung
+  if (Object.keys(daten).length === 0) return async () => {}
 
-  const laResp = await getApiClient().get<SchuelerLernabschnitt[]>(
-    `/schueler/lernabschnittsdaten/${idSchueler}/${idSchuljahresabschnitt}`,
-  )
-  const lernabschnitt = laResp.data.find(la => la.wechselNr === 0) ?? laResp.data[0]
-  if (lernabschnitt?.id) {
-    await getApiClient().patch(`/schueler/lernabschnittsdaten/${lernabschnitt.id}`, lernabschnittPatch)
-  } else if (idSchulgliederung !== undefined) {
-    throw new Error(KEIN_LERNABSCHNITT_FUER_GLIEDERUNG)
+  const pruefe = (result: UploadResult) => {
+    if (!result.success) throw new Error(result.error)
   }
+  const vorhandene = await fetchLernabschnittsdaten(idSchueler, idSchuljahresabschnitt)
+  const vorhanden = vorhandene.find(la => la.wechselNr === 0) ?? vorhandene[0]
+  if (vorhanden) return async () => pruefe(await patchLernabschnittsdaten(vorhanden.id, daten))
+
+  const jahrgangNeu = jahrgangID ?? (klassenID === undefined ? undefined : k.jahrgangJeKlasse?.get(klassenID))
+  if (jahrgangNeu === undefined) {
+    throw new Error('Lernabschnitt fehlt und kann nicht angelegt werden: Jahrgang angeben oder eine Klasse, der ein Jahrgang zugeordnet ist')
+  }
+  return async () => pruefe(await createLernabschnittsdaten(idSchueler, idSchuljahresabschnitt, { ...daten, jahrgangID: jahrgangNeu }))
 }
 
 export async function createSchueler(
@@ -554,7 +559,9 @@ export async function createSchueler(
     if (Object.keys(stammdatenPatch).length > 0) {
       await getApiClient().patch(`/schueler/${newId}/stammdaten`, stammdatenPatch)
     }
-    await patchSchuelerLernabschnitt(newId, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
+    const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
+      newId, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
+    await schreibeLernabschnitt()
 
     return { success: true, id: newId }
   } catch (error: unknown) {
@@ -579,11 +586,19 @@ export async function updateSchueler(
     const zuordnung = loeseSchuelerZuordnung(row, kataloge, vorhanden)
     if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
 
+    // Vor den Stammdaten vorbereiten: scheitert das, bleibt der Schüler unverändert
+    const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
+      idSchueler, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
+
     const patch = { ...schuelerStammdatenUpdatePatch(row), ...schuelerZusatzPatch(row, kataloge), ...zuordnung.adresse }
     if (Object.keys(patch).length > 0) {
       await getApiClient().patch(`/schueler/${idSchueler}/stammdaten`, patch)
     }
-    await patchSchuelerLernabschnitt(idSchueler, idSchuljahresabschnitt, row, kataloge, zuordnung.idSchulgliederung)
+    try {
+      await schreibeLernabschnitt()
+    } catch (error: unknown) {
+      return { success: false, error: `Stammdaten geändert, Lernabschnitt nicht gespeichert: ${toAppError(error).messageUser}` }
+    }
     return { success: true, id: idSchueler }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }
@@ -1348,14 +1363,6 @@ export async function downloadLernplattformExport(
 
 // ── Lernabschnittsdaten ──────────────────────────────────────────────────────
 
-/**
- * Der SVWS-Server (Stand 1.5.0) bietet noch keinen Endpunkt, um zu einem vorhandenen Schüler einen
- * weiteren Lernabschnitt anzulegen – der Server-DataManager ist dafür bereits vorbereitet
- * (Pflichtattribute schuelerID und schuljahresabschnitt). Sobald der Endpunkt existiert,
- * Pfad in createLernabschnittsdaten prüfen und das Flag aktivieren.
- */
-export const LERNABSCHNITT_ANLEGEN_UNTERSTUETZT = false
-
 export interface LernabschnittVorhanden {
   id: number
   wechselNr: number
@@ -1381,20 +1388,20 @@ export async function patchLernabschnittsdaten(id: number, patch: Record<string,
   }
 }
 
-/** Vorbereitet für den künftigen Server-Endpunkt (siehe LERNABSCHNITT_ANLEGEN_UNTERSTUETZT) */
+/**
+ * Legt den Lernabschnitt eines Schülers in einem Schuljahresabschnitt an. Der Server vergibt immer die WechselNr 0
+ * und ignoriert unbekannte Attribute stillschweigend; weitere Abschnitte nach einem Wechsel sind so nicht anlegbar.
+ */
 export async function createLernabschnittsdaten(
   idSchueler: number,
   idSchuljahresabschnitt: number,
   daten: Record<string, unknown>,
 ): Promise<UploadResult> {
-  if (!LERNABSCHNITT_ANLEGEN_UNTERSTUETZT) {
-    return { success: false, error: 'Lernabschnitt nicht vorhanden – das Anlegen unterstützt der SVWS-Server noch nicht' }
-  }
   try {
-    const resp = await getApiClient().post('/schueler/lernabschnittsdaten/create', {
+    const resp = await getApiClient().post('/schueler/lernabschnittsdaten', {
+      ...daten,
       schuelerID: idSchueler,
       schuljahresabschnitt: idSchuljahresabschnitt,
-      ...daten,
     })
     return { success: true, id: resp.data?.id }
   } catch (error: unknown) {
@@ -1407,12 +1414,6 @@ export interface FoerderschwerpunktEintrag {
   /** Schulinternes Kürzel (Feldname der API: bezeichnung) */
   bezeichnung: string
   kuerzelStatistik?: string | null
-}
-
-export interface VersetzungsvermerkEintrag {
-  Nr: string | null
-  Klartext: string | null
-  Schulform: string | null
 }
 
 // ── Einwilligungen und Lernplattformen ───────────────────────────────────────

@@ -12,9 +12,10 @@ Die Startseite des Exports zeigt Kacheln für die einzelnen Datentypen. Ein Klic
 
 Die Exportseite ist wie folgt gegliedert:
 
-1. **Format & Export** – Auswahl des Dateiformats und Start des Exports
-2. **Feldauswahl** – Checkboxen zur Auswahl der gewünschten Spalten, gruppiert nach Themenbereich
-3. **Datensatzliste** – Tabelle aller verfügbaren Datensätze mit Filtermöglichkeiten und Auswahl
+1. **Exportmaske** – gespeicherte Feldauswahl laden (siehe [Exportmasken](#exportmasken))
+2. **Format & Export** – Auswahl des Dateiformats und Start des Exports
+3. **Feldauswahl** – Checkboxen zur Auswahl der gewünschten Spalten, gruppiert nach Themenbereich
+4. **Datensatzliste** – Tabelle aller verfügbaren Datensätze mit Filtermöglichkeiten und Auswahl
 
 ---
 
@@ -89,6 +90,29 @@ Klicken Sie in der Liste auf einzelne Zeilen oder nutzen Sie die **Checkbox in d
 ### 5. Export starten
 
 Klicken Sie auf die grüne Schaltfläche **„Exportieren"**. Während des Exports wird ein Fortschrittsbalken angezeigt. Die Datei wird anschließend automatisch heruntergeladen.
+
+---
+
+## Exportmasken
+
+Bei **Schülerdaten**, **Lehrerdaten**, **Erzieherdaten** und **Betrieben** lässt sich eine Feldauswahl als Exportmaske unter einem eigenen Namen speichern. Jede Exportart hat ihre eigenen Masken; die Anzahl ist nicht begrenzt.
+
+Eine Maske enthält die **ausgewählten Felder** (einschließlich ihrer Spaltenreihenfolge) und das **Format** (CSV oder JSON). Filter, Schuljahresabschnitt und markierte Datensätze werden nicht gespeichert.
+
+Die Masken liegen auf dem SVWS-Server in den **globalen Einstellungen** der Anwendung `SVWS-Import`. Sie gelten damit für alle Benutzer des Schemas.
+
+| Aktion | Vorgehen |
+|--------|----------|
+| **Laden** | Maske in der Auswahlliste wählen |
+| **Neu speichern** | Felder und Format einstellen, **„Speichern unter…“** wählen, Namen vergeben |
+| **Ändern** | Maske laden, Auswahl anpassen, **„Überschreiben“** wählen |
+| **Löschen** | Maske laden, **„Löschen“** wählen |
+
+Zum Speichern, Ändern und Löschen sind Administratorrechte erforderlich (wie für die Nutzung von SVWS-Import insgesamt).
+
+Namen sind je Exportart eindeutig. Wird unter einem vorhandenen Namen gespeichert, fragt die Anwendung vor dem Überschreiben nach.
+
+> **Tipp:** Um nach eigenen Änderungen zur gespeicherten Auswahl zurückzukehren, leeren Sie die Auswahlliste (×) und wählen die Maske erneut.
 
 ---
 

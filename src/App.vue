@@ -3,17 +3,17 @@
     <nav v-if="auth.isConnected" class="app-nav">
       <div class="nav-brand">SVWS-Import</div>
       <div class="nav-links">
-        <RouterLink :to="{ name: 'import' }" class="nav-link">
+        <RouterLink :to="{ name: 'import' }" class="nav-link" v-if="auth.darfNutzen('import')">
           <i class="pi pi-file-import" /> Import
         </RouterLink>
-        <RouterLink :to="{ name: 'export' }" class="nav-link">
+        <RouterLink :to="{ name: 'export' }" class="nav-link" v-if="auth.darfNutzen('export')">
           <i class="pi pi-file-export" /> Export
         </RouterLink>
-        <RouterLink :to="{ name: 'schueler' }" class="nav-link" v-if="schuelerStore.totalCount > 0">
+        <RouterLink :to="{ name: 'schueler' }" class="nav-link" v-if="auth.darfNutzen('import') && schuelerStore.totalCount > 0">
           <i class="pi pi-users" /> Schüler
           <Badge :value="schuelerStore.totalCount" severity="secondary" />
         </RouterLink>
-        <RouterLink :to="{ name: 'lehrer' }" class="nav-link" v-if="lehrerStore.totalCount > 0">
+        <RouterLink :to="{ name: 'lehrer' }" class="nav-link" v-if="auth.darfNutzen('import') && lehrerStore.totalCount > 0">
           <i class="pi pi-id-card" /> Lehrer
           <Badge :value="lehrerStore.totalCount" severity="secondary" />
         </RouterLink>

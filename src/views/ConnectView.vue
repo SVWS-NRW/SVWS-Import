@@ -217,7 +217,7 @@ async function handleConnect(): Promise<void> {
   if (ok) {
     form.password = ''
     await schuleStore.fetch()
-    router.push({ name: 'import' })
+    router.push({ name: auth.startRoute })
   }
 }
 </script>

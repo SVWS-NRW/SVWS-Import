@@ -36,6 +36,17 @@
         </div>
       </div>
 
+      <!-- Gespeicherte Feldauswahl (nicht für Lernplattformen und Kataloge) -->
+      <ExportMaskenLeiste
+        v-if="!hatEigenenExportBereich"
+        :key="activeTile.id"
+        :exportArt="activeTile.id"
+        :felder="selectedFields"
+        :format="format"
+        :verfuegbareFelder="verfuegbareFelder"
+        @anwenden="wendeMaskeAn"
+      />
+
       <!-- Format + Aktionen (nicht für Lernplattformen und Kataloge — eigene Bereiche) -->
       <div v-if="!hatEigenenExportBereich" class="config-section">
         <h3 class="section-title">Format</h3>
@@ -627,6 +638,8 @@ import { herkunftKuerzelById, type HerkunftKataloge } from '@/models/Herkunft'
 import { gruppiereErzieherEintraege, type ErzieherStammdaten } from '@/models/SchuelerErzieher'
 import type { BetriebDetails } from '@/models/Betriebe'
 import { exportAsCsv, exportAsJson, exportRawJson, downloadBlob } from '@/utils/exportUtils'
+import ExportMaskenLeiste from '@/components/export/ExportMaskenLeiste.vue'
+import type { ExportFormat } from '@/models/ExportMaske'
 import { useSchuleStore } from '@/stores/schule'
 import { useAuthStore } from '@/stores/auth'
 
@@ -1085,7 +1098,7 @@ const authStore   = useAuthStore()
 
 const selectedTile        = ref<string | null>(null)
 const selectedFields      = ref<string[]>([])
-const format              = ref<'csv' | 'json'>('csv')
+const format              = ref<ExportFormat>('csv')
 const data                = ref<Record<string, unknown>[]>([])
 const loading             = ref(false)
 const loadError           = ref('')
@@ -1137,6 +1150,8 @@ const lpLoading      = ref(false)
 const lpError        = ref('')
 
 const activeTile = computed(() => TILES.find(t => t.id === selectedTile.value))
+
+const verfuegbareFelder = computed(() => activeTile.value?.fields?.map(f => f.key) ?? [])
 
 /** Kacheln ohne Format- und Feldauswahl */
 const hatEigenenExportBereich = computed(() =>
@@ -1316,6 +1331,11 @@ function selectTile(id: string): void {
     if (schuleStore.aktuellerAbschnittId !== null) lpAbschnittId.value = schuleStore.aktuellerAbschnittId
     reloadLernplattformen()
   }
+}
+
+function wendeMaskeAn(felder: string[], maskenFormat: ExportFormat): void {
+  selectedFields.value = [...felder]
+  format.value = maskenFormat
 }
 
 function selectAll(): void {

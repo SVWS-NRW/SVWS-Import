@@ -43,7 +43,7 @@ Der Wizard ist implementiert und in aktiver Weiterentwicklung. ADR 0015 ist noch
 
 - Node.js 22+ (erforderlich für Electron-Build; ältere Versionen funktionieren nur für den Web-Build)
 - npm 10+ (empfohlen)
-- Zugriff auf einen erreichbaren SVWS-Server mit gültigen Zugangsdaten
+- Zugriff auf einen erreichbaren SVWS-Server mit gültigen Zugangsdaten eines Benutzers mit Administratorrechten
 
 ## Schnellstart
 
@@ -178,6 +178,7 @@ Wichtige Build-Eigenschaften:
 - Einstieg über `/#/connect`
 - geschützte Routen mit `meta.requiresAuth`
 - Guard leitet ohne aktive Verbindung auf `connect` zurück
+- `meta.bereich` (`import`/`export`) legt den benötigten Bereich fest; wer welche Bereiche nutzen darf, bestimmt `ermittleBereiche()` in `src/models/Berechtigungen.ts` (derzeit nur Administratoren)
 
 ### API und Auth
 

@@ -1,5 +1,6 @@
 import { getApiClient, getRootClient } from './apiClient'
 import { toAppError } from './errorService'
+import type { BenutzerRechte } from '@/models/Berechtigungen'
 import type { SchuelerNeu, SchuelerImportRow } from '@/models/Schueler'
 import type { LehrerStammdaten, LehrerImportRow } from '@/models/Lehrer'
 import type { KlasseImportRow, KlasseDetails } from '@/models/Klassen'
@@ -178,6 +179,11 @@ const ENTITY_ENDPOINTS: Partial<Record<EntityType, string>> = {
 /** Wirft bei Fehlern, damit der Aufrufer die Ursache (401, Netzwerk, …) unterscheiden kann. */
 export async function testConnection(): Promise<void> {
   await getApiClient().get('/lehrer')
+}
+
+export async function fetchBenutzerRechte(): Promise<BenutzerRechte> {
+  const response = await getApiClient().get<BenutzerRechte>('/benutzer/angemeldet/daten')
+  return response.data
 }
 
 export interface ConnectionDiagnosis {

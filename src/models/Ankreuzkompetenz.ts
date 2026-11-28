@@ -27,7 +27,7 @@ export interface AnkreuzkompetenzImportRow {
   text: string
   /** Fach-Kürzel oder direkte ID */
   fach: string
-  /** Jahrgangs-Kürzel oder kommagetrennte IDs */
+  /** Kommagetrennte Jahrgangs-Kürzel (auch IDs), siehe resolveJahrgangListe */
   jahrgang: string
   /** 1=1.HJ, 2=2.HJ, 3=beide – Default 3 */
   abschnitt: string

@@ -622,7 +622,8 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { fetchForExport, fetchSchuelerAuswahlliste, enrichSchueler, enrichRecords, fetchOrteById, fetchReligionenById, fetchSchulenById, fetchJahrgaengeById, fetchEinschulungsartenById, fetchUebergangsempfehlungenById, fetchKindergartenbesuchsdauerById, fetchKindergartenById, fetchLernplattformen, downloadLernplattformExport, fetchErzieherFuerSchueler, fetchErzieherartenById, fetchOrtsteileById, fetchBetriebe, fetchBetriebsartenById, fetchKatalog, fetchServerVersion, fetchServerDatei, type SchuelerAuswahl, type LernplattformEintrag } from '@/services/svwsService'
 import type { OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
-import { fetchNationalitaetenIso3ById } from '@/services/katalogService'
+import { fetchNationalitaetenIso3ById, fetchHerkunftKataloge } from '@/services/katalogService'
+import { herkunftKuerzelById, type HerkunftKataloge } from '@/models/Herkunft'
 import { gruppiereErzieherEintraege, type ErzieherStammdaten } from '@/models/SchuelerErzieher'
 import type { BetriebDetails } from '@/models/Betriebe'
 import { exportAsCsv, exportAsJson, exportRawJson, downloadBlob } from '@/utils/exportUtils'
@@ -740,7 +741,7 @@ const TILES: ExportTile[] = [
       { key: 'erhaeltSchuelerBAFOEG',          label: 'Schüler-BAföG',              section: 'Stammdaten', group: 'Sonstiges' },
       { key: 'erhaeltMeisterBAFOEG',           label: 'Meister-BAföG',              section: 'Stammdaten', group: 'Sonstiges' },
       // ── Schulbesuchsdaten ────────────────────────────────────────────────────
-      { key: 'vorigeAllgHerkunft',             label: 'Schulform (Vorherige Schule)',           section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
+      { key: 'vorigeAllgHerkunft',             label: 'Schulform / Herkunft (Vorherige Schule)',           section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
       { key: 'idVorherigeSchule',              label: 'Schulnummer (Vorherige Schule)',          section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
       { key: 'vorigeEntlassdatum',             label: 'Entlassdatum (Vorherige Schule)',        section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
       { key: 'vorigeEntlassjahrgang',          label: 'Entlassjahrgang (Vorherige Schule)',     section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
@@ -1035,6 +1036,30 @@ function formatSchuelerValue(key: string, value: unknown): unknown {
   if (SCHUELER_BOOL_FIELDS.has(key)) return value === true ? 'Ja' : value === false ? 'Nein' : ''
   if (Array.isArray(value)) return value.length > 0 ? JSON.stringify(value) : ''
   return value
+}
+
+/** Exportfeld → Feldname in SchuelerSchulbesuchsdaten, soweit die Namen abweichen */
+const SCHULBESUCH_API_FELDER: Record<string, string> = {
+  vorigeAllgHerkunft:                       'idHerkunftSchulformVorherigeSchule',
+  vorigeEntlassdatum:                       'entlassdatumVorherigeSchule',
+  vorigeEntlassjahrgang:                    'kuerzelEntlassjahrgangVorherigeSchule',
+  vorigeArtLetzteVersetzung:                'idHerkunftsartVersetzungVorherigeSchule',
+  vorigeBemerkung:                          'bemerkungVorherigeSchule',
+  vorigeEntlassgrundID:                     'idEntlassgrundVorherigeSchule',
+  vorigeAbschlussartID:                     'schluesselAbschlussartAllgemeinbildendVorherigeSchule',
+  entlassungDatum:                          'entlassdatumDieseSchule',
+  idEntlassjahrgang:                        'idEntlassjahrgangDieseSchule',
+  entlassungGrundID:                        'idEntlassgrundDieseSchule',
+  aufnehmendWechseldatum:                   'wechseldatumAufnehmendeSchule',
+  aufnehmendBestaetigt:                     'wechselBestaetigtAufnehmendeSchule',
+  grundschuleEinschulungsjahr:              'einschulungsjahrGrundschule',
+  grundschuleEinschulungsartID:             'idEinschulungsartGrundschule',
+  idGrundschuleJahreEingangsphase:          'idEingangsphaseGrundschule',
+  idKuerzelGrundschuleUebergangsempfehlung: 'idUebergangsempfehlungGrundschule',
+  sekIWechsel:                              'wechseljahrSekI',
+  sekIErsteSchulform:                       'kuerzelErsteSchulformSek1',
+  sekIIWechsel:                             'wechseljahrSekII',
+  alleSchulen:                              'bisherBesuchteSchulen',
 }
 
 const LEHRER_BOOL_FIELDS = new Set([
@@ -1487,9 +1512,12 @@ async function loadData(): Promise<void> {
       const needsKgBesuchsdauer         = sf.includes('idDauerKindergartenbesuch')
       const needsKindergaerten          = sf.includes('idKindergarten')
 
+      const needsHerkunft = sf.some(f => f === 'vorigeAllgHerkunft' || f === 'vorigeArtLetzteVersetzung')
+
       const nm = <T>() => Promise.resolve(null as unknown as Map<number, T>)
       const [enriched, orteById, religionenById, schulenById, jahrgaengeById,
-             einschulungsartenById, uebergangsempfehlungenById, kgBesuchsdauerById, kindergartenById] = await Promise.all([
+             einschulungsartenById, uebergangsempfehlungenById, kgBesuchsdauerById, kindergartenById,
+             herkunft] = await Promise.all([
         enrichSchueler(
           students,
           neededEndpoints,
@@ -1503,10 +1531,35 @@ async function loadData(): Promise<void> {
         needsUebergangsempfehlungen ? fetchUebergangsempfehlungenById()  : nm<string>(),
         needsKgBesuchsdauer         ? fetchKindergartenbesuchsdauerById(): nm<string>(),
         needsKindergaerten          ? fetchKindergartenById()            : nm<string>(),
+        needsHerkunft               ? fetchHerkunftKataloge()            : Promise.resolve(null as HerkunftKataloge | null),
       ])
+
+      const herkunftKuerzel = herkunft && {
+        arten: herkunftKuerzelById(herkunft.herkunftsarten),
+        schulform: herkunftKuerzelById(herkunft.herkunftSchulform),
+        sonstige: herkunftKuerzelById(herkunft.herkunftSonstige),
+      }
 
       const resolved = enriched.map(row => {
         const r: Record<string, unknown> = { ...row }
+
+        // Schulbesuchsfelder unter den Exportnamen ablegen, bevor IDs aufgelöst werden
+        for (const [exportFeld, apiFeld] of Object.entries(SCHULBESUCH_API_FELDER)) {
+          r[exportFeld] = r[apiFeld]
+        }
+        // Kürzel statt IDs, wie sie der Import annimmt
+        if (herkunftKuerzel) {
+          r.vorigeAllgHerkunft =
+            herkunftKuerzel.schulform.get(r.idHerkunftSchulformVorherigeSchule as number)
+            ?? herkunftKuerzel.sonstige.get(r.idHerkunftSonstigeVorherigeSchule as number)
+            ?? ''
+          r.vorigeArtLetzteVersetzung =
+            herkunftKuerzel.arten.get(Number(r.idHerkunftsartVersetzungVorherigeSchule))
+            ?? r.idHerkunftsartVersetzungVorherigeSchule ?? ''
+        }
+        // Kombinierter Schlüssel wie beim Import, z. B. „3D“
+        r.entlassungAbschlussartID =
+          `${r.schluesselAbschlussartBerufsbildendDieseSchule ?? ''}${r.schluesselAbschlussartAllgemeinbildendDieseSchule ?? ''}`
 
         if (orteById) {
           const entry = orteById.get(r.wohnortID as number)

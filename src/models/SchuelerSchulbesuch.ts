@@ -1,3 +1,5 @@
+import { type HerkunftKataloge, herkunftZiel, resolveHerkunftId, schuljahrZuDatum } from './Herkunft'
+
 export interface SchuelerSchulbesuchImportRow {
   _id: string
   _valid: boolean
@@ -12,8 +14,10 @@ export interface SchuelerSchulbesuchImportRow {
   _entlassungGrundStatus: 'empty' | 'valid' | 'invalid'
   _entlassJahrgangStatus: 'empty' | 'valid' | 'invalid'
   _hoechsterAbschlussStatus: 'empty' | 'valid' | 'invalid'
+  _entlassAbschlussStatus: 'empty' | 'valid' | 'invalid'
+  _herkunftStatus: 'empty' | 'sonstige' | 'schulform' | 'abgeleitet' | 'invalid'
+  _versetzungStatus: 'empty' | 'valid' | 'invalid'
   _uebergangsempfehlungStatus: 'empty' | 'valid' | 'invalid'
-  _vorigeAbschlussartBerufsbildendStatus: 'empty' | 'valid' | 'invalid' | 'ignored'
   _kindergartenStatus: 'empty' | 'found' | 'new' | 'invalid_schulform'
   // Identifikation / Suchschlüssel
   nachname: string
@@ -21,6 +25,7 @@ export interface SchuelerSchulbesuchImportRow {
   geburtsdatum: string
   // Vorige Schule
   vorherigeSchule: string
+  /** Ziel abhängig von der vorherigen Schule, siehe herkunftZiel */
   vorigeAllgHerkunft: string
   vorigeEntlassdatum: string
   vorigeEntlassjahrgang: string
@@ -28,6 +33,7 @@ export interface SchuelerSchulbesuchImportRow {
   vorigeEntlassgrundID: string
   vorigeBemerkung: string
   vorigeAbschlussartID: string
+  /** Wird nicht übertragen: die API hat seit SVWS 1.5.1 kein Feld dafür */
   vorigeAbschlussartBerufsbildend: string
   schluesselHoechsterSchulabschluss: string
   // Entlassung von dieser Schule
@@ -70,28 +76,94 @@ function parseId(raw: string): number | null {
   return isNaN(n) ? null : n
 }
 
+export interface Abschluss {
+  allgemeinbildend: string
+  berufsbildend: string | null
+}
+
+/**
+ * Zerlegt einen kombinierten Abschlussschlüssel wie „3D“ oder „D“: Die Ziffer ist der berufsbildende,
+ * der Buchstabe der allgemeinbildende Abschluss. Eine Ziffer allein ist nicht zulässig, weil der
+ * Server den berufsbildenden Abschluss nur zusammen mit einem allgemeinbildenden speichert.
+ */
+export function parseAbschluss(raw: string): Abschluss | null {
+  const treffer = /^(\d)?([A-Z])$/.exec(raw.trim().toUpperCase())
+  return treffer ? { allgemeinbildend: treffer[2], berufsbildend: treffer[1] ?? null } : null
+}
+
+export interface HerkunftErgebnis {
+  patch: Record<string, unknown>
+  fehler: string[]
+  herkunftStatus: SchuelerSchulbesuchImportRow['_herkunftStatus']
+  versetzungStatus: SchuelerSchulbesuchImportRow['_versetzungStatus']
+}
+
+/** Löst Herkunft und Versetzungsart gegen die Kataloge des Entlassschuljahres auf */
+export function loeseHerkunftAuf(row: SchuelerSchulbesuchImportRow, kataloge: HerkunftKataloge): HerkunftErgebnis {
+  const ergebnis: HerkunftErgebnis = { patch: {}, fehler: [], herkunftStatus: 'empty', versetzungStatus: 'empty' }
+  const schuljahr = schuljahrZuDatum(row.vorigeEntlassdatum ?? '')
+
+  const herkunft = row.vorigeAllgHerkunft?.trim()
+  if (herkunft) {
+    const ziel = herkunftZiel(row.vorherigeSchule ?? '')
+    if (ziel === 'abgeleitet') {
+      ergebnis.herkunftStatus = 'abgeleitet'
+    } else {
+      const sonstige = ziel === 'sonstige'
+      const id = resolveHerkunftId(sonstige ? kataloge.herkunftSonstige : kataloge.herkunftSchulform, herkunft, schuljahr)
+      if (id === null) {
+        ergebnis.herkunftStatus = 'invalid'
+        ergebnis.fehler.push(sonstige
+          ? `Herkunft "${herkunft}" ist kein gültiger Wert für einen Schüler ohne vorherige Schule`
+          : `Herkunft "${herkunft}" ist keine gültige Schulform für eine sonstige Schule`)
+      } else {
+        ergebnis.herkunftStatus = ziel
+        ergebnis.patch[sonstige ? 'idHerkunftSonstigeVorherigeSchule' : 'idHerkunftSchulformVorherigeSchule'] = id
+      }
+    }
+  }
+
+  const versetzung = row.vorigeArtLetzteVersetzung?.trim()
+  if (versetzung) {
+    const id = resolveHerkunftId(kataloge.herkunftsarten, versetzung, schuljahr)
+    if (id === null) {
+      ergebnis.versetzungStatus = 'invalid'
+      ergebnis.fehler.push(`Versetzungsart "${versetzung}" ist unbekannt oder mehrdeutig`)
+    } else {
+      ergebnis.versetzungStatus = 'valid'
+      // Die API erwartet die Katalog-ID als Text
+      ergebnis.patch.idHerkunftsartVersetzungVorherigeSchule = String(id)
+    }
+  }
+
+  return ergebnis
+}
+
 export function schulbesuchImportToApiPatch(row: SchuelerSchulbesuchImportRow): Record<string, unknown> {
   const patch: Record<string, unknown> = {}
   const str = (v: string) => v.trim()
 
   // Vorige Schule — idVorherigeSchule wird vom Store nach Schulnummer-Auflösung injiziert
-  const idHerkunft = parseId(row.vorigeAllgHerkunft)
-  if (idHerkunft !== null)                    patch.idHerkunftsartVersetzungVorherigeSchule              = idHerkunft
+  // vorigeAllgHerkunft und vorigeArtLetzteVersetzung — werden im Store gegen die Kataloge aufgelöst
   if (str(row.vorigeEntlassdatum))            patch.entlassdatumVorherigeSchule                          = str(row.vorigeEntlassdatum)
   if (str(row.vorigeEntlassjahrgang))         patch.kuerzelEntlassjahrgangVorherigeSchule                = str(row.vorigeEntlassjahrgang)
   const idVorigeGrund = parseId(row.vorigeEntlassgrundID)
   if (idVorigeGrund !== null)                 patch.idEntlassgrundVorherigeSchule                        = idVorigeGrund
   if (str(row.vorigeBemerkung))               patch.bemerkungVorherigeSchule                             = str(row.vorigeBemerkung)
   if (str(row.vorigeAbschlussartID))                patch.schluesselAbschlussartAllgemeinbildendVorherigeSchule = str(row.vorigeAbschlussartID)
-  if (str(row.schluesselHoechsterSchulabschluss))   patch.schluesselHoechsterSchulabschluss                    = str(row.schluesselHoechsterSchulabschluss)
 
   // Entlassung von dieser Schule
   if (str(row.entlassungDatum))               patch.entlassdatumDieseSchule               = str(row.entlassungDatum)
   // idEntlassjahrgangDieseSchule — Kürzel wird im Store per schulJahrgaengeMap in DB-ID aufgelöst
   const idEntlGrund = parseId(row.entlassungGrundID)
   if (idEntlGrund !== null)                   patch.idEntlassgrundDieseSchule             = idEntlGrund
-  const idEntlAbs = parseId(row.entlassungAbschlussartID)
-  if (idEntlAbs !== null)                     patch.idAbschlussartDieseSchule             = idEntlAbs
+  // Höchster Abschluss an dieser Schule — beide CSV-Spalten meinen denselben Wert
+  const abschluss = parseAbschluss(row.schluesselHoechsterSchulabschluss) ?? parseAbschluss(row.entlassungAbschlussartID)
+  if (abschluss) {
+    patch.schluesselAbschlussartAllgemeinbildendDieseSchule = abschluss.allgemeinbildend
+    // Ohne Ziffer bleibt der gespeicherte berufsbildende Abschluss erhalten
+    if (abschluss.berufsbildend) patch.schluesselAbschlussartBerufsbildendDieseSchule = abschluss.berufsbildend
+  }
 
   // Aufnehmende Schule — idAufnehmendeSchule wird im Store per Schulnummer aufgelöst
   if (str(row.aufnehmendWechseldatum))        patch.wechseldatumAufnehmendeSchule         = str(row.aufnehmendWechseldatum)

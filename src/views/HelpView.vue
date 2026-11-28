@@ -322,19 +322,19 @@
           <tr><td><code>Geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>Datum</td><td><code>TT.MM.JJJJ</code> oder <code>JJJJ-MM-TT</code></td></tr>
           <tr class="cat-row"><td colspan="4">Vorherige Schule</td></tr>
           <tr><td><code>vorherigeSchule</code></td><td>Vorherige Schule</td><td>Text</td><td>Schulnummer (z.&nbsp;B. <code>999000</code>)</td></tr>
-          <tr><td><code>vorigeAllgHerkunft</code></td><td>Vorherige Schule</td><td>Text</td><td>Allgemeine Herkunftsbezeichnung</td></tr>
+          <tr><td><code>vorigeAllgHerkunft</code></td><td>Vorherige Schule</td><td>Text</td><td>Wirkung je nach <code>vorherigeSchule</code>: <strong>Sonstige Schule</strong> (Schulnummer beginnt mit 9): deren Schulform, z.&nbsp;B. <code>GY</code>. <strong>Leer</strong>: Herkunft ohne Schulbesuch (<code>AS</code>, <code>ES</code>, <code>HU</code>, <code>UN</code>, <code>WZ</code>, <code>XB</code>, <code>XS</code>); eine gespeicherte vorherige Schule wird dabei entfernt. <strong>Andere Schule</strong>: wird nicht übertragen, die Schulform ergibt sich aus der Schule. Alias: <code>herkunft</code>, <code>schulformvorher</code></td></tr>
           <tr><td><code>vorigeEntlassdatum</code></td><td>Vorherige Schule</td><td>Datum</td><td></td></tr>
           <tr><td><code>vorigeEntlassjahrgang</code></td><td>Vorherige Schule</td><td>Text</td><td>z.&nbsp;B. <code>04</code>, <code>10</code></td></tr>
-          <tr><td><code>vorigeArtLetzteVersetzung</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
+          <tr><td><code>vorigeArtLetzteVersetzung</code></td><td>Vorherige Schule</td><td>Text</td><td>Kürzel (z.&nbsp;B. <code>Versetzung</code>, <code>Vorversetzung in höheren Jahrgang</code>), eindeutiger Schlüssel (z.&nbsp;B. <code>03</code>, <code>3R</code>) oder Katalog-ID aus <code>Herkunftsarten</code>. <code>11</code> gilt als Versetzung. Gültig ist der Stand des Schuljahres von <code>vorigeEntlassdatum</code>, ohne Datum der aktuelle. Alias: <code>versetzungsart</code>, <code>letzteversetzung</code>, <code>herkunftsart</code></td></tr>
           <tr><td><code>vorigeEntlassgrund</code></td><td>Vorherige Schule</td><td>Text</td><td>Schlüsselwert (z.&nbsp;B. <code>1</code>, <code>2</code>)</td></tr>
           <tr><td><code>vorigeBemerkung</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
-          <tr><td><code>vorigeAbschlussartAllgemeinbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
-          <tr><td><code>vorigeAbschlussartBerufsbildend</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
+          <tr><td><code>vorigeAbschlussartAllgemeinbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>Schlüssel des allgemeinbildenden Abschlusses, z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
+          <tr><td><code>vorigeAbschlussartBerufsbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>Wird nicht übertragen: Die SVWS-API hat dafür kein Feld</td></tr>
           <tr class="cat-row"><td colspan="4">Entlassung (aktuelle Schule)</td></tr>
           <tr><td><code>entlassungDatum</code></td><td>Entlassung</td><td>Datum</td><td></td></tr>
           <tr><td><code>entlassjahrgang</code></td><td>Entlassung</td><td>Text</td><td></td></tr>
           <tr><td><code>entlassungGrund</code></td><td>Entlassung</td><td>Text</td><td>Schlüsselwert</td></tr>
-          <tr><td><code>entlassungAbschlussart</code></td><td>Entlassung</td><td>Text</td><td></td></tr>
+          <tr><td><code>entlassungAbschlussart</code></td><td>Entlassung</td><td>Text</td><td>Gleicher Wert wie <code>schluesselHoechsterSchulabschluss</code> (siehe Abschluss); nur eine der Spalten ist nötig</td></tr>
           <tr class="cat-row"><td colspan="4">Aufnehmende Schule</td></tr>
           <tr><td><code>aufnehmendeSchule</code></td><td>Aufnehmende Schule</td><td>Text</td><td>Schulnummer</td></tr>
           <tr><td><code>aufnehmendWechseldatum</code></td><td>Aufnehmende Schule</td><td>Datum</td><td></td></tr>
@@ -354,7 +354,7 @@
           <tr><td><code>verpflichtungSprachfoerderkurs</code></td><td>Kindergarten</td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
           <tr><td><code>teilnahmeSprachfoerderkurs</code></td><td>Kindergarten</td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
           <tr class="cat-row"><td colspan="4">Abschluss</td></tr>
-          <tr><td><code>schluesselHoechsterSchulabschluss</code></td><td>Abschluss</td><td>Text</td><td>z.&nbsp;B. <code>K</code>, <code>Z1</code></td></tr>
+          <tr><td><code>schluesselHoechsterSchulabschluss</code></td><td>Abschluss</td><td>Text</td><td>Höchster Abschluss an dieser Schule. Buchstabe = allgemeinbildend, optional davor eine Ziffer = berufsbildend, z.&nbsp;B. <code>K</code>, <code>3D</code>. Ohne Ziffer bleibt ein gespeicherter berufsbildender Abschluss erhalten.</td></tr>
         </tbody>
       </table>
     </div>
@@ -414,7 +414,8 @@
         <code>SchuelerLernabschnittsdaten.dat</code>. Beispieldatei: <code>schueler-lernabschnitte.csv</code>
       </p>
       <p class="section-desc">
-        <strong>Einschränkung:</strong> Der Schuljahresabschnitt muss im SVWS-Server vorhanden sein, und der Schüler
+        <strong>Einschränkung:</strong> Der Schuljahresabschnitt muss im SVWS-Server vorhanden sein (ab Server 1.6
+        unter „Schuljahresabschnitte“ anlegbar), und der Schüler
         muss dort bereits einen Lernabschnitt haben – das Anlegen neuer Lernabschnitte unterstützt der SVWS-Server
         noch nicht. Leere Zellen ändern nichts. Abschlüsse werden derzeit nicht übertragen.
       </p>
@@ -866,7 +867,7 @@
           <tr><td><code>floskelgruppe</code></td><td>Text</td><td>Gruppenbezeichnung, z.&nbsp;B. <code>SFEM</code></td></tr>
           <tr><td><code>fach</code></td><td>Text</td><td>Fachkürzel (leer = fachübergreifend)</td></tr>
           <tr><td><code>niveau</code></td><td>Text</td><td>Niveau-Schlüssel</td></tr>
-          <tr><td><code>jahrgang</code></td><td>Text</td><td>Jahrgangskürzel (leer = alle)</td></tr>
+          <tr><td><code>jahrgang</code></td><td>Text</td><td>Jahrgangskürzel (leer = alle). Unbekannte Kürzel: Zeile wird nicht importiert</td></tr>
         </tbody>
       </table>
     </div>

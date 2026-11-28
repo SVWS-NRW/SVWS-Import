@@ -44,7 +44,7 @@ export interface FloskelImportRow {
   idFloskelgruppe: string
   /** Fach-Kürzel (z. B. "D", "M") */
   fach: string
-  /** Jahrgangs-Kürzel oder kommagetrennte IDs */
+  /** Kommagetrennte Jahrgangs-Kürzel (auch IDs), siehe resolveJahrgangListe */
   jahrgang: string
   /** Niveau als Zahl-String (z. B. "01") oder Kürzel */
   niveau: string

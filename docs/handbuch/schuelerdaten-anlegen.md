@@ -155,7 +155,7 @@ Unterstützte Dateien:
 
 > **Einschränkungen (Stand SVWS-Server 1.5.0)**
 >
-> - **Nur bekannte Schuljahresabschnitte:** Zeilen zu einem Schuljahresabschnitt, den der SVWS-Server noch nicht kennt, werden rot markiert (✘ in der Spalte „Abschnitt"). Neue Schuljahresabschnitte können derzeit nicht angelegt werden.
+> - **Nur bekannte Schuljahresabschnitte:** Zeilen zu einem Schuljahresabschnitt, den der SVWS-Server noch nicht kennt, werden rot markiert (✘ in der Spalte „Abschnitt"). Fehlende Abschnitte können vorher unter [Schuljahresabschnitte anlegen](schuljahresabschnitte-anlegen.md) ergänzt werden (ab SVWS-Server 1.6).
 > - **Nur vorhandene Lernabschnitte:** Der SVWS-Server kann zu einem vorhandenen Schüler noch keinen weiteren Lernabschnitt anlegen. Ein Schüler erhält seinen ersten Lernabschnitt beim Anlegen (Tab „Stammdaten"). Fehlt der Lernabschnitt, erscheint beim Senden **⚠ Lernabschnitt fehlt**; die Zeile bleibt erhalten und kann nach einem Server-Update erneut gesendet werden.
 > - **Abschlüsse** (`allg.-bildender Abschluss`, `berufsbez. Abschluss`) werden angezeigt, aber nicht übertragen – der SVWS-Server übernimmt sie derzeit nicht über die API.
 > - **Fachklasse** und **Schwerpunkt** (Berufskolleg) werden nicht eingelesen.

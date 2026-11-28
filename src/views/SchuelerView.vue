@@ -879,7 +879,21 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         }
       },
     },
-    { field: 'vorigeAllgHerkunft',        headerName: 'Herkunft vorige Schule',  width: 180,  hide: !has('vorigeAllgHerkunft') },
+    {
+      field: 'vorigeAllgHerkunft', headerName: 'Herkunft / Schulform vor. Sch.', width: 210,
+      hide: !has('vorigeAllgHerkunft'),
+      cellRenderer: (params: { data: SchuelerSchulbesuchImportRow }) => {
+        const v = params.data.vorigeAllgHerkunft?.trim()
+        if (!v) return ''
+        switch (params.data._herkunftStatus) {
+          case 'schulform':  return `${v} <span style='color:#22c55e' title='Schulform der sonstigen Schule'>✔</span>`
+          case 'sonstige':   return `${v} <span style='color:#f59e0b' title='Ohne Schulnummer gilt „kein Schulbesuch“: Eine gespeicherte vorherige Schule wird entfernt'>⚠ ohne Schule</span>`
+          case 'abgeleitet': return `${v} <span style='color:#94a3b8' title='Wird nicht übertragen: Die Schulform ergibt sich aus der Schule'>– wird nicht übertragen</span>`
+          case 'invalid':    return `${v} <span style='color:#ef4444' title='Kein gültiger Katalogwert'>✘</span>`
+          default:           return v
+        }
+      },
+    },
     { field: 'vorigeEntlassdatum',        headerName: 'Entlassung vorige Schule', width: 170, hide: !has('vorigeEntlassdatum') },
     {
       field: 'vorigeEntlassjahrgang', headerName: 'Entlassjahrgang vor. Sch.', width: 170,
@@ -895,7 +909,19 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         }
       },
     },
-    { field: 'vorigeArtLetzteVersetzung', headerName: 'Art letzte Versetzung',   width: 160,  hide: !has('vorigeArtLetzteVersetzung') },
+    {
+      field: 'vorigeArtLetzteVersetzung', headerName: 'Art letzte Versetzung', width: 180,
+      hide: !has('vorigeArtLetzteVersetzung'),
+      cellRenderer: (params: { data: SchuelerSchulbesuchImportRow }) => {
+        const v = params.data.vorigeArtLetzteVersetzung?.trim()
+        if (!v) return ''
+        switch (params.data._versetzungStatus) {
+          case 'valid':   return `${v} <span style='color:#22c55e' title='Gültige Versetzungsart'>✔</span>`
+          case 'invalid': return `${v} <span style='color:#ef4444' title='Unbekannt oder mehrdeutig'>✘</span>`
+          default:        return v
+        }
+      },
+    },
     {
       field: 'vorigeEntlassgrundID', headerName: 'Entlassgrund vor. Sch.', width: 160,
       hide: !has('vorigeEntlassgrundID'),
@@ -915,11 +941,7 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
       cellRenderer: (params: { data: SchuelerSchulbesuchImportRow }) => {
         const v = params.data.vorigeAbschlussartBerufsbildend?.trim()
         if (!v) return ''
-        switch (params.data._vorigeAbschlussartBerufsbildendStatus) {
-          case 'ignored': return `${v} <span style='color:#94a3b8' title='Schulform der vorigen Schule ist kein BK/SB – Feld wird ignoriert'>–</span>`
-          case 'invalid': return `${v} <span style='color:#ef4444' title='Kein gültiger Schlüssel (SchulabschlussBerufsbildend)'>✘</span>`
-          default:        return `${v} <span style='color:#22c55e' title='Gültiger Schlüssel'>✔</span>`
-        }
+        return `${v} <span style='color:#94a3b8' title='Wird nicht übertragen: Die SVWS-API hat dafür kein Feld'>– wird nicht übertragen</span>`
       },
     },
     // ── Entlassung von dieser Schule ──────────────────────────────────────────
@@ -946,7 +968,17 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
           : `${v} <span style='color:#22c55e' title='Gültige ID'>✔</span>`
       },
     },
-    { field: 'entlassungAbschlussartID',  headerName: 'Abschluss Entlassung',    width: 160,  hide: !has('entlassungAbschlussartID') },
+    {
+      field: 'entlassungAbschlussartID', headerName: 'Abschluss Entlassung', width: 160,
+      hide: !has('entlassungAbschlussartID'),
+      cellRenderer: (params: { data: SchuelerSchulbesuchImportRow }) => {
+        const v = params.data.entlassungAbschlussartID?.trim()
+        if (!v) return ''
+        return params.data._entlassAbschlussStatus === 'invalid'
+          ? `${v} <span style='color:#ef4444' title='Kein gültiger Abschlussschlüssel'>✘</span>`
+          : `${v} <span style='color:#22c55e' title='Gültiger Abschlussschlüssel'>✔</span>`
+      },
+    },
     // ── Aufnehmende Schule ────────────────────────────────────────────────────
     {
       field: 'aufnehmendeSchule', headerName: 'Aufnehmende Schule (Schulnr.)', width: 190,

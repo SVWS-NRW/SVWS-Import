@@ -1,6 +1,7 @@
 import { getApiClient, getRootClient } from './apiClient'
 import type { ImportKataloge, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
+import type { HerkunftKataloge, HerkunftKatalogEintrag } from '@/models/Herkunft'
 
 // ── allinone.json types ──────────────────────────────────────────────────────
 
@@ -311,7 +312,17 @@ async function loadJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
     }
     return map
   }
-  return { jahrgaenge: toMap(data['Jahrgaenge']), schulgliederungen: toMap(data['Schulgliederung']) }
+  const jahrgangKuerzelById = new Map<number, string>()
+  for (const entry of (data['Jahrgaenge']?.daten ?? [])) {
+    for (const h of entry.historie) {
+      if (h.kuerzel && typeof h.id === 'number') jahrgangKuerzelById.set(h.id, h.kuerzel.trim())
+    }
+  }
+  return {
+    jahrgaenge: toMap(data['Jahrgaenge']),
+    jahrgangKuerzelById,
+    schulgliederungen: toMap(data['Schulgliederung']),
+  }
 }
 
 // ── Historisierte ASD-Kataloge für Lernabschnittsdaten ───────────────────────
@@ -356,6 +367,21 @@ export function resolveHistorisierteId(katalog: HistorisierterKatalog, kuerzel: 
   return h ? h.id : null
 }
 
+// ── Herkunft (Schulbesuch) ───────────────────────────────────────────────────
+
+function herkunftKataloge(data: AllinoneResponse): HerkunftKataloge {
+  const eintraege = (name: string): HerkunftKatalogEintrag[] => data[name]?.daten ?? []
+  return {
+    herkunftsarten: eintraege('Herkunftsarten'),
+    herkunftSchulform: eintraege('HerkunftSchulform'),
+    herkunftSonstige: eintraege('HerkunftSonstige'),
+  }
+}
+
+export async function fetchHerkunftKataloge(): Promise<HerkunftKataloge> {
+  return herkunftKataloge(await fetchAllInOne())
+}
+
 // ── Schulform + Jahrgänge (aus allinone.json, ein einziger Fetch) ─────────────
 
 export interface JahrgangKatalogEintrag {
@@ -377,6 +403,7 @@ export interface AllinoneSchulenKataloge {
   schulabschlussBerufsbildendSet: Set<string>
   /** Kürzel → DB-ID aus Uebergangsempfehlung */
   uebergangsempfehlungMap: Map<string, number>
+  herkunft: HerkunftKataloge
 }
 
 export async function fetchAllinoneSchulenKataloge(): Promise<AllinoneSchulenKataloge> {
@@ -386,8 +413,10 @@ export async function fetchAllinoneSchulenKataloge(): Promise<AllinoneSchulenKat
   const schulabschlussAllgemeinbildendSet = new Set<string>()
   const schulabschlussBerufsbildendSet    = new Set<string>()
   const uebergangsempfehlungMap = new Map<string, number>()
+  let herkunft = herkunftKataloge({})
   try {
     const data = await fetchAllInOne()
+    herkunft = herkunftKataloge(data)
     const raw  = data as Record<string, { version: number; daten: { bezeichner: string; idStatistik: string; historie: (AllinoneHistorie & { schulformen?: string[] })[] }[] } | undefined>
 
     // Schulformen
@@ -423,7 +452,7 @@ export async function fetchAllinoneSchulenKataloge(): Promise<AllinoneSchulenKat
       if (h?.kuerzel && h.id) uebergangsempfehlungMap.set(h.kuerzel.trim(), h.id)
     }
   } catch { /* Katalog nicht verfügbar → leere Strukturen */ }
-  return { schulformenMap, schulformKuerzelMap, jahrgaengeMap, schulabschlussAllgemeinbildendSet, schulabschlussBerufsbildendSet, uebergangsempfehlungMap }
+  return { schulformenMap, schulformKuerzelMap, jahrgaengeMap, schulabschlussAllgemeinbildendSet, schulabschlussBerufsbildendSet, uebergangsempfehlungMap, herkunft }
 }
 
 /** @deprecated Nutze fetchAllinoneSchulenKataloge() */

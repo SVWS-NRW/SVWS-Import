@@ -270,7 +270,7 @@ import { parseAnkreuzkompetenzCsv } from '@/utils/csvParser'
 import { parseAnkreuzkompetenzXlsx } from '@/utils/xlsxParser'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { ABSCHNITT_LABELS } from '@/models/Ankreuzkompetenz'
-import type { JahrgangDetails } from '@/models/Jahrgaenge'
+import { type JahrgangDetails, resolveJahrgangListe } from '@/models/Jahrgaenge'
 import type { FachDetails } from '@/models/Faecher'
 
 const vTooltip = TooltipDirective
@@ -475,6 +475,7 @@ async function handleImport(): Promise<void> {
   let sent = 0
   let merged = 0
   let failed = 0
+  const unbekannteJahrgaenge = new Set<string>()
   const total = rows.length
   importProgress.value = `0 / ${total}`
 
@@ -501,21 +502,12 @@ async function handleImport(): Promise<void> {
       }
     }
 
-    // idsJahrgaenge auflösen – Kürzel-Lookup hat immer Vorrang vor numerischer ID
-    const jahrgangIds: number[] = []
-    if (row.jahrgang) {
-      for (const part of row.jahrgang.split(',').map((s: string) => s.trim()).filter(Boolean)) {
-        const byKuerzel = jahrgaenge.value.find(
-          j =>
-            j.kuerzel?.toLowerCase() === part.toLowerCase() ||
-            j.kuerzelStatistik?.toLowerCase() === part.toLowerCase(),
-        )
-        if (byKuerzel) {
-          jahrgangIds.push(byKuerzel.id)
-        } else if (!Number.isNaN(Number(part))) {
-          jahrgangIds.push(Number(part))
-        }
-      }
+    const { ids: jahrgangIds, unbekannt } = resolveJahrgangListe(row.jahrgang ?? '', jahrgaenge.value)
+    if (unbekannt.length > 0) {
+      failed++
+      unbekannt.forEach(k => unbekannteJahrgaenge.add(k))
+      importProgress.value = `${i + 1} / ${total}`
+      continue
     }
 
     const abschnitt = row.abschnitt && !Number.isNaN(Number(row.abschnitt))
@@ -618,7 +610,10 @@ async function handleImport(): Promise<void> {
   if (failed > 0) parts.push(`${failed} fehlgeschlagen`)
 
   if (failed > 0) {
-    errorMsg.value = parts.join(', ') + ' (mögliche Ursachen: Fach und istASV gleichzeitig gesetzt, Text leer, Serverfehler).'
+    const jahrgangHinweis = unbekannteJahrgaenge.size > 0
+      ? ` Nicht gefundene Jahrgänge: ${[...unbekannteJahrgaenge].join(', ')}.`
+      : ''
+    errorMsg.value = parts.join(', ') + ' (mögliche Ursachen: unbekannter Jahrgang, Fach und istASV gleichzeitig gesetzt, Text leer, Serverfehler).' + jahrgangHinweis
   } else {
     successMsg.value = parts.join(', ') + '.'
     resetImport()

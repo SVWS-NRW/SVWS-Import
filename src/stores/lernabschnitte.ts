@@ -119,7 +119,7 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
       const fMap = new Map<string, number>()
       for (const f of foerderschwerpunkte) {
         if (f.kuerzelStatistik) fMap.set(norm(f.kuerzelStatistik), f.id)
-        if (f.kuerzel) fMap.set(norm(f.kuerzel), f.id)
+        if (f.bezeichnung) fMap.set(norm(f.bezeichnung), f.id)
       }
       foerderschwerpunkteMap.value = fMap
 
@@ -262,7 +262,7 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
         if (row._lookupStatus === 'not_found') fehler.push({ feld: 'schuelerId', text: mitId ? `Schüler-ID ${row.schuelerId.trim()} nicht gefunden` : 'Schüler nicht gefunden' })
         if (row._lookupStatus === 'mismatch')  fehler.push({ feld: 'schuelerId', text: `Schüler-ID ${row.schuelerId.trim()} passt nicht zu Name/Geburtsdatum` })
         if (row._lookupStatus === 'ambiguous') fehler.push({ feld: 'nachname', text: 'Schüler nicht eindeutig (mehrere Treffer)' })
-        // Neue Schuljahresabschnitte können noch nicht angelegt werden
+        // Fehlende Abschnitte werden hier nicht automatisch angelegt (siehe SchuljahresabschnitteView)
         if (row._idSchuljahresabschnitt === null && row.schuljahr.trim() && row.abschnitt.trim()) {
           fehler.push({ feld: 'abschnitt', text: `Schuljahresabschnitt ${row.schuljahr.trim()}/${row.abschnitt.trim()} ist im SVWS-Server nicht vorhanden` })
         }

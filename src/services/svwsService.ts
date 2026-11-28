@@ -5,7 +5,7 @@ import type { LehrerStammdaten, LehrerImportRow } from '@/models/Lehrer'
 import type { KlasseImportRow, KlasseDetails } from '@/models/Klassen'
 import type { JahrgangImportRow, JahrgangDetails, JahrgangAsdKataloge } from '@/models/Jahrgaenge'
 import type { FachImportRow, FachDetails } from '@/models/Faecher'
-import type { SchuleStammdaten, Schuljahresabschnitt } from '@/models/Schule'
+import type { SchuleStammdaten, Schuljahresabschnitt, AbschnittRichtung } from '@/models/Schule'
 import { schuelerImportToApi, schuelerStammdatenUpdatePatch } from '@/models/Schueler'
 import { lehrerImportToApi } from '@/models/Lehrer'
 import { klasseImportToApi } from '@/models/Klassen'
@@ -537,15 +537,16 @@ export async function fetchLehrkraefte(): Promise<LehrkraftListEntry[]> {
   return Array.isArray(response.data) ? response.data : []
 }
 
-/** Lädt die Jahrgänge der Schule und ergänzt kuerzelStatistik über idJahrgang aus dem ASD-Katalog. */
+/** Lädt die Jahrgänge der Schule und ergänzt kuerzelStatistik über idJahrgangStatistik aus dem ASD-Katalog. */
 export async function fetchJahrgaenge(): Promise<JahrgangDetails[]> {
   const response = await getApiClient().get('/jahrgaenge')
   const jahrgaenge: JahrgangDetails[] = Array.isArray(response.data) ? response.data : []
   try {
-    const { jahrgaenge: asd } = await fetchJahrgangAsdKataloge()
-    const kuerzelById = new Map([...asd].map(([kuerzel, id]) => [id, kuerzel]))
+    const { jahrgangKuerzelById } = await fetchJahrgangAsdKataloge()
     for (const j of jahrgaenge) {
-      if (typeof j.idJahrgang === 'number') j.kuerzelStatistik = kuerzelById.get(j.idJahrgang) ?? null
+      if (typeof j.idJahrgangStatistik === 'number') {
+        j.kuerzelStatistik = jahrgangKuerzelById.get(j.idJahrgangStatistik) ?? null
+      }
     }
   } catch { /* Katalog nicht verfügbar → Abgleich nur über kuerzel */ }
   return jahrgaenge
@@ -638,44 +639,22 @@ export async function fetchSchuleStammdaten(): Promise<SchuleStammdaten> {
   return response.data
 }
 
-export async function fetchSchuljahresabschnitte(): Promise<Schuljahresabschnitt[]> {
-  const stammdaten = await fetchSchuleStammdaten()
-  const abschnitte = stammdaten.schuljahresabschnitte
-  return Array.isArray(abschnitte) ? abschnitte : []
+export interface AbschnittErgebnis {
+  success: boolean
+  abschnitt?: Schuljahresabschnitt
+  error?: string
 }
 
-export async function createSchuljahresabschnitt(schuljahr: number, abschnitt: number): Promise<UploadResult> {
-  const endpointCandidates = [
-    '/schule/schuljahresabschnitte/create',
-    '/schule/schuljahresabschnitt/create',
-    '/schuljahresabschnitte/create',
-  ]
-  const payloadCandidates = [
-    { schuljahr, abschnitt },
-    { jahr: schuljahr, abschnitt },
-  ]
-
-  for (const endpoint of endpointCandidates) {
-    for (const payload of payloadCandidates) {
-      try {
-        const response = await getApiClient().post(endpoint, payload)
-        return { success: true, id: response.data?.id }
-      } catch (error: unknown) {
-        const status =
-          error && typeof error === 'object' && 'response' in error
-            ? (error as { response?: { status?: number } }).response?.status
-            : undefined
-
-        // Endpoint/Payload-Varianten bei 404/405/400 durchprobieren.
-        if (status === 404 || status === 405 || status === 400) continue
-        return { success: false, error: toAppError(error).messageUser }
-      }
-    }
-  }
-
-  return {
-    success: false,
-    error: 'Schuljahresabschnitt konnte nicht angelegt werden (unbekannter API-Endpunkt oder ungültiges Payload).',
+/**
+ * Legt ab SVWS-Server 1.6 den Abschnitt vor dem ersten bzw. nach dem letzten vorhandenen an.
+ * Schuljahr, Abschnitt und Verknüpfung bestimmt der Server. Ein Löschen bietet die API nicht.
+ */
+export async function createSchuljahresabschnitt(richtung: AbschnittRichtung): Promise<AbschnittErgebnis> {
+  try {
+    const response = await getApiClient().post<Schuljahresabschnitt>(`/schule/schuljahresabschnitte/${richtung}`)
+    return { success: true, abschnitt: response.data }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
   }
 }
 
@@ -948,7 +927,7 @@ export interface KursCreatePayload {
   kuerzel: string
   idJahrgaenge: number[]
   idFach: number
-  lehrer: number | null
+  idLehrer: number | null
   kursartAllg: string
   sortierung: number
   istSichtbar: boolean
@@ -976,7 +955,7 @@ export interface DbKursEintrag {
   idFach: number | null
   kursartAllg: string
   idJahrgaenge: number[]
-  lehrer: number | null
+  idLehrer: number | null
   wochenstunden?: number
   schueler?: Array<{ id: number }>
 }
@@ -1336,7 +1315,8 @@ export async function createLernabschnittsdaten(
 
 export interface FoerderschwerpunktEintrag {
   id: number
-  kuerzel: string
+  /** Schulinternes Kürzel (Feldname der API: bezeichnung) */
+  bezeichnung: string
   kuerzelStatistik?: string | null
 }
 

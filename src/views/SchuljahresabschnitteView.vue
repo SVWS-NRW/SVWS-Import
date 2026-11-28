@@ -19,7 +19,7 @@
           size="small"
           text
           :loading="loading"
-          @click="loadAbschnitte"
+          @click="refresh"
         />
       </div>
     </div>
@@ -57,59 +57,70 @@
       </section>
 
       <section class="panel create-panel">
-        <h3>Neuen Abschnitt anlegen</h3>
-        <Message v-if="!ANLEGEN_UNTERSTUETZT" severity="warn" :closable="false">
-          Das Anlegen von Schuljahresabschnitten wird vom SVWS-Server momentan noch nicht unterstützt.
+        <h3>Neue Abschnitte anlegen</h3>
+        <Message v-if="serverZuAlt" severity="warn" :closable="false">
+          Das Anlegen von Schuljahresabschnitten wird erst ab SVWS-Server 1.6 unterstützt
+          (verbunden: {{ serverVersion }}).
         </Message>
-        <p class="panel-hint">Auch vergangene Schuljahre können manuell angelegt werden.</p>
+        <p class="panel-hint">
+          Der SVWS-Server ergänzt Abschnitte lückenlos vor dem ersten oder nach dem letzten vorhandenen.
+          Angelegte Abschnitte können nicht wieder gelöscht werden.
+        </p>
 
         <div class="form-grid">
           <div class="field">
-            <label for="schuljahr">Schuljahr (Startjahr)</label>
-            <InputNumber
-              id="schuljahr"
-              v-model="newSchuljahr"
-              :min="1900"
-              :max="3000"
-              :useGrouping="false"
-              :disabled="!ANLEGEN_UNTERSTUETZT"
-              size="small"
-              inputClass="w-full"
-            />
-            <small>{{ previewLabel }}</small>
-          </div>
-
-          <div class="field">
-            <label for="abschnitt">Abschnitt</label>
+            <label for="richtung">Position</label>
             <Select
-              id="abschnitt"
-              v-model="newAbschnitt"
-              :options="abschnittOptions"
+              id="richtung"
+              v-model="richtung"
+              :options="richtungOptions"
               optionLabel="label"
               optionValue="value"
-              placeholder="Abschnitt wählen"
-              :disabled="!ANLEGEN_UNTERSTUETZT"
+              :disabled="gesperrt"
               size="small"
               class="w-full"
             />
           </div>
+
+          <div class="field">
+            <label for="anzahl">Anzahl Abschnitte</label>
+            <InputNumber
+              inputId="anzahl"
+              v-model="anzahl"
+              :min="1"
+              :max="Math.max(maxAnzahl, 1)"
+              showButtons
+              :disabled="gesperrt || maxAnzahl === 0"
+              size="small"
+              inputClass="w-full"
+              @input="onAnzahlInput"
+            />
+            <small>{{ previewLabel }}</small>
+          </div>
         </div>
 
+        <Message v-if="!gesperrt && maxAnzahl === 0" severity="info" :closable="false">
+          Es sind bereits {{ MAX_ABSCHNITTE_NACH_AKTUELLEM }} Abschnitte nach dem aktuellen vorhanden.
+          Weitere lässt der SVWS-Server nicht zu.
+        </Message>
+
         <Button
-          label="Abschnitt anlegen"
+          label="Anlegen"
           icon="pi pi-plus"
           size="small"
           :loading="creating"
-          :disabled="!ANLEGEN_UNTERSTUETZT"
-          @click="handleCreate"
+          :disabled="gesperrt || vorschau.length === 0"
+          @click="confirmCreate"
         />
       </section>
     </div>
+
+    <ConfirmDialog />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
@@ -118,94 +129,146 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
+import ConfirmDialog from 'primevue/confirmdialog'
+import { useConfirm } from 'primevue/useconfirm'
 import { useSchuleStore } from '@/stores/schule'
-import { createSchuljahresabschnitt } from '@/services/svwsService'
+import { createSchuljahresabschnitt, fetchServerVersion } from '@/services/svwsService'
+import {
+  type AbschnittRichtung,
+  MAX_ABSCHNITTE_NACH_AKTUELLEM,
+  abschnittLabel,
+  schuljahrLabel,
+  vergleicheAbschnitte,
+  vorschauNeueAbschnitte,
+} from '@/models/Schule'
 
-/** SVWS-Server 1.5 bietet keinen Endpunkt zum Anlegen von Schuljahresabschnitten — auf true setzen, sobald verfügbar */
-const ANLEGEN_UNTERSTUETZT = false
+/** Obergrenze je Durchgang beim Anlegen vergangener Abschnitte */
+const MAX_ANZAHL_VOR_ERSTEM = 40
 
 const router = useRouter()
 const schuleStore = useSchuleStore()
+const confirm = useConfirm()
 
 const loading = ref(false)
 const creating = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
-const now = new Date()
-const defaultSchuljahr = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1
-const newSchuljahr = ref<number | null>(defaultSchuljahr)
-const newAbschnitt = ref<number>(1)
+// null = noch nicht abgefragt, '' = nicht ermittelbar (dann entscheidet der Server beim Anlegen)
+const serverVersion = ref<string | null>(null)
+const serverZuAlt = computed(() => {
+  const treffer = /^(\d+)\.(\d+)/.exec(serverVersion.value ?? '')
+  if (!treffer) return false
+  const [major, minor] = [Number(treffer[1]), Number(treffer[2])]
+  return major < 1 || (major === 1 && minor < 6)
+})
+const gesperrt = computed(() =>
+  serverVersion.value === null || serverZuAlt.value || loading.value || creating.value,
+)
 
-const abschnittOptions = [
-  { label: '1. Halbjahr', value: 1 },
-  { label: '2. Halbjahr', value: 2 },
+const richtung = ref<AbschnittRichtung>('nach-letztem')
+const anzahl = ref<number | null>(1)
+
+const richtungOptions: { label: string; value: AbschnittRichtung }[] = [
+  { label: 'Nach dem letzten Abschnitt', value: 'nach-letztem' },
+  { label: 'Vor dem ersten Abschnitt (Vergangenheit)', value: 'vor-erstem' },
 ]
 
 const sortedAbschnitte = computed(() =>
-  [...schuleStore.abschnitte].sort((a, b) =>
-    a.schuljahr !== b.schuljahr ? b.schuljahr - a.schuljahr : b.abschnitt - a.abschnitt,
+  [...schuleStore.abschnitte].sort((a, b) => vergleicheAbschnitte(b, a)),
+)
+
+const maxAnzahl = computed(() => {
+  if (richtung.value === 'vor-erstem') return MAX_ANZAHL_VOR_ERSTEM
+  const aktuell = schuleStore.abschnittForId(schuleStore.aktuellerAbschnittId ?? -1)
+  if (!aktuell) return MAX_ABSCHNITTE_NACH_AKTUELLEM
+  const vorhanden = schuleStore.abschnitte.filter(a => vergleicheAbschnitte(a, aktuell) > 0).length
+  return Math.max(MAX_ABSCHNITTE_NACH_AKTUELLEM - vorhanden, 0)
+})
+
+const vorschau = computed(() =>
+  vorschauNeueAbschnitte(
+    schuleStore.abschnitte,
+    richtung.value,
+    Math.min(Math.max(anzahl.value ?? 0, 0), maxAnzahl.value),
   ),
 )
 
 const previewLabel = computed(() => {
-  if (newSchuljahr.value === null) return ''
-  return `Anzeige: ${schuljahrLabel(newSchuljahr.value)} (${newAbschnitt.value}. Halbjahr)`
+  if (vorschau.value.length === 0) return ''
+  const chronologisch = richtung.value === 'vor-erstem' ? [...vorschau.value].reverse() : vorschau.value
+  const erster = abschnittLabel(chronologisch[0])
+  return chronologisch.length === 1
+    ? `Neu: ${erster}`
+    : `Neu: ${erster} bis ${abschnittLabel(chronologisch[chronologisch.length - 1])}`
 })
 
-function schuljahrLabel(startJahr: number): string {
-  return `${startJahr}/${String(startJahr + 1).slice(-2)}`
+watch(richtung, () => { anzahl.value = 1 })
+
+/** InputNumber aktualisiert v-model erst beim Verlassen des Feldes – Vorschau sofort nachziehen */
+function onAnzahlInput(event: { value: string | number | undefined }): void {
+  anzahl.value = typeof event.value === 'number' ? event.value : null
 }
 
 async function loadAbschnitte(): Promise<void> {
   loading.value = true
-  errorMessage.value = ''
   try {
     await schuleStore.fetch()
-  } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : 'Abschnitte konnten nicht geladen werden.'
+    if (!schuleStore.loaded) errorMessage.value = 'Abschnitte konnten nicht geladen werden.'
   } finally {
     loading.value = false
   }
 }
 
-async function handleCreate(): Promise<void> {
+function refresh(): void {
+  errorMessage.value = ''
+  void loadAbschnitte()
+}
+
+function confirmCreate(): void {
+  const richtungGewaehlt = richtung.value
+  const menge = vorschau.value.length
+  confirm.require({
+    header: 'Schuljahresabschnitte anlegen',
+    message: `${previewLabel.value}. ${menge === 1 ? 'Der Abschnitt kann' : `Die ${menge} Abschnitte können`} nicht wieder gelöscht werden. Jetzt anlegen?`,
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: { label: 'Abbrechen', severity: 'secondary', text: true },
+    acceptProps: { label: 'Anlegen' },
+    accept: () => { void handleCreate(richtungGewaehlt, menge) },
+  })
+}
+
+async function handleCreate(richtungGewaehlt: AbschnittRichtung, menge: number): Promise<void> {
   successMessage.value = ''
   errorMessage.value = ''
-
-  const schuljahr = newSchuljahr.value
-  if (schuljahr === null || schuljahr < 1900 || schuljahr > 3000) {
-    errorMessage.value = 'Bitte ein gültiges Schuljahr eingeben.'
-    return
-  }
-
-  if (![1, 2].includes(newAbschnitt.value)) {
-    errorMessage.value = 'Bitte einen gültigen Abschnitt wählen.'
-    return
-  }
-
-  const exists = schuleStore.abschnitte.some(
-    a => a.schuljahr === schuljahr && a.abschnitt === newAbschnitt.value,
-  )
-  if (exists) {
-    errorMessage.value = 'Dieser Schuljahresabschnitt ist bereits vorhanden.'
-    return
-  }
-
   creating.value = true
-  const result = await createSchuljahresabschnitt(schuljahr, newAbschnitt.value)
-  creating.value = false
 
-  if (!result.success) {
-    errorMessage.value = result.error ?? 'Anlegen fehlgeschlagen.'
-    return
+  const angelegt: string[] = []
+  try {
+    // Der Server legt je Aufruf genau einen Abschnitt an; beim ersten Fehler abbrechen
+    for (let i = 0; i < menge; i++) {
+      const result = await createSchuljahresabschnitt(richtungGewaehlt)
+      if (!result.success || !result.abschnitt) {
+        errorMessage.value = `Anlegen fehlgeschlagen: ${result.error ?? 'unerwartete Antwort des Servers'}`
+        break
+      }
+      angelegt.push(abschnittLabel(result.abschnitt))
+    }
+    await loadAbschnitte()
+  } finally {
+    creating.value = false
+    anzahl.value = 1
   }
 
-  await loadAbschnitte()
-  successMessage.value = `Schuljahresabschnitt ${schuljahrLabel(schuljahr)} (${newAbschnitt.value}. Halbjahr) wurde angelegt.`
+  if (angelegt.length > 0) {
+    successMessage.value = `Angelegt: ${angelegt.join(', ')}`
+  }
 }
 
 onMounted(async () => {
+  void fetchServerVersion()
+    .then(v => { serverVersion.value = v })
+    .catch(() => { serverVersion.value = '' })
   await loadAbschnitte()
 })
 </script>

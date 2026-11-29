@@ -29,7 +29,7 @@
     </div>
 
     <!-- ── Kontextdaten (modulabhängig) ───────────────────────────────── -->
-    <div v-if="module.entityType === 'schueler'" class="context-section">
+    <div v-if="module.brauchtAbschnitt" class="context-section">
       <div class="section-title">Kontextdaten</div>
       <div class="context-row">
         <label class="context-label">Schuljahresabschnitt *</label>
@@ -53,9 +53,13 @@
           style="width: 100px"
         />
         <small class="context-hint">
-          Welchem Schuljahresabschnitt sollen die Schüler zugeordnet werden?
+          {{ module.entityType === 'klassen'
+            ? 'In welchem Schuljahresabschnitt sollen die Klassen angelegt werden?'
+            : 'Welchem Schuljahresabschnitt sollen die Schüler zugeordnet werden?' }}
         </small>
       </div>
+      <Message v-if="abschnittWarnung" severity="warn" :closable="false">{{ abschnittWarnung }}</Message>
+      <Message v-for="hinweis in zielHinweise" :key="hinweis" severity="warn" :closable="false">{{ hinweis }}</Message>
     </div>
 
     <!-- ── Fortschritt ─────────────────────────────────────────────────── -->
@@ -110,7 +114,10 @@
             @click="stopSend"
           />
         </div>
-        <small v-if="!canSend && module.entityType === 'schueler'" class="action-hint error">
+        <small v-if="katalogeLaden" class="action-hint">
+          Kataloge werden geladen …
+        </small>
+        <small v-else-if="!canSend" class="action-hint error">
           Bitte Schuljahresabschnitt-ID angeben.
         </small>
         <small v-if="readyCount === 0" class="action-hint">
@@ -132,7 +139,7 @@
           />
         </div>
         <Button
-          v-if="failedRows.length > 0"
+          v-if="failedRows.some(r => !r._sent)"
           label="Fehlgeschlagene erneut senden"
           icon="pi pi-refresh"
           severity="secondary"
@@ -155,8 +162,11 @@ import ProgressBar from 'primevue/progressbar'
 import Tag from 'primevue/tag'
 import { useWizardStore } from '@/stores/wizardStore'
 import { useAuthStore } from '@/stores/auth'
+import Message from 'primevue/message'
 import { useSchuleStore } from '@/stores/schule'
-import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap } from '@/services/svwsService'
+import { abschnittLabel } from '@/models/Schule'
+import { pruefeKlassenUndJahrgaenge } from '@/utils/schuelerZuordnung'
+import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap, buildJahrgangJeKlasseMap, ladeSchuelerZuordnungKataloge } from '@/services/svwsService'
 import type { ImportModule, MappedRow } from '@/models/ImportSchema'
 
 const props = defineProps<{ module: ImportModule }>()
@@ -172,40 +182,101 @@ const idSchuljahresabschnitt = computed({
   set: (v: number) => wizardStore.setContext({ idSchuljahresabschnitt: v }),
 })
 
+/** Verschiedene Angaben „Schuljahr/Abschnitt“ in der Datei (nur Module mit diesen Feldern) */
+const abschnitteLautDatei = computed(() => [...new Set(
+  wizardStore.mappedRows
+    .map(r => [String(r.jahr ?? '').trim(), String(r.abschnitt ?? '').trim()])
+    .filter(([jahr, abschnitt]) => jahr && abschnitt)
+    .map(([jahr, abschnitt]) => `${jahr}/${abschnitt}`),
+)])
+
+const findeAbschnitt = (angabe: string) =>
+  schuleStore.abschnitte.find(a => `${a.schuljahr}/${a.abschnitt}` === angabe)
+
+const abschnittWarnung = computed(() => {
+  if (props.module.entityType !== 'klassen') return ''
+  const datei = abschnitteLautDatei.value
+  if (datei.length > 1) {
+    return `Die Datei enthält Klassen aus mehreren Abschnitten (${datei.join(', ')}). Alle werden in den gewählten Abschnitt angelegt.`
+  }
+  const gewaehlt = schuleStore.abschnittForId(idSchuljahresabschnitt.value)
+  if (datei.length === 1 && gewaehlt && `${gewaehlt.schuljahr}/${gewaehlt.abschnitt}` !== datei[0]) {
+    const fehlt = findeAbschnitt(datei[0]) ? '' : ' Dieser Abschnitt ist in SVWS nicht vorhanden.'
+    return `Die Datei nennt den Abschnitt ${datei[0]}, gewählt ist ${abschnittLabel(gewaehlt)}.${fehlt}`
+  }
+  return ''
+})
+
 onMounted(() => {
   if (!schuleStore.loaded) return
   if (wizardStore.context.idSchuljahresabschnitt) return
-  const defaultId = schuleStore.aktuellerAbschnittId ?? schuleStore.abschnitteOptions[0]?.id ?? null
+  // Bei Klassen wird der Abschnitt der Datei vorgeschlagen, wenn er eindeutig ist und existiert
+  const ausDatei = props.module.entityType === 'klassen' && abschnitteLautDatei.value.length === 1
+    ? findeAbschnitt(abschnitteLautDatei.value[0])?.id
+    : undefined
+  const defaultId = ausDatei ?? schuleStore.aktuellerAbschnittId ?? schuleStore.abschnitteOptions[0]?.id ?? null
   if (defaultId !== null) wizardStore.setContext({ idSchuljahresabschnitt: defaultId })
 })
 
+/** Solange die Kataloge laden, ist Senden gesperrt: Zeilen mit Klasse oder Jahrgang würden sonst abgelehnt */
+const katalogeLaden = ref(false)
+
+function bezeichnungFuer(abschnittId: number): string | undefined {
+  const abschnitt = schuleStore.abschnittForId(abschnittId)
+  return abschnitt && abschnittLabel(abschnitt)
+}
+
 async function loadSchuelerKataloge(abschnittId: number): Promise<void> {
-  if (props.module.entityType !== 'schueler' || abschnittId <= 0) return
-  try {
-    const [klassen, jahrgaenge] = await Promise.all([
-      fetchKlassenDetails(abschnittId),
-      fetchJahrgaenge(),
-    ])
+  if (props.module.entityType !== 'schueler') return
+  if (abschnittId <= 0) {
     wizardStore.setContext({
-      kataloge: {
-        ...wizardStore.context.kataloge,
-        klassen:   buildKlassenMap(klassen),
-        jahrgaenge: buildJahrgaengeMap(jahrgaenge),
-      },
+      kataloge: { ...wizardStore.context.kataloge, klassen: undefined, jahrgangJeKlasse: undefined, schuljahr: undefined, abschnittBezeichnung: undefined },
     })
-  } catch {
-    // Kataloge nicht verfügbar — Lookups werden übersprungen
+    katalogeLaden.value = false
+    return
   }
+  katalogeLaden.value = true
+  const [zuordnung, klassenUndJahrgaenge] = await Promise.all([
+    ladeSchuelerZuordnungKataloge(),
+    Promise.all([fetchKlassenDetails(abschnittId), fetchJahrgaenge()]).catch(() => null),
+  ])
+  // Inzwischen anderer Abschnitt gewählt: dessen Ladevorgang setzt die Kataloge
+  if (abschnittId !== idSchuljahresabschnitt.value) return
+  const [klassen, jahrgaenge] = klassenUndJahrgaenge ?? []
+  wizardStore.setContext({
+    kataloge: {
+      ...wizardStore.context.kataloge,
+      ...zuordnung,
+      schuljahr: schuleStore.abschnittForId(abschnittId)?.schuljahr,
+      abschnittBezeichnung: bezeichnungFuer(abschnittId),
+      // Nie Klassen eines früher gewählten Abschnitts behalten; was fehlt, wird je betroffener Zeile gemeldet
+      klassen:          klassen && buildKlassenMap(klassen),
+      jahrgangJeKlasse: klassen && buildJahrgangJeKlasseMap(klassen),
+      jahrgaenge:       jahrgaenge && buildJahrgaengeMap(jahrgaenge),
+    },
+  })
+  katalogeLaden.value = false
 }
 
 watch(
   idSchuljahresabschnitt,
-  (id) => { if (id > 0) loadSchuelerKataloge(id) },
+  (id) => { loadSchuelerKataloge(id) },
   { immediate: true },
 )
 
+const zielHinweise = computed(() => {
+  if (props.module.entityType !== 'schueler' || katalogeLaden.value) return []
+  return pruefeKlassenUndJahrgaenge(
+    wizardStore.mappedRows
+      .filter(r => r._valid && !r._sent)
+      .map(r => ({ klasse: String(r.klasse ?? ''), jahrgang: String(r.jahrgang ?? '') })),
+    wizardStore.context.kataloge ?? {},
+  )
+})
+
 const canSend = computed(() => {
-  if (props.module.entityType === 'schueler') {
+  if (katalogeLaden.value) return false
+  if (props.module.brauchtAbschnitt) {
     return (wizardStore.context.idSchuljahresabschnitt ?? 0) > 0
   }
   return true
@@ -228,7 +299,7 @@ const failedRows = computed(() =>
 )
 
 const successCount = computed(() =>
-  wizardStore.mappedRows.filter(r => r._sent).length
+  wizardStore.mappedRows.filter(r => r._sent && !r._serverError).length
 )
 
 const progressPercent = computed(() =>
@@ -256,7 +327,7 @@ async function sendAll() {
   for (const row of pending) {
     if (sendCancelled.value) break
     const result = await sendMappedRow(props.module, row, wizardStore.context)
-    wizardStore.markSent(row._id, result.success ? undefined : result.error)
+    wizardStore.markSent(row._id, result.success ? undefined : result.error, result.id !== undefined)
     sessionSentCount.value++
   }
 
@@ -280,7 +351,7 @@ async function retryFailed() {
   for (const row of pending) {
     if (sendCancelled.value) break
     const result = await sendMappedRow(props.module, row, wizardStore.context)
-    wizardStore.markSent(row._id, result.success ? undefined : result.error)
+    wizardStore.markSent(row._id, result.success ? undefined : result.error, result.id !== undefined)
     sessionSentCount.value++
   }
 
@@ -310,8 +381,8 @@ function rowLabel(row: MappedRow): string {
 /* ── Zusammenfassung ──────────────────────────────────────────────────────── */
 
 .summary-card {
-  background: var(--p-surface-card);
-  border: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -321,7 +392,7 @@ function rowLabel(row: MappedRow): string {
   align-items: center;
   gap: 0.75rem;
   padding: 0.45rem 0.9rem;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
   font-size: 0.9rem;
 }
 
@@ -401,8 +472,8 @@ function rowLabel(row: MappedRow): string {
 }
 
 .error-list {
-  background: color-mix(in srgb, var(--p-red-500) 5%, var(--p-surface-card));
-  border: 1px solid color-mix(in srgb, var(--p-red-500) 30%, var(--p-surface-border));
+  background: color-mix(in srgb, var(--p-red-500) 5%, var(--p-content-background));
+  border: 1px solid color-mix(in srgb, var(--p-red-500) 30%, var(--p-content-border-color));
   border-radius: 6px;
   overflow: hidden;
 }
@@ -415,7 +486,7 @@ function rowLabel(row: MappedRow): string {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--p-red-500);
-  border-bottom: 1px solid color-mix(in srgb, var(--p-red-500) 20%, var(--p-surface-border));
+  border-bottom: 1px solid color-mix(in srgb, var(--p-red-500) 20%, var(--p-content-border-color));
 }
 
 .error-item {
@@ -423,7 +494,7 @@ function rowLabel(row: MappedRow): string {
   gap: 0.5rem;
   padding: 0.4rem 0.85rem;
   font-size: 0.9rem;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .error-item:last-child { border-bottom: none; }

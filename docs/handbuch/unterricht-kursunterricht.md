@@ -67,7 +67,7 @@ Klicken Sie auf **„Kurse anlegen"**. Jede gültige Zeile erzeugt einen neuen K
 | `wochenstundenlehrkraft` | Wochenstunden der Lehrkraft (abweichend möglich) | `2` |
 | `fortschreibungsart` | Automatische Weiterführung in den nächsten Abschnitt | `komplett` |
 | `schienen` | Schienennummer(n) für die Stundenplanung | `1` |
-| `istepochal` | Epochalunterricht? (`true`/`false`) | `false` |
+| `istepochal` | Epochalunterricht? (`J`/`N`, `ja`/`nein` oder `true`/`false`); leer = nein | `false` |
 
 #### Fortschreibungsart – Wertetabelle
 

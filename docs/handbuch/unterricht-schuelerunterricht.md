@@ -104,7 +104,7 @@ Hat ein Schüler im selben Abschnitt bereits Leistungsdaten für das Fach – zu
 |-------------|-------------|---------|
 | `fehlstd` | Gesamte Fehlstunden im Fach | `3` |
 | `unentschfehlstd` | Davon unentschuldigte Fehlstunden | `1` |
-| `mahnung` | Ist der Schüler gemahnt? (`true`/`false` oder `ja`/`nein`) | `false` |
+| `mahnung` | Ist der Schüler gemahnt? (`J`/`N`, `ja`/`nein` oder `true`/`false`); leer = nicht ändern | `false` |
 | `mahndatum` | Datum der Mahnung (TT.MM.JJJJ) | `15.02.2026` |
 
 ### Sonstige Felder

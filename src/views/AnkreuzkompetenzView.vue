@@ -233,6 +233,8 @@
             </template>
           </Column>
           <Column field="istASV" header="ASV" style="width: 65px" />
+          <Column field="istAktiv" header="Aktiv" style="width: 70px" />
+          <Column field="istSichtbar" header="Sichtbar" style="width: 85px" />
           <Column field="sortierung" header="Sort." style="width: 75px" />
           <Column field="text" header="Text" />
         </DataTable>
@@ -244,6 +246,7 @@
 </template>
 
 <script setup lang="ts">
+import { parseJaNein, jaNeinFehler } from '@/utils/jaNein'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import TooltipDirective from 'primevue/tooltip'
@@ -270,7 +273,7 @@ import { parseAnkreuzkompetenzCsv } from '@/utils/csvParser'
 import { parseAnkreuzkompetenzXlsx } from '@/utils/xlsxParser'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { ABSCHNITT_LABELS } from '@/models/Ankreuzkompetenz'
-import type { JahrgangDetails } from '@/models/Jahrgaenge'
+import { type JahrgangDetails, resolveJahrgangListe } from '@/models/Jahrgaenge'
 import type { FachDetails } from '@/models/Faecher'
 
 const vTooltip = TooltipDirective
@@ -464,10 +467,6 @@ function stopImport(): void {
   importCancelled.value = true
 }
 
-function parseBool(val: string): boolean {
-  return val === '1' || val.toLowerCase() === 'true' || val.toLowerCase() === 'ja'
-}
-
 async function handleImport(): Promise<void> {
   const rows = selectedImportRows.value.length > 0 ? selectedImportRows.value : importRows.value
   importing.value = true
@@ -475,6 +474,8 @@ async function handleImport(): Promise<void> {
   let sent = 0
   let merged = 0
   let failed = 0
+  const unbekannteJahrgaenge = new Set<string>()
+  const unverstaendlich = new Set<string>()
   const total = rows.length
   importProgress.value = `0 / ${total}`
 
@@ -501,28 +502,26 @@ async function handleImport(): Promise<void> {
       }
     }
 
-    // idsJahrgaenge auflösen – Kürzel-Lookup hat immer Vorrang vor numerischer ID
-    const jahrgangIds: number[] = []
-    if (row.jahrgang) {
-      for (const part of row.jahrgang.split(',').map((s: string) => s.trim()).filter(Boolean)) {
-        const byKuerzel = jahrgaenge.value.find(
-          j =>
-            j.kuerzel?.toLowerCase() === part.toLowerCase() ||
-            j.kuerzelStatistik?.toLowerCase() === part.toLowerCase(),
-        )
-        if (byKuerzel) {
-          jahrgangIds.push(byKuerzel.id)
-        } else if (!Number.isNaN(Number(part))) {
-          jahrgangIds.push(Number(part))
-        }
-      }
+    const { ids: jahrgangIds, unbekannt } = resolveJahrgangListe(row.jahrgang ?? '', jahrgaenge.value)
+    if (unbekannt.length > 0) {
+      failed++
+      unbekannt.forEach(k => unbekannteJahrgaenge.add(k))
+      importProgress.value = `${i + 1} / ${total}`
+      continue
     }
 
     const abschnitt = row.abschnitt && !Number.isNaN(Number(row.abschnitt))
       ? Number(row.abschnitt)
       : 0
 
-    const istASV = fachIsASV || (row.istASV ? parseBool(row.istASV) : false)
+    const asvFehler = jaNeinFehler([[row.istASV, 'istASV'], [row.istAktiv, 'Aktiv'], [row.istSichtbar, 'Sichtbar']])
+    if (asvFehler.length > 0) {
+      failed++
+      asvFehler.forEach(f => unverstaendlich.add(f))
+      importProgress.value = `${i + 1} / ${total}`
+      continue
+    }
+    const istASV = fachIsASV || (parseJaNein(row.istASV) ?? false)
 
     if (idFach !== null && istASV) {
       failed++
@@ -543,8 +542,8 @@ async function handleImport(): Promise<void> {
       schulgliederung: row.schulgliederung || null,
       floskelText,
       abschnitt,
-      istAktiv: true,
-      istSichtbar: true,
+      istAktiv: parseJaNein(row.istAktiv) ?? true,
+      istSichtbar: parseJaNein(row.istSichtbar) ?? true,
       fachSortierung: 32000,
       sortierung: row.sortierung && !Number.isNaN(Number(row.sortierung))
         ? Number(row.sortierung)
@@ -596,8 +595,8 @@ async function handleImport(): Promise<void> {
         schulgliederung: payload.schulgliederung,
         floskelText,
         abschnitt,
-        istAktiv: true,
-        istSichtbar: true,
+        istAktiv: payload.istAktiv,
+        istSichtbar: payload.istSichtbar,
         fachSortierung: 32000,
         sortierung: payload.sortierung,
         jahrgaengezuordnung: jahrgangIds.map(idJahrgang => ({ id: 0, idAnkreuzkompetenz: result.id!, idJahrgang })),
@@ -618,7 +617,11 @@ async function handleImport(): Promise<void> {
   if (failed > 0) parts.push(`${failed} fehlgeschlagen`)
 
   if (failed > 0) {
-    errorMsg.value = parts.join(', ') + ' (mögliche Ursachen: Fach und istASV gleichzeitig gesetzt, Text leer, Serverfehler).'
+    const jahrgangHinweis = unbekannteJahrgaenge.size > 0
+      ? ` Nicht gefundene Jahrgänge: ${[...unbekannteJahrgaenge].join(', ')}.`
+      : ''
+    errorMsg.value = parts.join(', ') + ' (mögliche Ursachen: unbekannter Jahrgang, Fach und istASV gleichzeitig gesetzt, Text leer, Serverfehler).' + jahrgangHinweis
+      + (unverstaendlich.size > 0 ? ` Nicht gesendet: ${[...unverstaendlich].join('; ')}.` : '')
   } else {
     successMsg.value = parts.join(', ') + '.'
     resetImport()
@@ -664,9 +667,9 @@ h2 {
 }
 
 .panel {
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   padding: 0.75rem 1rem;
   display: flex;
   flex-direction: column;
@@ -720,7 +723,7 @@ h2 {
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.75rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border: 1px solid var(--p-primary-color);
   border-radius: 6px;
   font-size: 0.9rem;

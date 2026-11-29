@@ -11,68 +11,158 @@
         />
         <h2>Lehrerdaten</h2>
       </div>
-      <ImportStats
-        :total="store.totalCount"
-        :valid="store.validCount"
-        :errors="store.errorCount"
-        :sent="store.sentCount"
-      />
-      <div class="header-actions">
-        <FileUpload
-          :key="fileKey"
-          mode="basic"
-          :auto="false"
-          :multiple="false"
-          accept=".csv,.xlsx,.xls,.dat"
-          chooseLabel="Datei laden"
-          chooseIcon="pi pi-folder-open"
-          :maxFileSize="10000000"
-          :disabled="parsing"
-          @select="onFileSelect"
-        />
-        <Button
-          :label="store.uploading ? `${store.uploadProgress} / ${store.uploadTotal}` : selectedCount > 0 ? `${selectedCount} senden` : 'Alles senden'"
-          icon="pi pi-upload"
-          size="small"
-          :disabled="store.validCount === 0 || store.uploading"
-          :loading="store.uploading"
-          @click="handleUploadAll"
-        />
-        <Button
-          :label="store.uploading ? 'Stoppen' : 'Leeren'"
-          :icon="store.uploading ? 'pi pi-stop' : 'pi pi-trash'"
-          :severity="store.uploading ? 'warn' : 'danger'"
-          size="small"
-          text
-          @click="store.uploading ? store.stopUpload() : confirmClear()"
-        />
-      </div>
     </div>
 
-    <Message v-if="parseError" severity="error" :closable="true" @close="parseError = ''">
-      {{ parseError }}
-    </Message>
+    <Tabs v-model:value="activeTab">
+      <TabList>
+        <Tab value="stammdaten">
+          Stammdaten
+          <Badge v-if="store.totalCount > 0" :value="store.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="personaldaten">
+          Personaldaten
+          <Badge v-if="pdStore.totalCount > 0" :value="pdStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="abschnittsdaten">
+          Abschnittsdaten
+          <Badge v-if="adStore.totalCount > 0" :value="adStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="stunden">
+          Stunden und Funktionen
+          <Badge v-if="stStore.totalCount > 0" :value="stStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="lehraemter">
+          Lehrämter
+          <Badge v-if="laeStore.totalCount > 0" :value="laeStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="faecher">
+          Unterrichtsfächer
+          <Badge v-if="ufStore.totalCount > 0" :value="ufStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="einwilligungen">
+          Einwilligungen
+          <Badge v-if="ewStore.totalCount > 0" :value="ewStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+        <Tab value="lernplattformen">
+          Lernplattformen
+          <Badge v-if="lpStore.totalCount > 0" :value="lpStore.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
+      </TabList>
 
-    <Message v-if="uploadResult" :severity="uploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="uploadResult = null">
-      {{ uploadResult.sent }} Datensätze übertragen
-      <span v-if="uploadResult.failed > 0">, {{ uploadResult.failed }} fehlgeschlagen</span>
-    </Message>
+      <TabPanels>
+        <TabPanel value="stammdaten">
+          <div class="tab-content">
+            <div class="tab-actions">
+              <ImportStats
+                :total="store.totalCount"
+                :valid="store.validCount"
+                :errors="store.errorCount"
+                :sent="store.sentCount"
+              />
+              <div class="action-buttons">
+                <FileUpload
+                  :key="fileKey"
+                  mode="basic"
+                  :auto="false"
+                  :multiple="false"
+                  accept=".csv,.xlsx,.xls,.dat"
+                  chooseLabel="Datei laden"
+                  chooseIcon="pi pi-folder-open"
+                  :maxFileSize="10000000"
+                  :disabled="parsing"
+                  @select="onFileSelect"
+                />
+                <Button
+                  :label="store.uploading ? `${store.uploadProgress} / ${store.uploadTotal}` : selectedCount > 0 ? `${selectedCount} senden` : 'Alles senden'"
+                  icon="pi pi-upload"
+                  size="small"
+                  :disabled="store.validCount === 0 || store.uploading"
+                  :loading="store.uploading"
+                  @click="handleUploadAll"
+                />
+                <Button
+                  :label="store.uploading ? 'Stoppen' : 'Leeren'"
+                  :icon="store.uploading ? 'pi pi-stop' : 'pi pi-trash'"
+                  :severity="store.uploading ? 'warn' : 'danger'"
+                  size="small"
+                  text
+                  @click="store.uploading ? store.stopUpload() : confirmClear()"
+                />
+              </div>
+            </div>
 
-    <ag-grid-vue
-      :class="[isDark ? 'ag-theme-quartz-dark' : 'ag-theme-quartz', 'data-table']"
-      :rowData="store.rows"
-      :columnDefs="columnDefs"
-      :defaultColDef="defaultColDef"
-      :rowClassRules="rowClassRules"
-      :getRowId="getRowId"
-      rowSelection="multiple"
-      :suppressRowClickSelection="true"
-      @cell-value-changed="onCellChanged"
-      @grid-ready="onGridReady"
-      @selection-changed="onSelectionChanged"
-      :animateRows="true"
-      :stopEditingWhenCellsLoseFocus="true"
-    />
+            <Message v-if="parseError" severity="error" :closable="true" @close="parseError = ''">
+              {{ parseError }}
+            </Message>
+
+            <Message v-if="uploadResult" :severity="uploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="uploadResult = null">
+              {{ uploadResult.sent }} Datensätze übertragen
+              <span v-if="uploadResult.failed > 0">, {{ uploadResult.failed }} fehlgeschlagen</span>
+            </Message>
+
+            <ag-grid-vue
+              :class="[isDark ? 'ag-theme-quartz-dark' : 'ag-theme-quartz', 'data-table']"
+              :rowData="store.rows"
+              :columnDefs="columnDefs"
+              :defaultColDef="defaultColDef"
+              :rowClassRules="rowClassRules"
+              :getRowId="getRowId"
+              rowSelection="multiple"
+              :suppressRowClickSelection="true"
+              @cell-value-changed="onCellChanged"
+              @grid-ready="onGridReady"
+              @selection-changed="onSelectionChanged"
+              :animateRows="true"
+              :stopEditingWhenCellsLoseFocus="true"
+            />
+          </div>
+        </TabPanel>
+
+        <TabPanel value="personaldaten">
+          <PersonaldatenImportTab :store="pdStore" />
+        </TabPanel>
+
+        <TabPanel value="abschnittsdaten">
+          <AbschnittsdatenImportTab :store="adStore" />
+        </TabPanel>
+
+        <TabPanel value="stunden">
+          <LehrerEintraegeImportTab :store="stStore" />
+        </TabPanel>
+
+        <TabPanel value="lehraemter">
+          <LehraemterImportTab :store="laeStore" />
+        </TabPanel>
+
+        <TabPanel value="faecher">
+          <UnterrichtsfaecherImportTab :store="ufStore" />
+        </TabPanel>
+
+        <TabPanel value="einwilligungen">
+          <ZustimmungImportTab
+            :store="ewStore"
+            person="lehrer"
+            eintragLabel="Einwilligungsart"
+            :eintragSpalten="['einwilligungsart', 'einwilligung']"
+            :idSpalten="['idEinwilligung', 'idEinwilligungsart']"
+            beispieldatei="lehrer-einwilligungen.csv"
+            hinweis="Die Einwilligungsart muss im Katalog der Schule für Lehrkräfte vorhanden sein (Bezeichnung oder Schlüssel)."
+          />
+        </TabPanel>
+
+        <TabPanel value="lernplattformen">
+          <ZustimmungImportTab
+            :store="lpStore"
+            person="lehrer"
+            eintragLabel="Lernplattform"
+            :eintragSpalten="['lernplattform']"
+            :idSpalten="['idLernplattform']"
+            beispieldatei="lehrer-lernplattformen.csv"
+            hinweis="„Zugestimmt“ ist die Einwilligung zur Nutzung. Benutzername und Initialkennwort können nicht importiert werden."
+          />
+        </TabPanel>
+      </TabPanels>
+    </Tabs>
 
     <ConfirmDialog />
 
@@ -96,6 +186,22 @@ import Button from 'primevue/button'
 import FileUpload from 'primevue/fileupload'
 import Message from 'primevue/message'
 import ConfirmDialog from 'primevue/confirmdialog'
+import Badge from 'primevue/badge'
+import Tabs from 'primevue/tabs'
+import Tab from 'primevue/tab'
+import TabList from 'primevue/tablist'
+import TabPanels from 'primevue/tabpanels'
+import TabPanel from 'primevue/tabpanel'
+import PersonaldatenImportTab from '@/components/person/PersonaldatenImportTab.vue'
+import ZustimmungImportTab from '@/components/person/ZustimmungImportTab.vue'
+import AbschnittsdatenImportTab from '@/components/person/AbschnittsdatenImportTab.vue'
+import LehrerEintraegeImportTab from '@/components/person/LehrerEintraegeImportTab.vue'
+import { useLehrerAbschnittsdatenStore, useLehrerEintraegeStore } from '@/stores/lehrerAbschnitt'
+import LehraemterImportTab from '@/components/person/LehraemterImportTab.vue'
+import UnterrichtsfaecherImportTab from '@/components/person/UnterrichtsfaecherImportTab.vue'
+import { useLehraemterStore, useUnterrichtsfaecherStore } from '@/stores/lehrerQualifikation'
+import { useLehrerPersonaldatenStore } from '@/stores/lehrerPersonaldaten'
+import { useLehrerEinwilligungenStore, useLehrerLernplattformenStore } from '@/stores/zustimmungen'
 import { useConfirm } from 'primevue/useconfirm'
 import { useLehrerStore } from '@/stores/lehrer'
 import { type LehrerImportRow } from '@/models/Lehrer'
@@ -109,6 +215,14 @@ ModuleRegistry.registerModules([ClientSideRowModelModule])
 
 const router = useRouter()
 const store = useLehrerStore()
+const pdStore = useLehrerPersonaldatenStore()
+const adStore = useLehrerAbschnittsdatenStore()
+const stStore = useLehrerEintraegeStore()
+const laeStore = useLehraemterStore()
+const ufStore = useUnterrichtsfaecherStore()
+const ewStore = useLehrerEinwilligungenStore()
+const lpStore = useLehrerLernplattformenStore()
+const activeTab = ref('stammdaten')
 const confirm = useConfirm()
 const { isDark } = useDarkMode()
 const uploadResult = ref<{ sent: number; failed: number } | null>(null)
@@ -309,20 +423,53 @@ h2 {
   font-size: 1.6rem;
 }
 
-.header-actions {
+.tab-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  min-height: 0;
+}
+
+.tab-actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
   margin-left: auto;
 }
 
-:deep(.header-actions .p-button),
+.tab-badge {
+  margin-left: 0.4rem;
+}
+
+:deep(.p-tabs),
+:deep(.p-tabpanels),
+:deep(.p-tabpanel) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:deep(.p-tabpanel) {
+  padding: 0;
+}
+
+:deep(.action-buttons .p-button),
 :deep(.p-fileupload-basic .p-button) {
   padding: 0.35rem 0.75rem;
   font-size: 0.9rem;
 }
 
-:deep(.header-actions .p-button .p-button-icon),
+:deep(.action-buttons .p-button .p-button-icon),
 :deep(.p-fileupload-basic .p-button .p-button-icon) {
   font-size: 0.9rem;
 }

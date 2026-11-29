@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
 import { type LehrerImportRow } from '@/models/Lehrer'
@@ -50,6 +51,7 @@ export const useLehrerStore = defineStore('lehrer', () => {
     if (row.emailPrivat && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.emailPrivat)) {
       errors.push('E-Mail privat ungültig')
     }
+    errors.push(...jaNeinFehler([[row.istSichtbar, 'Sichtbar'], [row.istRelevantFuerStatistik, 'Statistikrelevant']]))
     rows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 

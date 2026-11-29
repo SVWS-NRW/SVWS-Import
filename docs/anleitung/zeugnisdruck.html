@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!--
+  Quelle der PDF-Anleitung zum Zeugnisdruck. Nach Änderungen das PDF neu erzeugen (im Projektverzeichnis):
+
+  chromium --headless --no-pdf-header-footer \
+    --print-to-pdf="$PWD/examples/zeugnisdruck/Anleitung_Zeugnisdruck.pdf" \
+    "file://$PWD/docs/anleitung/zeugnisdruck.html"
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Anleitung: Zeugnisdruck mit Word und LibreOffice</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 18mm 18mm;
+    @bottom-left  { content: "SVWS-Import – Zeugnisdruck"; font: 8pt Arial, 'Liberation Sans', sans-serif; color: #666; }
+    @bottom-right { content: "Seite " counter(page) " von " counter(pages); font: 8pt Arial, 'Liberation Sans', sans-serif; color: #666; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 10.5pt/1.45 Arial, 'Liberation Sans', sans-serif; color: #1c1c1c; }
+  h1 { margin: 0 0 2mm; font-size: 21pt; line-height: 1.2; color: #14507a; }
+  h2 { margin: 0 0 3mm; padding-bottom: 1.5mm; font-size: 15pt; color: #14507a; border-bottom: 1.5pt solid #14507a; break-after: avoid; }
+  h3 { margin: 5mm 0 2mm; font-size: 11.5pt; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  section { margin-top: 7mm; }
+  section.neue-seite { margin-top: 0; break-before: page; }
+  ol.schritte { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+  ol.schritte > li { counter-increment: s; position: relative; padding-left: 10mm; margin-bottom: 3mm; break-inside: avoid; }
+  ol.schritte > li::before {
+    content: counter(s); position: absolute; left: 0; top: 0; width: 6.5mm; height: 6.5mm; border-radius: 50%;
+    background: #14507a; color: #fff; font-weight: bold; font-size: 9.5pt; text-align: center; line-height: 6.5mm;
+  }
+  ul { margin: 1mm 0 2.5mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  .klick { font-weight: bold; white-space: nowrap; }
+  .klick.lang { white-space: normal; }
+  code { font: 9.5pt 'Courier New', 'Liberation Mono', monospace; background: #eef1f4; padding: 0 1mm; border-radius: 2px; }
+  .kasten { border-left: 3pt solid #14507a; background: #eef5fa; padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
+  .kasten.achtung { border-color: #b86e00; background: #fff5e3; }
+  .kasten p:last-child, .kasten ul:last-child { margin-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; }
+  th, td { border: 0.6pt solid #b8c2cc; padding: 1.5mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #eef1f4; }
+  tr { break-inside: avoid; }
+  .ablauf { display: flex; align-items: stretch; gap: 2mm; margin: 4mm 0; }
+  .ablauf div { flex: 1; border: 1pt solid #14507a; border-radius: 2mm; padding: 2.5mm; text-align: center; font-size: 9.5pt; }
+  .ablauf b { display: block; font-size: 10.5pt; }
+  .ablauf span { align-self: center; color: #14507a; font-size: 13pt; }
+  .blatt { border: 0.8pt solid #999; padding: 3mm 6mm; margin: 2mm 8mm 3mm; font-size: 9.5pt; break-inside: avoid; }
+  .blatt .titel { font-weight: bold; margin: 2mm 0 1mm; }
+  .blatt .leer { border: 1pt dashed #b86e00; background: #fff5e3; color: #8a5300; padding: 1mm 2mm; }
+</style>
+</head>
+<body>
+
+<h1>Zeugnisse drucken mit Word oder LibreOffice</h1>
+<p>Diese Anleitung zeigt, wie aus den Daten des SVWS-Servers die Zeugnisse einer ganzen Klasse entstehen.
+Dafür brauchen Sie keine Vorkenntnisse zum Serienbrief.</p>
+
+<div class="ablauf">
+  <div><b>Steuerdatei</b>eine Liste mit den Daten aller Kinder der Klasse</div>
+  <span>+</span>
+  <div><b>Vorlage</b>die leere „Hülle“ des Zeugnisses</div>
+  <span>&#8594;</span>
+  <div><b>Zeugnisse</b>ein Dokument mit allen Kindern, in dem Sie weiterarbeiten</div>
+</div>
+
+<p>Die Vorlage enthält <em>Seriendruckfelder</em>. Das sind Platzhalter, die Word oder LibreOffice für jedes Kind
+mit Name, Geburtsdatum, Fehlstunden und so weiter füllt. Texte, die im SVWS-Server stehen, werden ebenfalls
+eingesetzt. Alle anderen Texte fügen Sie danach selbst ein.</p>
+
+<div class="kasten achtung">
+  <p><b>Datenschutz:</b> Steuerdatei und Zeugnisse enthalten sensible Daten der Kinder. Geben Sie sie nur auf einem
+  Weg weiter, den Ihre Schule dafür zugelassen hat. Speichern Sie sie nur auf dafür zugelassenen Geräten.
+  Löschen Sie die Steuerdatei nach dem Zeugnisdruck.</p>
+</div>
+
+<section>
+<h2>Teil 1: Steuerdatei erzeugen</h2>
+<p><em>Für die Person mit Administratorrechten in SVWS-Import. Sie gibt die Datei an die Klassenleitung weiter.</em></p>
+<ol class="schritte">
+  <li>In SVWS-Import <span class="klick">Export › Zeugnisdruck</span> öffnen.</li>
+  <li><b>Schuljahresabschnitt</b> wählen. Den <b>Schülerstatus</b> prüfen (voreingestellt ist <em>Aktiv</em>).</li>
+  <li><b>Schulleiter/in</b> und <b>Wiederbeginn des Unterrichts</b> eintragen. Beides wird genau so gedruckt.</li>
+  <li>Unter <b>Angaben je Fach</b> für die Grundschulvorlage <b>Fachbezogene Bemerkung</b> ankreuzen –
+      <b>auch dann, wenn noch keine Texte im SVWS-Server stehen.</b></li>
+  <li>Die <b>Klassen</b> ankreuzen und auf <b>„… Steuerdateien erzeugen“</b> klicken.
+      Jede Klasse wird als eigene Datei heruntergeladen, zum Beispiel <code>Zeugnis_02a_LEM_2026-1.csv</code>.</li>
+</ol>
+<p>Die Vorlagen laden Sie auf derselben Seite unter <b>Beispielvorlage Grundschule, Klasse 1 und 2</b> herunter.
+Dort gibt es auch erfundene <b>Beispieldaten</b> zum gefahrlosen Üben.</p>
+
+<div class="kasten">
+  <p><b>Wichtig:</b> Die Steuerdatei zeigt den Stand vom Zeitpunkt des Erzeugens. Ändert sich etwas im SVWS-Server,
+  muss sie neu erzeugt werden. Öffnen und speichern Sie die Datei <b>nicht mit Excel</b>:
+  Dabei können Umlaute, Datumsangaben und lange Texte beschädigt werden.</p>
+</div>
+</section>
+
+<section class="neue-seite">
+<h2>Teil 2a: Zeugnisse mit Microsoft Word</h2>
+<p>Sie brauchen die Vorlage <code>Grundschule_Zeugnis_Klasse_1-2.docx</code> (oder Ihre eigene) und die Steuerdatei Ihrer Klasse.</p>
+<ol class="schritte">
+  <li>Eine <b>Kopie</b> der Vorlage in Word öffnen.</li>
+  <li><span class="klick">Sendungen › Empfänger auswählen › Vorhandene Liste verwenden</span> anklicken und die
+      Steuerdatei auswählen.<br>
+      Fragt Word nach Einzelheiten: Als Zeichensatz <b>Unicode (UTF-8)</b> wählen, als Trennzeichen das <b>Semikolon</b>&nbsp;(;).</li>
+  <li>Mit <span class="klick">Sendungen › Vorschau Ergebnisse</span> prüfen: Stehen Name und Daten an der richtigen Stelle?
+      Mit den Pfeilen daneben blättern Sie durch die Kinder.</li>
+  <li><span class="klick lang">Sendungen › Fertig stellen und zusammenführen › Einzelne Dokumente bearbeiten</span> anklicken,
+      <b>Alle</b> wählen und mit <b>OK</b> bestätigen.</li>
+  <li>Es öffnet sich ein <b>neues Dokument</b> mit allen Zeugnissen. <b>Speichern Sie es sofort</b> unter einem eigenen
+      Namen, zum Beispiel <code>Zeugnisse_02a.docx</code>. Ab jetzt arbeiten Sie nur noch in diesem Dokument.</li>
+  <li>Texte einfügen (siehe <b>Teil 3</b>), kontrollieren und drucken.</li>
+</ol>
+</section>
+
+<section class="neue-seite">
+<h2>Teil 2b: Zeugnisse mit LibreOffice</h2>
+<p>Sie brauchen die Vorlage <code>Grundschule_Zeugnis_Klasse_1-2.odt</code> und die Steuerdatei Ihrer Klasse.</p>
+
+<h3>Einmalig einrichten</h3>
+<p>Diesen Teil erledigen Sie nur beim ersten Mal. Danach weiß LibreOffice, wo die Daten liegen.</p>
+<ol class="schritte">
+  <li>Einen neuen Ordner anlegen, zum Beispiel <code>Zeugnisdruck</code>. Die Steuerdatei hineinkopieren und in
+      <code>Zeugnisdaten.csv</code> <b>umbenennen</b>. Genau dieser Name ist nötig.</li>
+  <li>In LibreOffice <span class="klick">Datei › Neu › Datenbank</span> wählen.</li>
+  <li><b>Verbindung zu einer bestehenden Datenbank herstellen</b> ankreuzen, als Art <b>Text</b> auswählen,
+      dann <b>Weiter</b>.</li>
+  <li>Mit <b>Durchsuchen</b> den Ordner <code>Zeugnisdruck</code> wählen (den Ordner, nicht die Datei). Dann einstellen:
+    <table>
+      <tr><th>Dateityp</th><td>Kommagetrennte Dateien (*.csv)</td></tr>
+      <tr><th>Text enthält Kopfzeile</th><td>angekreuzt</td></tr>
+      <tr><th>Feldtrennzeichen</th><td><code>;</code> (Semikolon)</td></tr>
+      <tr><th>Texttrennzeichen</th><td><code>"</code> (Anführungszeichen)</td></tr>
+      <tr><th>Zeichensatz</th><td>Unicode (UTF-8)</td></tr>
+    </table>
+  </li>
+  <li>Weiter bis zur letzten Seite. <b>Ja, die Datenbank soll angemeldet werden</b> ankreuzen und
+      <b>Fertigstellen</b> anklicken.</li>
+  <li>Als Dateinamen <code>Zeugnisdaten</code> eingeben und speichern. Das Datenbankfenster können Sie danach schließen.</li>
+</ol>
+<p><b>Nächste Klasse oder neue Daten:</b> Ersetzen Sie nur die Datei <code>Zeugnisdaten.csv</code> im Ordner.</p>
+
+<h3>Zeugnisse erzeugen</h3>
+<ol class="schritte">
+  <li>Eine <b>Kopie</b> der ODT-Vorlage öffnen.</li>
+  <li><span class="klick">Datei › Drucken</span> wählen. LibreOffice fragt: <em>„Ihr Dokument enthält
+      Adressdatenbank-Felder. Möchten Sie einen Serienbrief drucken?“</em> Mit <b>Ja</b> antworten.</li>
+  <li>Im Fenster <b>Serienbrief</b> bei den Datensätzen <b>Alle</b> wählen. Als Ausgabe <b>Datei</b> und
+      <b>Als ein Dokument speichern</b> wählen, dann <b>OK</b>.</li>
+  <li>Einen Namen vergeben, zum Beispiel <code>Zeugnisse_02a.odt</code>. Dieses <b>neue Dokument öffnen</b>.
+      Ab jetzt arbeiten Sie nur noch darin.</li>
+  <li>Texte einfügen (siehe <b>Teil 3</b>), kontrollieren und drucken.</li>
+</ol>
+</section>
+
+<section class="neue-seite">
+<h2>Teil 3: Eigene Texte einfügen</h2>
+<p>Unter jeder Überschrift ist Platz für einen Text. Stand im SVWS-Server nichts, ist dort eine leere Zeile:</p>
+<div class="blatt">
+  <div class="titel">Mathematik</div>
+  <div class="leer">Hier hineinklicken und den Text einfügen.</div>
+  <div class="titel">Sachunterricht</div>
+  <div class="leer">Hier hineinklicken und den Text einfügen.</div>
+</div>
+<p><em>Die farbigen Kästen gibt es nur in dieser Anleitung. Im Zeugnis ist die Zeile einfach leer.</em></p>
+<ol class="schritte">
+  <li>In Ihrer Textsammlung den Text markieren und kopieren (<span class="klick">Strg + C</span>).</li>
+  <li>Im Zeugnis in die leere Zeile unter der passenden Überschrift klicken.</li>
+  <li><b>Als reinen Text einfügen.</b> So bleiben Schrift und Aussehen des Zeugnisses erhalten.
+    <table>
+      <tr><th style="width: 25%">Word</th><td>Rechtsklick und bei den Einfügeoptionen <b>Nur den Text übernehmen</b> wählen.</td></tr>
+      <tr><th>LibreOffice</th><td><span class="klick lang">Bearbeiten › Inhalte einfügen › Unformatierter Text</span>
+          oder <span class="klick">Strg + Alt + Umschalt + V</span></td></tr>
+    </table>
+  </li>
+  <li>Öfter zwischenspeichern (<span class="klick">Strg + S</span>).</li>
+</ol>
+
+<div class="kasten achtung">
+  <p><b>Ihre Texte stehen nur im neuen Dokument mit allen Zeugnissen.</b> Wenn Sie den Serienbrief noch einmal
+  ausführen, entsteht ein neues Dokument <b>ohne</b> die von Hand eingefügten Texte. Überschreiben Sie dabei
+  auf keinen Fall Ihr bearbeitetes Dokument.</p>
+</div>
+
+<h3>Vor dem Drucken prüfen</h3>
+<ul>
+  <li>Steht bei jedem Kind <b>sein eigener</b> Text? Vor allem Vorname und „er“ oder „sie“ prüfen.</li>
+  <li>Stehen in Texten noch Platzhalter wie <code>&amp;er/sie&amp;</code> oder <code>$VORNAME$</code>?
+      Diese werden nicht automatisch ersetzt.</li>
+  <li>Sind Fehlstunden, Konferenzdatum, Zeugnisdatum und die Unterschriftenzeilen richtig? Leere Daten fehlen
+      im SVWS-Server.</li>
+  <li>Passen die Seitenumbrüche? Sehen Sie sich dazu die Druckvorschau an.</li>
+  <li>Ab Seite 2 steht unten der Name des Kindes. So lassen sich die Blätter richtig zuordnen.
+      Vorsicht beim beidseitigen Druck: Jedes Kind sollte auf einem neuen Blatt beginnen – drucken Sie deshalb
+      im Zweifel einseitig.</li>
+</ul>
+</section>
+
+<section class="neue-seite">
+<h2>Wenn etwas nicht klappt</h2>
+<table>
+  <tr><th style="width: 40%">Problem</th><th>Lösung</th></tr>
+  <tr><td>Statt der Namen sehe ich Feldnamen wie <code>«Vorname»</code> oder <code>&lt;Vorname&gt;</code>.</td>
+      <td>In der Vorlage ist das normal. In Word zeigt <b>Vorschau Ergebnisse</b> die Daten. In LibreOffice den
+          Serienbrief wie in Teil 2b erzeugen.</td></tr>
+  <tr><td>Umlaute werden falsch angezeigt, zum Beispiel <code>Ã¼</code> statt <code>ü</code>.</td>
+      <td>Zeichensatz <b>Unicode (UTF-8)</b> einstellen. Falls die Datei in Excel gespeichert wurde: neu erzeugen lassen.</td></tr>
+  <tr><td>Alle Angaben stehen in einem einzigen Feld.</td>
+      <td>Als Trennzeichen das <b>Semikolon</b> einstellen.</td></tr>
+  <tr><td>Word meldet ein unbekanntes oder ungültiges Seriendruckfeld.</td>
+      <td>Prüfen, ob beim Erzeugen <b>Fachbezogene Bemerkung</b> angekreuzt war. Hat in der Klasse niemand das Fach,
+          oder heißt es an Ihrer Schule anders, in der Vorlage das Feld löschen oder das passende wählen.</td></tr>
+  <tr><td>LibreOffice zeigt keine Daten oder fragt nicht nach dem Serienbrief.</td>
+      <td>Heißen Datei und angemeldete Datenbank genau <code>Zeugnisdaten</code>? Liegt die Datei noch im selben Ordner?</td></tr>
+  <tr><td>Heruntergeladene Beispieldaten heißen <code>Zeugnisdaten (1).csv</code>.</td>
+      <td>Wieder in <code>Zeugnisdaten.csv</code> umbenennen.</td></tr>
+  <tr><td>Ein Kind fehlt.</td>
+      <td>Beim Erzeugen den Schülerstatus und die Meldungen prüfen. Kinder ohne Lernabschnitt werden nicht übernommen.</td></tr>
+</table>
+
+<h3>Die Vorlage anpassen</h3>
+<p>Sie können Schrift, Überschriften und Reihenfolge ändern und ein Schullogo einfügen. Neue Seriendruckfelder
+setzen Sie in Word mit <span class="klick">Sendungen › Seriendruckfeld einfügen</span> ein. In LibreOffice
+kopieren Sie am einfachsten ein vorhandenes Feld oder verwenden
+<span class="klick">Einfügen › Feldbefehl › Weitere Feldbefehle</span> (Register <em>Datenbank</em>).
+Das geschützte Leerzeichen hinter den Textfeldern bitte stehen lassen – sonst kann eine leere Textstelle verschwinden.</p>
+<p>Verwendete Fachkürzel: <code>D</code>, <code>SG</code>, <code>LE</code>, <code>RS</code>, <code>M</code>,
+<code>SU</code>, <code>E</code>, <code>ER</code>, <code>KR</code>, <code>KU</code>, <code>MU</code>, <code>SP</code>.</p>
+
+<div class="kasten">
+  <p>Die mitgelieferte Vorlage ist ein <b>Beispiel und kein amtlich geprüftes Formular</b>. Lassen Sie sie vor dem
+  ersten Einsatz mit den Vorgaben Ihrer Schule und der AO-GS abgleichen. Machen Sie rechtzeitig vor dem
+  Zeugnistermin einen Probedurchlauf, am besten mit den Beispieldaten.</p>
+</div>
+</section>
+
+</body>
+</html>

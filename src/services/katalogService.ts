@@ -1,6 +1,9 @@
 import { getApiClient, getRootClient } from './apiClient'
 import type { ImportKataloge, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
+import type { HerkunftKataloge, HerkunftKatalogEintrag } from '@/models/Herkunft'
+import type { SprachKataloge, SprachEintrag } from '@/models/SchuelerSprache'
+import type { KAoAKataloge, KAoAEintrag } from '@/models/SchuelerKAoA'
 
 // ── allinone.json types ──────────────────────────────────────────────────────
 
@@ -108,6 +111,41 @@ export function resolveNationalitaetId(
   return nationalitaetenById.get(trimmed)
     ?? nationalitaetenById.get(trimmed.toLowerCase())
     ?? null
+}
+
+// ── Zeugnisdruck ─────────────────────────────────────────────────────────────
+
+export interface ZeugnisAsdKataloge {
+  /** Notenkürzel → Klartext und Punkte */
+  noten: Map<string, { text: string; punkte: number | null }>
+  /** Katalog-ID → Staatsangehörigkeit als Adjektiv (z. B. „deutsch“) */
+  staatsangehoerigkeiten: Map<number, string>
+  /** Statistik-Schlüssel → Bezeichnung des Förderschwerpunkts */
+  foerderschwerpunkte: Map<string, string>
+  /** Katalog-ID → Bezeichnung der Klassenart */
+  klassenarten: Map<number, string>
+}
+
+export async function fetchZeugnisAsdKataloge(schuljahr: number): Promise<ZeugnisAsdKataloge> {
+  type Historie = AllinoneHistorie & { textZeugnis?: string; notenpunkte?: number | null }
+  const allinone = await fetchAllInOne()
+  const eintraege = (name: string): Historie[][] =>
+    (allinone[name]?.daten ?? []).map(e => e.historie as Historie[])
+  /** Der im Schuljahr gültige Stand eines Eintrags, sonst der letzte */
+  const gueltig = (historie: Historie[]): Historie | undefined =>
+    historie.find(h => (h.gueltigVon ?? 0) <= schuljahr && (h.gueltigBis ?? 9999) >= schuljahr)
+    ?? historie[historie.length - 1]
+  const aktuelle = (name: string): Historie[] =>
+    eintraege(name).map(gueltig).filter((h): h is Historie => !!h)
+
+  return {
+    noten: new Map(aktuelle('Note').map(h =>
+      [h.kuerzel, { text: h.textZeugnis ?? h.text, punkte: h.notenpunkte ?? null }])),
+    staatsangehoerigkeiten: new Map(aktuelle('Nationalitaeten').map(h => [h.id, h.staatsangehoerigkeit ?? h.text])),
+    foerderschwerpunkte: new Map(aktuelle('Foerderschwerpunkt').map(h => [h.schluessel, h.text])),
+    // Lernabschnitte können auf jeden Stand eines Eintrags verweisen
+    klassenarten: new Map(eintraege('Klassenart').flat().map(h => [h.id, h.text])),
+  }
 }
 
 // ── Religionen ────────────────────────────────────────────────────────────────
@@ -301,7 +339,10 @@ export function fetchJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
 }
 
 async function loadJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
-  const data = await fetchAllInOne()
+  return jahrgangAsdKataloge(await fetchAllInOne())
+}
+
+function jahrgangAsdKataloge(data: AllinoneResponse): JahrgangAsdKataloge {
   const toMap = (katalog: AllinoneKatalog | undefined): Map<string, number> => {
     const map = new Map<string, number>()
     for (const entry of (katalog?.daten ?? [])) {
@@ -311,7 +352,232 @@ async function loadJahrgangAsdKataloge(): Promise<JahrgangAsdKataloge> {
     }
     return map
   }
-  return { jahrgaenge: toMap(data['Jahrgaenge']), schulgliederungen: toMap(data['Schulgliederung']) }
+  const jahrgangKuerzelById = new Map<number, string>()
+  for (const entry of (data['Jahrgaenge']?.daten ?? [])) {
+    for (const h of entry.historie) {
+      if (h.kuerzel && typeof h.id === 'number') jahrgangKuerzelById.set(h.id, h.kuerzel.trim())
+    }
+  }
+  const jahrgangTextByKuerzel = new Map<string, string>()
+  for (const entry of (data['Jahrgaenge']?.daten ?? [])) {
+    const h = currentHistorie(entry)
+    if (h?.kuerzel && h.text) jahrgangTextByKuerzel.set(h.kuerzel.trim(), h.text)
+  }
+  return {
+    jahrgangTextByKuerzel,
+    jahrgaenge: toMap(data['Jahrgaenge']),
+    jahrgangKuerzelById,
+    schulgliederungen: toMap(data['Schulgliederung']),
+  }
+}
+
+// ── Historisierte ASD-Kataloge für Lernabschnittsdaten ───────────────────────
+
+/** Kürzel (Großschreibung) → alle Historien-Einträge; die gültige ID hängt vom Schuljahr ab */
+export type HistorisierterKatalog = Map<string, AllinoneHistorie[]>
+
+export interface LernabschnittAsdKataloge {
+  schulgliederungen: HistorisierterKatalog
+  klassenarten: HistorisierterKatalog
+  organisationsformenAllgemein: HistorisierterKatalog
+  organisationsformenBK: HistorisierterKatalog
+  organisationsformenWB: HistorisierterKatalog
+}
+
+function historisierterKatalog(katalog: AllinoneKatalog | undefined): HistorisierterKatalog {
+  const map: HistorisierterKatalog = new Map()
+  for (const entry of (katalog?.daten ?? [])) {
+    for (const h of entry.historie) {
+      if (!h.kuerzel || typeof h.id !== 'number') continue
+      const key = h.kuerzel.trim().toUpperCase()
+      map.set(key, [...(map.get(key) ?? []), h])
+    }
+  }
+  return map
+}
+
+export async function fetchLernabschnittAsdKataloge(): Promise<LernabschnittAsdKataloge> {
+  const data = await fetchAllInOne()
+  const toMap = historisierterKatalog
+  return {
+    schulgliederungen:            toMap(data['Schulgliederung']),
+    klassenarten:                 toMap(data['Klassenart']),
+    organisationsformenAllgemein: toMap(data['AllgemeinbildendOrganisationsformen']),
+    organisationsformenBK:        toMap(data['BerufskollegOrganisationsformen']),
+    organisationsformenWB:        toMap(data['WeiterbildungskollegOrganisationsformen']),
+  }
+}
+
+/** ID des im Schuljahr gültigen Eintrags zum Kürzel, sonst null (id 0 ist gültig, z. B. Gliederung „***“) */
+export function resolveHistorisierteId(katalog: HistorisierterKatalog, kuerzel: string, schuljahr: number): number | null {
+  const eintraege = katalog.get(kuerzel.trim().toUpperCase())
+  const h = eintraege?.find(e => (e.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (e.gueltigBis ?? Infinity))
+  return h ? h.id : null
+}
+
+// ── Zu- und Abgangsgründe der Lehrkräfte ─────────────────────────────────────
+
+/** Kürzel (lowercase) → Kürzel in der Schreibweise des Katalogs */
+export interface LehrerGrundKataloge {
+  zugangsgrund: Map<string, string>
+  abgangsgrund: Map<string, string>
+}
+
+export async function fetchLehrerGrundKataloge(): Promise<LehrerGrundKataloge> {
+  const data = await fetchAllInOne()
+  const toMap = (name: string): Map<string, string> => {
+    const katalog = data[name]
+    if (!katalog) throw new Error(`Katalog „${name}“ fehlt in allinone.json`)
+    return new Map(katalog.daten.flatMap(e => e.historie.map(h => [h.kuerzel.toLowerCase(), h.kuerzel] as const)))
+  }
+  return { zugangsgrund: toMap('LehrerZugangsgrund'), abgangsgrund: toMap('LehrerAbgangsgrund') }
+}
+
+// ── Abschnittsbezogene Lehrerdaten ───────────────────────────────────────────
+
+export interface LehrerAbschnittKataloge {
+  rechtsverhaeltnisse: HistorisierterKatalog
+  beschaeftigungsarten: HistorisierterKatalog
+  einsatzstatus: HistorisierterKatalog
+  gruende: Record<'anrechnung' | 'mehrleistung' | 'minderleistung', HistorisierterKatalog>
+}
+
+export async function fetchLehrerAbschnittKataloge(): Promise<LehrerAbschnittKataloge> {
+  const data = await fetchAllInOne()
+  const lade = (name: string) => {
+    if (!data[name]) throw new Error(`Katalog „${name}“ fehlt in allinone.json`)
+    return historisierterKatalog(data[name])
+  }
+  return {
+    rechtsverhaeltnisse:  lade('LehrerRechtsverhaeltnis'),
+    beschaeftigungsarten: lade('LehrerBeschaeftigungsart'),
+    einsatzstatus:        lade('LehrerEinsatzstatus'),
+    gruende: {
+      anrechnung:     lade('LehrerAnrechnungsgrund'),
+      mehrleistung:   lade('LehrerMehrleistungsarten'),
+      minderleistung: lade('LehrerMinderleistungsarten'),
+    },
+  }
+}
+
+// ── Lehrämter, Lehrbefähigungen und Fachrichtungen ───────────────────────────
+
+/** Schlüssel (Großschreibung) → IDs */
+export type SchluesselKatalog = Map<string, { id: number; alleIds: number[] }>
+
+export interface LehrerQualifikationKataloge {
+  lehramt: SchluesselKatalog
+  lehrbefaehigung: SchluesselKatalog
+  fachrichtung: SchluesselKatalog
+  anerkennung: Record<'lehramt' | 'lehrbefaehigung' | 'fachrichtung', SchluesselKatalog>
+}
+
+/**
+ * Befähigungen gelten über ihre Katalogfassung hinaus. Deshalb wird kein Schlüssel wegen seines Alters
+ * abgelehnt: Gesendet wird die im Schuljahr gültige Fassung, sonst die neueste.
+ */
+export async function fetchLehrerQualifikationKataloge(schuljahr: number): Promise<LehrerQualifikationKataloge> {
+  const data = await fetchAllInOne()
+  const lade = (name: string): SchluesselKatalog => {
+    if (!data[name]) throw new Error(`Katalog „${name}“ fehlt in allinone.json`)
+    return new Map([...historisierterKatalog(data[name])].map(([schluessel, eintraege]) => {
+      const gueltig = eintraege.find(e => (e.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (e.gueltigBis ?? Infinity))
+      return [schluessel, { id: (gueltig ?? eintraege[eintraege.length - 1]).id, alleIds: eintraege.map(e => e.id) }]
+    }))
+  }
+  return {
+    lehramt:         lade('LehrerLehramt'),
+    lehrbefaehigung: lade('LehrerLehrbefaehigung'),
+    fachrichtung:    lade('LehrerFachrichtung'),
+    anerkennung: {
+      lehramt:         lade('LehrerLehramtAnerkennung'),
+      lehrbefaehigung: lade('LehrerLehrbefaehigungAnerkennung'),
+      fachrichtung:    lade('LehrerFachrichtungAnerkennung'),
+    },
+  }
+}
+
+// ── Sprachen ─────────────────────────────────────────────────────────────────
+
+interface FachHistorie extends AllinoneHistorie {
+  istFremdsprache?: boolean
+  istHKFS?: boolean
+  istAusRegUFach?: boolean
+}
+
+/** Kataloge für den Sprachen-Import, bezogen auf das Schuljahr, gegen das auch der Server prüft */
+export async function fetchSprachKataloge(schuljahr: number): Promise<SprachKataloge> {
+  const [data, niveaus] = await Promise.all([
+    fetchAllInOne(),
+    getApiClient().get<{ id: number; kuerzel: string }[]>('/faecher/allgemein/sprachen/pruefungsniveaus'),
+  ])
+  const gueltige = (name: string): AllinoneHistorie[] =>
+    (data[name]?.daten ?? []).flatMap(e => e.historie.filter(h =>
+      (h.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (h.gueltigBis ?? Infinity)))
+
+  const sprachen = new Map<string, SprachEintrag>()
+  for (const h of gueltige('Fach') as FachHistorie[]) {
+    if (!h.istFremdsprache || h.schluessel !== h.kuerzel) continue
+    const art = h.istHKFS ? 'herkunft' : h.istAusRegUFach ? 'ausserhalb' : 'regulaer'
+    // Herkunftssprachen heißen im Katalog z. B. „Unterricht in der Herkunftssprache - Türkisch“
+    const name = art === 'herkunft' ? h.text.replace(/^.*-/, '').trim() : h.text
+    sprachen.set(h.kuerzel.toUpperCase(), { kuerzel: h.kuerzel, name, art })
+  }
+
+  const referenzniveaus = new Map<string, string>()
+  for (const h of gueltige('Sprachreferenzniveau')) {
+    referenzniveaus.set(h.schluessel.toUpperCase(), h.schluessel)
+    referenzniveaus.set(h.kuerzel.toUpperCase(), h.schluessel)
+  }
+
+  const pruefungsniveaus = new Map<string, number>()
+  for (const n of niveaus.data) {
+    pruefungsniveaus.set(n.kuerzel.toUpperCase(), n.id)
+    pruefungsniveaus.set(String(n.id), n.id)
+  }
+
+  return {
+    sprachen,
+    jahrgaenge: new Set(gueltige('Jahrgaenge').map(h => h.kuerzel.trim().toUpperCase())),
+    referenzniveaus,
+    pruefungsniveaus,
+  }
+}
+
+// ── KAoA ─────────────────────────────────────────────────────────────────────
+
+/** KAoA-Kataloge mit allen Historien-Einträgen; die Gültigkeit hängt vom Schuljahr der Zeile ab */
+export async function fetchKAoAKataloge(): Promise<KAoAKataloge> {
+  const data = await fetchAllInOne()
+  const eintraege = (name: string): KAoAEintrag[] => {
+    const katalog = data[name]
+    if (!katalog) throw new Error(`Der Katalog „${name}“ fehlt in allinone.json`)
+    return katalog.daten.flatMap(e => e.historie.map(h => ({ ...h, bezeichner: e.bezeichner })))
+  }
+  return {
+    kategorien:        eintraege('KAOAKategorie'),
+    merkmale:          eintraege('KAOAMerkmal'),
+    zusatzmerkmale:    eintraege('KAOAZusatzmerkmal'),
+    anschlussoptionen: eintraege('KAOAAnschlussoptionen'),
+    berufsfelder:      eintraege('KAOABerufsfeld'),
+    ebene4:            eintraege('KAOAEbene4'),
+    jahrgaenge:        eintraege('Jahrgaenge'),
+  }
+}
+
+// ── Herkunft (Schulbesuch) ───────────────────────────────────────────────────
+
+function herkunftKataloge(data: AllinoneResponse): HerkunftKataloge {
+  const eintraege = (name: string): HerkunftKatalogEintrag[] => data[name]?.daten ?? []
+  return {
+    herkunftsarten: eintraege('Herkunftsarten'),
+    herkunftSchulform: eintraege('HerkunftSchulform'),
+    herkunftSonstige: eintraege('HerkunftSonstige'),
+  }
+}
+
+export async function fetchHerkunftKataloge(): Promise<HerkunftKataloge> {
+  return herkunftKataloge(await fetchAllInOne())
 }
 
 // ── Schulform + Jahrgänge (aus allinone.json, ein einziger Fetch) ─────────────
@@ -335,6 +601,7 @@ export interface AllinoneSchulenKataloge {
   schulabschlussBerufsbildendSet: Set<string>
   /** Kürzel → DB-ID aus Uebergangsempfehlung */
   uebergangsempfehlungMap: Map<string, number>
+  herkunft: HerkunftKataloge
 }
 
 export async function fetchAllinoneSchulenKataloge(): Promise<AllinoneSchulenKataloge> {
@@ -344,8 +611,10 @@ export async function fetchAllinoneSchulenKataloge(): Promise<AllinoneSchulenKat
   const schulabschlussAllgemeinbildendSet = new Set<string>()
   const schulabschlussBerufsbildendSet    = new Set<string>()
   const uebergangsempfehlungMap = new Map<string, number>()
+  let herkunft = herkunftKataloge({})
   try {
     const data = await fetchAllInOne()
+    herkunft = herkunftKataloge(data)
     const raw  = data as Record<string, { version: number; daten: { bezeichner: string; idStatistik: string; historie: (AllinoneHistorie & { schulformen?: string[] })[] }[] } | undefined>
 
     // Schulformen
@@ -381,7 +650,7 @@ export async function fetchAllinoneSchulenKataloge(): Promise<AllinoneSchulenKat
       if (h?.kuerzel && h.id) uebergangsempfehlungMap.set(h.kuerzel.trim(), h.id)
     }
   } catch { /* Katalog nicht verfügbar → leere Strukturen */ }
-  return { schulformenMap, schulformKuerzelMap, jahrgaengeMap, schulabschlussAllgemeinbildendSet, schulabschlussBerufsbildendSet, uebergangsempfehlungMap }
+  return { schulformenMap, schulformKuerzelMap, jahrgaengeMap, schulabschlussAllgemeinbildendSet, schulabschlussBerufsbildendSet, uebergangsempfehlungMap, herkunft }
 }
 
 /** @deprecated Nutze fetchAllinoneSchulenKataloge() */
@@ -420,6 +689,7 @@ export async function loadKataloge(): Promise<ImportKataloge> {
 
   const allinone = allinoneResult.status === 'fulfilled' ? allinoneResult.value : undefined
   if (allinone?.Nationalitaeten) kataloge.nationalitaetenById  = parseNationalitaetenById(allinone.Nationalitaeten)
+  if (allinone?.Jahrgaenge)      kataloge.jahrgangAsd          = jahrgangAsdKataloge(allinone)
   if (allinone?.Verkehrssprache) kataloge.verkehrssprachenById = parseVerkehrssprachenById(allinone.Verkehrssprache)
   if (religionenResult.status === 'fulfilled') {
     kataloge.religionen = buildReligionMap(withReligionKuerzel(religionenResult.value, allinone?.Religion))

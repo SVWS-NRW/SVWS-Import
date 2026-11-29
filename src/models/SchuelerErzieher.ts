@@ -1,3 +1,4 @@
+import { parseJaNein } from '@/utils/jaNein'
 /**
  * Erzieherdaten zu Schülern. Eine Zeile entspricht einem Erzieher-Eintrag in SVWS,
  * der bis zu zwei Personen enthalten kann (1. Person / 2. Person, gemeinsame Adresse).
@@ -67,12 +68,6 @@ export interface ErzieherStammdatenPayload {
 
 const orNull = (v: string): string | null => v.trim() || null
 
-export function parseAnschreiben(raw: string): boolean | null {
-  const s = raw.trim().toLowerCase()
-  if (!s) return null
-  return ['j', 'ja', 'true', '1', 'x'].includes(s)
-}
-
 export function hatZweitePerson(row: SchuelerErzieherImportRow): boolean {
   return !!(row.nachname2.trim() || row.vorname2.trim())
 }
@@ -102,7 +97,7 @@ export function erzieherPerson1Payload(
     hausnummerZusatz: orNull(row.hausnummerZusatz),
     wohnortID: ids.wohnortID,
     ortsteilID: ids.ortsteilID,
-    erhaeltAnschreiben: parseAnschreiben(row.erhaeltAnschreiben),
+    erhaeltAnschreiben: parseJaNein(row.erhaeltAnschreiben),
     bemerkungen: orNull(row.bemerkungen),
   }
 }

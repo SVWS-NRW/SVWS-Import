@@ -1,3 +1,4 @@
+import { parseJaNein } from '@/utils/jaNein'
 export interface BetriebApiPayload {
   name: string | null
   nameZusatz: string | null
@@ -107,10 +108,6 @@ export interface AnsprechpartnerImportRow {
   [key: string]: unknown
 }
 
-function parseBool(v: string): boolean {
-  return ['j', 'ja', 'true', '1', 'x', 'yes'].includes((v ?? '').toLowerCase().trim())
-}
-
 export function betriebImportToApi(row: BetriebImportRow): BetriebApiPayload {
   return {
     name: row.name?.trim() || null,
@@ -125,11 +122,11 @@ export function betriebImportToApi(row: BetriebImportRow): BetriebApiPayload {
     telefon2: row.telefon2?.trim() || null,
     fax: row.fax?.trim() || null,
     eMail: row.eMail?.trim() || null,
-    istAusbildungsbetrieb: parseBool(row.istAusbildungsbetrieb),
-    istMassnahmentraeger: parseBool(row.istMassnahmentraeger),
-    belehrungNachISGErforderlich: parseBool(row.belehrungNachISGErforderlich),
-    erweitertesFuehrungszeugnisErforderlich: parseBool(row.erweitertesFuehrungszeugnisErforderlich),
-    bietetPraktikumsplaetzeAn: parseBool(row.bietetPraktikumsplaetzeAn),
+    istAusbildungsbetrieb: parseJaNein(row.istAusbildungsbetrieb) ?? false,
+    istMassnahmentraeger: parseJaNein(row.istMassnahmentraeger) ?? false,
+    belehrungNachISGErforderlich: parseJaNein(row.belehrungNachISGErforderlich) ?? false,
+    erweitertesFuehrungszeugnisErforderlich: parseJaNein(row.erweitertesFuehrungszeugnisErforderlich) ?? false,
+    bietetPraktikumsplaetzeAn: parseJaNein(row.bietetPraktikumsplaetzeAn) ?? false,
     istSichtbar: true,
   }
 }

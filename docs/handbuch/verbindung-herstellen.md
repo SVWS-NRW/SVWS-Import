@@ -9,6 +9,7 @@ Sie stellen eine gültige Verbindung zum SVWS-Server her, damit Importfunktionen
 
 - Serveradresse ist bekannt
 - Gültiger Benutzername und gültiges Passwort liegen vor
+- Der Benutzer hat **Administratorrechte** (direkt oder über eine Benutzergruppe)
 - Netzwerkzugang zum Server ist vorhanden
 
 ## Schritte
@@ -27,6 +28,7 @@ Sie stellen eine gültige Verbindung zum SVWS-Server her, damit Importfunktionen
 
 - Falsche Serveradresse
 - Falsche Zugangsdaten
+- Meldung **„SVWS-Import kann nur mit Administratorrechten genutzt werden.“** – die Zugangsdaten stimmen, dem Benutzer fehlen aber die Administratorrechte
 - Server im Netzwerk nicht erreichbar
 - Der Browser vertraut dem Zertifikat des SVWS-Servers nicht (häufig bei selbstsignierten Zertifikaten)
 

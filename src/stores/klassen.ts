@@ -1,6 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
-import { type KlasseImportRow, type KlasseDetails } from '@/models/Klassen'
+import { klasseWertFehler, findeKlassenJahrgang, findeKlassenlehrer, type KlasseImportRow, type KlasseDetails } from '@/models/Klassen'
 import { type JahrgangDetails } from '@/models/Jahrgaenge'
 import { createKlasse, fetchKlassenDetails, type LehrkraftListEntry } from '@/services/svwsService'
 
@@ -38,17 +38,10 @@ export const useKlassenStore = defineStore('klassen', () => {
     rows.value = rows.value.filter(r => r._id !== id)
   }
 
-  function normalizeJg(s: string): string {
-    const trimmed = s.trim().toLowerCase().replace(/^0+/, '')
-    return trimmed || '0'
-  }
-
   function resolveLehrkraefte(lehrkraefte: LehrkraftListEntry[]): void {
     rows.value = rows.value.map(row => {
       if (!row.klassenlehrer.trim()) return { ...row, idKlassenlehrer: null }
-      const match = lehrkraefte.find(l =>
-        l.kuerzel.toLowerCase() === row.klassenlehrer.trim().toLowerCase()
-      )
+      const match = findeKlassenlehrer(lehrkraefte, row.klassenlehrer)
       return { ...row, idKlassenlehrer: match?.id ?? null }
     })
   }
@@ -56,11 +49,7 @@ export const useKlassenStore = defineStore('klassen', () => {
   function resolveJahrgaenge(jahrgaenge: JahrgangDetails[]): void {
     rows.value = rows.value.map(row => {
       if (!row.jahrgang.trim()) return { ...row, idJahrgang: null }
-      const norm = normalizeJg(row.jahrgang)
-      const match = jahrgaenge.find(j =>
-        normalizeJg(j.kuerzel ?? '') === norm ||
-        normalizeJg(j.kuerzelStatistik ?? '') === norm
-      )
+      const match = findeKlassenJahrgang(jahrgaenge, row.jahrgang)
       return { ...row, idJahrgang: match?.id ?? null }
     })
     validateAll()
@@ -70,6 +59,7 @@ export const useKlassenStore = defineStore('klassen', () => {
     const row = rows.value[idx]
     const errors: string[] = []
     if (!row.kuerzel.trim()) errors.push('Kürzel fehlt')
+    errors.push(...klasseWertFehler(row))
     rows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 

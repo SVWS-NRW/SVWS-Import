@@ -36,7 +36,18 @@
         </div>
       </div>
 
-      <!-- Format + Aktionen (nicht für Lernplattformen und Kataloge — eigene Bereiche) -->
+      <!-- Gespeicherte Feldauswahl (nicht für Kacheln mit eigenem Bereich) -->
+      <ExportMaskenLeiste
+        v-if="!hatEigenenExportBereich"
+        :key="activeTile.id"
+        :exportArt="activeTile.id"
+        :felder="selectedFields"
+        :format="format"
+        :verfuegbareFelder="verfuegbareFelder"
+        @anwenden="wendeMaskeAn"
+      />
+
+      <!-- Format + Aktionen (nicht für Kacheln mit eigenem Bereich) -->
       <div v-if="!hatEigenenExportBereich" class="config-section">
         <h3 class="section-title">Format</h3>
         <div class="format-row">
@@ -75,7 +86,7 @@
         </div>
       </div>
 
-      <!-- Felder wählen (nicht für Lernplattformen und Kataloge) -->
+      <!-- Felder wählen (nicht für Kacheln mit eigenem Bereich) -->
       <div v-if="!hatEigenenExportBereich" class="config-section">
         <div class="section-header">
           <h3 class="section-title">Felder auswählen</h3>
@@ -239,6 +250,9 @@
           </template>
         </DataTable>
       </div>
+
+      <!-- Zeugnisdruck -->
+      <ZeugnisdruckBereich v-if="selectedTile === 'zeugnisdruck'" class="config-section" />
 
       <!-- Kataloge -->
       <div v-if="selectedTile === 'kataloge'" class="config-section">
@@ -492,7 +506,7 @@
           size="small"
           sortMode="single"
           class="compact-table"
-          :pt="{ root: { style: '--p-datatable-header-cell-background: color-mix(in srgb, var(--p-primary-color) 18%, var(--p-surface-card))' } }"
+          :pt="{ root: { style: '--p-datatable-header-cell-background: color-mix(in srgb, var(--p-primary-color) 18%, var(--p-content-background))' } }"
         >
           <Column selectionMode="multiple" style="width: 3rem; flex: none" />
           <Column field="kuerzel"  header="Kürzel"   sortable style="min-width: 80px" />
@@ -622,10 +636,14 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import { fetchForExport, fetchSchuelerAuswahlliste, enrichSchueler, enrichRecords, fetchOrteById, fetchReligionenById, fetchSchulenById, fetchJahrgaengeById, fetchEinschulungsartenById, fetchUebergangsempfehlungenById, fetchKindergartenbesuchsdauerById, fetchKindergartenById, fetchLernplattformen, downloadLernplattformExport, fetchErzieherFuerSchueler, fetchErzieherartenById, fetchOrtsteileById, fetchBetriebe, fetchBetriebsartenById, fetchKatalog, fetchServerVersion, fetchServerDatei, type SchuelerAuswahl, type LernplattformEintrag } from '@/services/svwsService'
 import type { OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
-import { fetchNationalitaetenIso3ById } from '@/services/katalogService'
+import { fetchNationalitaetenIso3ById, fetchHerkunftKataloge } from '@/services/katalogService'
+import { herkunftKuerzelById, type HerkunftKataloge } from '@/models/Herkunft'
 import { gruppiereErzieherEintraege, type ErzieherStammdaten } from '@/models/SchuelerErzieher'
 import type { BetriebDetails } from '@/models/Betriebe'
 import { exportAsCsv, exportAsJson, exportRawJson, downloadBlob } from '@/utils/exportUtils'
+import ExportMaskenLeiste from '@/components/export/ExportMaskenLeiste.vue'
+import ZeugnisdruckBereich from '@/components/export/ZeugnisdruckBereich.vue'
+import type { ExportFormat } from '@/models/ExportMaske'
 import { useSchuleStore } from '@/stores/schule'
 import { useAuthStore } from '@/stores/auth'
 
@@ -740,7 +758,7 @@ const TILES: ExportTile[] = [
       { key: 'erhaeltSchuelerBAFOEG',          label: 'Schüler-BAföG',              section: 'Stammdaten', group: 'Sonstiges' },
       { key: 'erhaeltMeisterBAFOEG',           label: 'Meister-BAföG',              section: 'Stammdaten', group: 'Sonstiges' },
       // ── Schulbesuchsdaten ────────────────────────────────────────────────────
-      { key: 'vorigeAllgHerkunft',             label: 'Schulform (Vorherige Schule)',           section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
+      { key: 'vorigeAllgHerkunft',             label: 'Schulform / Herkunft (Vorherige Schule)',           section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
       { key: 'idVorherigeSchule',              label: 'Schulnummer (Vorherige Schule)',          section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
       { key: 'vorigeEntlassdatum',             label: 'Entlassdatum (Vorherige Schule)',        section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
       { key: 'vorigeEntlassjahrgang',          label: 'Entlassjahrgang (Vorherige Schule)',     section: 'Schulbesuchsdaten', group: 'Vorherige Schule' },
@@ -897,6 +915,12 @@ const TILES: ExportTile[] = [
     ],
   },
   {
+    id: 'zeugnisdruck',
+    label: 'Zeugnisdruck',
+    description: 'Steuerdateien für Zeugnisse als Word-Serienbrief erzeugen',
+    icon: 'pi pi-print',
+  },
+  {
     id: 'kataloge',
     label: 'Kataloge',
     description: 'Schulinterne Kataloge als JSON exportieren',
@@ -1037,6 +1061,30 @@ function formatSchuelerValue(key: string, value: unknown): unknown {
   return value
 }
 
+/** Exportfeld → Feldname in SchuelerSchulbesuchsdaten, soweit die Namen abweichen */
+const SCHULBESUCH_API_FELDER: Record<string, string> = {
+  vorigeAllgHerkunft:                       'idHerkunftSchulformVorherigeSchule',
+  vorigeEntlassdatum:                       'entlassdatumVorherigeSchule',
+  vorigeEntlassjahrgang:                    'kuerzelEntlassjahrgangVorherigeSchule',
+  vorigeArtLetzteVersetzung:                'idHerkunftsartVersetzungVorherigeSchule',
+  vorigeBemerkung:                          'bemerkungVorherigeSchule',
+  vorigeEntlassgrundID:                     'idEntlassgrundVorherigeSchule',
+  vorigeAbschlussartID:                     'schluesselAbschlussartAllgemeinbildendVorherigeSchule',
+  entlassungDatum:                          'entlassdatumDieseSchule',
+  idEntlassjahrgang:                        'idEntlassjahrgangDieseSchule',
+  entlassungGrundID:                        'idEntlassgrundDieseSchule',
+  aufnehmendWechseldatum:                   'wechseldatumAufnehmendeSchule',
+  aufnehmendBestaetigt:                     'wechselBestaetigtAufnehmendeSchule',
+  grundschuleEinschulungsjahr:              'einschulungsjahrGrundschule',
+  grundschuleEinschulungsartID:             'idEinschulungsartGrundschule',
+  idGrundschuleJahreEingangsphase:          'idEingangsphaseGrundschule',
+  idKuerzelGrundschuleUebergangsempfehlung: 'idUebergangsempfehlungGrundschule',
+  sekIWechsel:                              'wechseljahrSekI',
+  sekIErsteSchulform:                       'kuerzelErsteSchulformSek1',
+  sekIIWechsel:                             'wechseljahrSekII',
+  alleSchulen:                              'bisherBesuchteSchulen',
+}
+
 const LEHRER_BOOL_FIELDS = new Set([
   'istAktiv', 'istSichtbar', 'istRelevantFuerStatistik',
 ])
@@ -1060,7 +1108,7 @@ const authStore   = useAuthStore()
 
 const selectedTile        = ref<string | null>(null)
 const selectedFields      = ref<string[]>([])
-const format              = ref<'csv' | 'json'>('csv')
+const format              = ref<ExportFormat>('csv')
 const data                = ref<Record<string, unknown>[]>([])
 const loading             = ref(false)
 const loadError           = ref('')
@@ -1113,9 +1161,11 @@ const lpError        = ref('')
 
 const activeTile = computed(() => TILES.find(t => t.id === selectedTile.value))
 
+const verfuegbareFelder = computed(() => activeTile.value?.fields?.map(f => f.key) ?? [])
+
 /** Kacheln ohne Format- und Feldauswahl */
 const hatEigenenExportBereich = computed(() =>
-  selectedTile.value === 'lernplattformen' || selectedTile.value === 'kataloge' || selectedTile.value === 'svws-server',
+  ['lernplattformen', 'kataloge', 'svws-server', 'zeugnisdruck'].includes(selectedTile.value ?? ''),
 )
 
 /** Kacheln, deren Export über die Schülerliste (Auswahl + Filter) gesteuert wird */
@@ -1291,6 +1341,11 @@ function selectTile(id: string): void {
     if (schuleStore.aktuellerAbschnittId !== null) lpAbschnittId.value = schuleStore.aktuellerAbschnittId
     reloadLernplattformen()
   }
+}
+
+function wendeMaskeAn(felder: string[], maskenFormat: ExportFormat): void {
+  selectedFields.value = [...felder]
+  format.value = maskenFormat
 }
 
 function selectAll(): void {
@@ -1487,9 +1542,12 @@ async function loadData(): Promise<void> {
       const needsKgBesuchsdauer         = sf.includes('idDauerKindergartenbesuch')
       const needsKindergaerten          = sf.includes('idKindergarten')
 
+      const needsHerkunft = sf.some(f => f === 'vorigeAllgHerkunft' || f === 'vorigeArtLetzteVersetzung')
+
       const nm = <T>() => Promise.resolve(null as unknown as Map<number, T>)
       const [enriched, orteById, religionenById, schulenById, jahrgaengeById,
-             einschulungsartenById, uebergangsempfehlungenById, kgBesuchsdauerById, kindergartenById] = await Promise.all([
+             einschulungsartenById, uebergangsempfehlungenById, kgBesuchsdauerById, kindergartenById,
+             herkunft] = await Promise.all([
         enrichSchueler(
           students,
           neededEndpoints,
@@ -1503,10 +1561,35 @@ async function loadData(): Promise<void> {
         needsUebergangsempfehlungen ? fetchUebergangsempfehlungenById()  : nm<string>(),
         needsKgBesuchsdauer         ? fetchKindergartenbesuchsdauerById(): nm<string>(),
         needsKindergaerten          ? fetchKindergartenById()            : nm<string>(),
+        needsHerkunft               ? fetchHerkunftKataloge()            : Promise.resolve(null as HerkunftKataloge | null),
       ])
+
+      const herkunftKuerzel = herkunft && {
+        arten: herkunftKuerzelById(herkunft.herkunftsarten),
+        schulform: herkunftKuerzelById(herkunft.herkunftSchulform),
+        sonstige: herkunftKuerzelById(herkunft.herkunftSonstige),
+      }
 
       const resolved = enriched.map(row => {
         const r: Record<string, unknown> = { ...row }
+
+        // Schulbesuchsfelder unter den Exportnamen ablegen, bevor IDs aufgelöst werden
+        for (const [exportFeld, apiFeld] of Object.entries(SCHULBESUCH_API_FELDER)) {
+          r[exportFeld] = r[apiFeld]
+        }
+        // Kürzel statt IDs, wie sie der Import annimmt
+        if (herkunftKuerzel) {
+          r.vorigeAllgHerkunft =
+            herkunftKuerzel.schulform.get(r.idHerkunftSchulformVorherigeSchule as number)
+            ?? herkunftKuerzel.sonstige.get(r.idHerkunftSonstigeVorherigeSchule as number)
+            ?? ''
+          r.vorigeArtLetzteVersetzung =
+            herkunftKuerzel.arten.get(Number(r.idHerkunftsartVersetzungVorherigeSchule))
+            ?? r.idHerkunftsartVersetzungVorherigeSchule ?? ''
+        }
+        // Kombinierter Schlüssel wie beim Import, z. B. „3D“
+        r.entlassungAbschlussartID =
+          `${r.schluesselAbschlussartBerufsbildendDieseSchule ?? ''}${r.schluesselAbschlussartAllgemeinbildendDieseSchule ?? ''}`
 
         if (orteById) {
           const entry = orteById.get(r.wohnortID as number)
@@ -1808,7 +1891,7 @@ function doExport(): void {
 
 <style scoped>
 .export-view {
-  padding: 2rem 1.5rem;
+  padding: 5rem 1.5rem 2rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -1883,10 +1966,10 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
   gap: 0.6rem;
   min-height: 8rem;
   padding: 1.25rem 0.75rem;
-  border: 2px solid var(--p-surface-border);
+  border: 2px solid var(--p-content-border-color);
   border-radius: 12px;
   cursor: pointer;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   transition: border-color 0.15s, background 0.15s;
 }
 
@@ -1899,8 +1982,8 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
   background: var(--p-primary-50);
 }
 
-:global(.dark) .export-card.active {
-  background: color-mix(in srgb, var(--p-primary-color) 15%, var(--p-surface-card));
+.dark .export-card.active {
+  background: color-mix(in srgb, var(--p-primary-color) 15%, transparent);
 }
 
 .export-card.coming-soon {
@@ -1929,15 +2012,15 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
   padding: 0.15rem 0.5rem;
 }
 
-:global(.dark) .coming-soon-badge {
+.dark .coming-soon-badge {
   background: var(--p-surface-700, #374151);
 }
 
 /* ── Konfig-Sektionen ────────────────────────────────────────────────────── */
 
 .config-section {
-  background: var(--p-surface-card);
-  border: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 10px;
   padding: 1rem 1.25rem;
   display: flex;
@@ -1982,7 +2065,7 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
   letter-spacing: 0.05em;
 }
 
-:global(.dark) .field-section-header {
+.dark .field-section-header {
   border-bottom-color: color-mix(in srgb, var(--p-primary-color) 40%, transparent);
 }
 
@@ -2000,9 +2083,9 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
 .field-group-card {
   flex: 0 0 auto;
   min-width: 230px;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   padding: 0.6rem 0.85rem 0.75rem;
   display: flex;
   flex-direction: column;
@@ -2016,7 +2099,7 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
   letter-spacing: 0.05em;
   color: var(--p-text-muted-color);
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 /* Vertikale Checkbox-Liste innerhalb einer Karte */
@@ -2109,14 +2192,14 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
 .status-9  { background: #fef2f2; color: #991b1b; }
 .status-10 { background: #f1f5f9; color: #475569; }
 
-:global(.dark) .status-0  { background: #0c4a6e; color: #7dd3fc; }
-:global(.dark) .status-1  { background: #713f12; color: #fde68a; }
-:global(.dark) .status-2  { background: #14532d; color: #86efac; }
-:global(.dark) .status-3  { background: #78350f; color: #fcd34d; }
-:global(.dark) .status-6  { background: #4c1d95; color: #d8b4fe; }
-:global(.dark) .status-8  { background: #14532d; color: #86efac; }
-:global(.dark) .status-9  { background: #7f1d1d; color: #fca5a5; }
-:global(.dark) .status-10 { background: #1e293b; color: #94a3b8; }
+.dark .status-0  { background: #0c4a6e; color: #7dd3fc; }
+.dark .status-1  { background: #713f12; color: #fde68a; }
+.dark .status-2  { background: #14532d; color: #86efac; }
+.dark .status-3  { background: #78350f; color: #fcd34d; }
+.dark .status-6  { background: #4c1d95; color: #d8b4fe; }
+.dark .status-8  { background: #14532d; color: #86efac; }
+.dark .status-9  { background: #7f1d1d; color: #fca5a5; }
+.dark .status-10 { background: #1e293b; color: #94a3b8; }
 
 .ptyp-LEHRKRAFT   { background: #dbeafe; color: #1e40af; }
 .ptyp-SEKRETARIAT { background: #fef9c3; color: #854d0e; }
@@ -2126,13 +2209,13 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
 .sichtbar-ja      { background: #dcfce7; color: #166534; }
 .sichtbar-nein    { background: #fef2f2; color: #991b1b; }
 
-:global(.dark) .ptyp-LEHRKRAFT   { background: #1e3a8a; color: #93c5fd; }
-:global(.dark) .ptyp-SEKRETARIAT { background: #713f12; color: #fde68a; }
-:global(.dark) .ptyp-PERSONAL    { background: #4c1d95; color: #d8b4fe; }
-:global(.dark) .ptyp-EXTERN      { background: #7c2d12; color: #fed7aa; }
-:global(.dark) .ptyp-SONSTIGE    { background: #1e293b; color: #94a3b8; }
-:global(.dark) .sichtbar-ja      { background: #14532d; color: #86efac; }
-:global(.dark) .sichtbar-nein    { background: #7f1d1d; color: #fca5a5; }
+.dark .ptyp-LEHRKRAFT   { background: #1e3a8a; color: #93c5fd; }
+.dark .ptyp-SEKRETARIAT { background: #713f12; color: #fde68a; }
+.dark .ptyp-PERSONAL    { background: #4c1d95; color: #d8b4fe; }
+.dark .ptyp-EXTERN      { background: #7c2d12; color: #fed7aa; }
+.dark .ptyp-SONSTIGE    { background: #1e293b; color: #94a3b8; }
+.dark .sichtbar-ja      { background: #14532d; color: #86efac; }
+.dark .sichtbar-nein    { background: #7f1d1d; color: #fca5a5; }
 
 :deep(.p-datatable thead th),
 :deep(.p-datatable tbody td) {
@@ -2251,9 +2334,9 @@ h2 { margin-top: 0; margin-bottom: 0; font-size: 1.6rem; font-weight: 600; }
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   padding: 0.6rem 0.85rem;
 }
 

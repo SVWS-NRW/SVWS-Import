@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue'
+import { ref, watch, onUnmounted, nextTick } from 'vue'
 import { AgGridVue } from '@ag-grid-community/vue3'
 import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
 import {
@@ -82,10 +82,10 @@ const showOnlyErrors = ref(false)
 
 // ── Spaltendefinitionen ────────────────────────────────────────────────────
 
-function fieldError(field: FieldDefinition, value: unknown): string | null {
+function fieldError(field: FieldDefinition, value: unknown, row?: Partial<MappedRow>): string | null {
   const v = String(value ?? '').trim()
   if (field.required && !v) return `${field.label}: Pflichtfeld fehlt`
-  if (field.validate && v) return field.validate(v)
+  if (field.validate && v) return field.validate(v, wizardStore.context, row)
   return null
 }
 
@@ -104,10 +104,12 @@ const columnDefs: ColDef<MappedRow>[] = [
     minWidth: 90,
     ...colWidth(field),
     cellStyle: params => {
-      const err = fieldError(field, params.value)
-      return err ? { background: '#fee2e2', color: '#991b1b' } : null
+      const err = fieldError(field, params.value, params.data)
+      // Leere Werte statt null, damit AG Grid die Markierung nach einer Korrektur wieder entfernt
+      if (!err) return { background: '', color: '' }
+      return isDark.value ? { background: '#7f1d1d', color: '#fecaca' } : { background: '#fee2e2', color: '#991b1b' }
     },
-    tooltipValueGetter: params => fieldError(field, params.value) ?? undefined,
+    tooltipValueGetter: params => fieldError(field, params.value, params.data) ?? undefined,
   })),
 
   // Status-Spalte (rechts gepinnt)
@@ -170,6 +172,11 @@ function doesExternalFilterPass(node: IRowNode<MappedRow>): boolean {
   return node.data ? !node.data._valid : true
 }
 
+// Zellfarben werden nur beim Zeichnen bestimmt → beim Wechsel von Hell/Dunkel neu zeichnen
+watch(isDark, () => {
+  gridApi.value?.redrawRows()
+}, { flush: 'post' })
+
 watch(showOnlyErrors, () => {
   gridApi.value?.onFilterChanged()
 })
@@ -187,7 +194,7 @@ function onCellChanged(event: CellValueChangedEvent<MappedRow>): void {
   const errors: string[] = []
 
   for (const field of props.module.fields) {
-    const err = fieldError(field, updated[field.key])
+    const err = fieldError(field, updated[field.key], updated)
     if (err) errors.push(err)
   }
 
@@ -195,6 +202,13 @@ function onCellChanged(event: CellValueChangedEvent<MappedRow>): void {
     [event.colDef.field]: event.newValue,
     _valid: errors.length === 0,
     _errors: errors,
+  })
+  // Prüfungen über mehrere Felder: Auch die anderen Zellen der Zeile neu bewerten
+  const api = event.api
+  const id = event.data._id
+  nextTick(() => {
+    const node = api.getRowNode(id)
+    if (node) api.refreshCells({ rowNodes: [node], force: true })
   })
 }
 
@@ -247,7 +261,7 @@ onUnmounted(() => {
 .stat.ready   { color: var(--p-green-500); }
 
 .stat-sep {
-  color: var(--p-surface-border);
+  color: var(--p-content-border-color);
   font-size: 1rem;
 }
 

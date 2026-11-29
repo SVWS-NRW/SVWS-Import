@@ -11,7 +11,7 @@ function normalize(s: string): string {
     .replace(/[\s_\-./,;:()[\]]/g, '')
 }
 
-function levenshtein(a: string, b: string): number {
+export function levenshtein(a: string, b: string): number {
   const m = a.length
   const n = b.length
   const dp: number[][] = Array.from({ length: m + 1 }, (_, i) =>

@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import type { AppBereich } from '@/models/Berechtigungen'
 import ConnectView from '@/views/ConnectView.vue'
 import ImportView from '@/views/ImportView.vue'
 import ImportWizardView from '@/views/ImportWizardView.vue'
@@ -15,7 +16,16 @@ import FloskelView from '@/views/FloskelView.vue'
 import AnkreuzkompetenzView from '@/views/AnkreuzkompetenzView.vue'
 import OrtsteileView from '@/views/OrtsteileView.vue'
 import UnterrichtView from '@/views/UnterrichtView.vue'
+import TeilleistungenView from '@/views/TeilleistungenView.vue'
 import HelpView from '@/views/HelpView.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    /** Benötigter Bereich; ohne Angabe reicht die Anmeldung */
+    bereich?: AppBereich
+  }
+}
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -33,86 +43,92 @@ const router = createRouter({
       path: '/import',
       name: 'import',
       component: ImportView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/wizard',
       name: 'wizard',
       component: ImportWizardView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       // ohne Parameter: Kachelübersicht, mit Parameter: Exportseite der Kachel (z. B. /export/schueler)
       path: '/export/:tile?',
       name: 'export',
       component: ExportView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'export' },
     },
     {
       path: '/schueler',
       name: 'schueler',
       component: SchuelerView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/lehrer',
       name: 'lehrer',
       component: LehrerView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/klassen',
       name: 'klassen',
       component: KlassenView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/jahrgaenge',
       name: 'jahrgaenge',
       component: JahrgaengeView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/faecher',
       name: 'faecher',
       component: FaecherView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/betriebe',
       name: 'betriebe',
       component: BetriebeView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/schuljahresabschnitte',
       name: 'schuljahresabschnitte',
       component: SchuljahresabschnitteView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/floskeln',
       name: 'floskeln',
       component: FloskelView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/ankreuzkompetenzen',
       name: 'ankreuzkompetenzen',
       component: AnkreuzkompetenzView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/ortsteile',
       name: 'ortsteile',
       component: OrtsteileView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/unterricht',
       name: 'unterricht',
       component: UnterrichtView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/teilleistungen',
+      name: 'teilleistungen',
+      component: TeilleistungenView,
+      meta: { requiresAuth: true, bereich: 'import' },
     },
     {
       path: '/hilfe',
@@ -127,6 +143,9 @@ router.beforeEach((to) => {
   const auth = useAuthStore()
   if (to.meta.requiresAuth && !auth.isConnected) {
     return { name: 'connect' }
+  }
+  if (to.meta.bereich && !auth.darfNutzen(to.meta.bereich)) {
+    return { name: auth.startRoute }
   }
 })
 

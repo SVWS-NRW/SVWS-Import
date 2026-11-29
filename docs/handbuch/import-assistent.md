@@ -5,6 +5,14 @@
 
 Sie führen einen geführten Import in klaren Schritten durch.
 
+## Aufruf
+
+Den Assistenten erreichen Sie über **„Import-Assistent“** oben in der Navigationsleiste, neben „Export“.
+
+## Verfügbare Module
+
+Nutzbar sind **Schüler-** und **Lehrerstammdaten**, **[Fächer](faecher-anlegen.md)**, **[Jahrgänge](jahrgaenge-anlegen.md)**, **[Klassen](klassen-anlegen.md)** und **[Betriebe](betriebe-anlegen.md)**.
+
 ## Schrittfolge im Assistenten
 
 1. Importmodul wählen und Datei hochladen
@@ -14,6 +22,8 @@ Sie führen einen geführten Import in klaren Schritten durch.
 5. Import senden und Ergebnis auswerten
 
 ## Hinweise zur Nutzung
+
+- **Ja/Nein-Angaben** werden in allen Importen gleich gelesen: `J`, `ja`, `true`, `1`, `x` bedeuten Ja, `N`, `nein`, `false`, `0` bedeuten Nein (Groß- und Kleinschreibung egal). Andere Werte werden als Fehler gemeldet.
 
 - Bei unklaren Fehlern zuerst die Quelldatei prüfen.
 - Kritische Felder immer manuell kontrollieren.

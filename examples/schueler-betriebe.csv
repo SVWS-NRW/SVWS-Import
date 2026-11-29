@@ -1,0 +1,5 @@
+"schuelerid";"nachname";"vorname";"geburtsdatum";"idBetrieb";"betrieb";"strasse";"hausnummer";"plz";"ort";"telefon";"ansprechpartner";"betreuungslehrer";"beschaeftigungsart";"ausbilder";"vertragsbeginn";"vertragsende";"praktikum";"erhaeltAnschreiben"
+"";"Yılmaz";"Fatima";"15.03.2012";"";"REWE Markt GmbH";"";"";"";"";"";"";"";"";"";"11.01.2027";"29.01.2027";"J";"N"
+"";"Wisniewski";"Marek";"22.09.2008";"";"Weber-IT Solutions";"";"";"42119";"Wuppertal";"+49 202 333300";"";"";"";"S. Weber";"01.08.2026";"31.07.2029";"N";"J"
+"";"Müller";"Anna";"12.04.2011";"";"Tischlerei Holzwerk Brandt GmbH";"Werkstraße";"4";"42103";"Wuppertal";"0202 778800";"";"";"";"";"11.01.2027";"29.01.2027";"J";""
+"";"Schmidt";"Thomas";"22.09.2012";"";"Holzwerk Brandt";"";"";"";"";"0202 / 77 88 00";"";"";"";"";"11.01.2027";"29.01.2027";"J";""

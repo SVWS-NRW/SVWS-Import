@@ -7,6 +7,7 @@ import { type FachImportRow } from '@/models/Faecher'
 import { type FloskelImportRow } from '@/models/Floskel'
 import type { BetriebImportRow, AnsprechpartnerImportRow } from '@/models/Betriebe'
 import type { OrtsteilImportRow } from '@/models/Ortsteile'
+import { PERSONALDATEN_FELDER } from '@/models/PersonImport'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { generateId } from './idHelper'
 
@@ -255,7 +256,7 @@ export async function parseLehrerCsv(file: File): Promise<{ rows: LehrerImportRo
             telefon: get(m, 'tel.festnetz', 'telfestnetz', 'telefon', 'phone', 'tel', 'festnetz'),
             telefonMobil: get(m, 'telefonmobil', 'mobiltelefon', 'handy', 'mobil', 'mobile', 'tel.mobil'),
             istSichtbar: get(m, 'istsichtbar', 'sichtbar', 'visible'),
-            istRelevantFuerStatistik: get(m, 'istrelevantfuerstatistik', 'statistik', 'relevantfuerstatistik'),
+            istRelevantFuerStatistik: get(m, 'istrelevantfuerstatistik', 'statistik', 'relevantfuerstatistik', 'statistikrelevant', 'statistik-relevant'),
             strassenname,
             hausnummer,
             hausnummerZusatz: get(m, 'hausnummerzusatz', 'hausnrz', 'adresszusatz'),
@@ -301,6 +302,12 @@ export async function parseKlassenCsv(file: File): Promise<KlasseImportRow[]> {
             klassenart:       get(m, 'klassenart'),
             gliederung:       get(m, 'gliederung'),
             fachklasse:       get(m, 'fachklasse'),
+            parallelitaet:    get(m, 'parallelitaet', 'parallelität'),
+            sortierung:       get(m, 'sortierung'),
+            teilstandort:     get(m, 'teilstandort'),
+            noteneingabeGesperrt:         get(m, 'noteneingabegesperrt'),
+            verwendungAnkreuzkompetenzen: get(m, 'verwendungankreuzkompetenzen'),
+            beginnSommersemester:         get(m, 'beginnsommersemester'),
             jahr:             get(m, 'jahr', 'schuljahr'),
             abschnitt:        get(m, 'abschnitt'),
           }
@@ -538,6 +545,8 @@ export async function parseAnkreuzkompetenzCsv(file: File): Promise<Ankreuzkompe
             jahrgang:       get(m, 'jahrgang', 'jg', 'jahrgangsstufe', 'stufe', 'jahrgaenge'),
             abschnitt:      get(m, 'abschnitt', 'hj', 'halbjahr'),
             istASV:         get(m, 'istasv', 'asv', 'arbeitsundsozialverhalten'),
+            istAktiv:       get(m, 'istaktiv', 'aktiv'),
+            istSichtbar:    get(m, 'istsichtbar', 'sichtbar'),
             sortierung:     get(m, 'sortierung', 'sort'),
             schulgliederung: get(m, 'schulgliederung', 'gliederung'),
           }
@@ -574,18 +583,20 @@ export function parseSchuelerSchulbesuchCsv(file: File): Promise<import('@/model
               _entlassungGrundStatus: 'empty' as const,
               _entlassJahrgangStatus: 'empty' as const,
               _hoechsterAbschlussStatus: 'empty' as const,
+              _entlassAbschlussStatus: 'empty' as const,
+              _herkunftStatus: 'empty' as const,
+              _versetzungStatus: 'empty' as const,
               _uebergangsempfehlungStatus: 'empty' as const,
-              _vorigeAbschlussartBerufsbildendStatus: 'empty' as const,
               // Suchschlüssel
               nachname:     get(m, 'nachname', 'name', 'familienname'),
               vorname:      get(m, 'vorname', 'firstname', 'rufname'),
               geburtsdatum: normalisiereDatum(get(m, 'geburtsdatum', 'geburtstag', 'birthdate', 'birthday', 'geb')),
               // Vorige Schule — enthält Schulnummer, wird vor dem Upload in DB-ID aufgelöst
               vorherigeSchule:           get(m, 'vorherigeschule', 'idvorherigeschule', 'vorherigeschuleid', 'vorherige schule'),
-              vorigeAllgHerkunft:        get(m, 'vorigeallgherkunft', 'herkunft', 'herkunftsart', 'schulformvorher'),
+              vorigeAllgHerkunft:        get(m, 'vorigeallgherkunft', 'herkunft', 'schulformvorher'),
               vorigeEntlassdatum:        normalisiereDatum(get(m, 'vorigeentlassdatum', 'entlassdatumvorher')),
               vorigeEntlassjahrgang:     get(m, 'vorigeentlassjahrgang', 'jahrgangvorher'),
-              vorigeArtLetzteVersetzung: get(m, 'vorigeartletzteversetzung', 'versetzungsart', 'letzteversetzung'),
+              vorigeArtLetzteVersetzung: get(m, 'vorigeartletzteversetzung', 'versetzungsart', 'letzteversetzung', 'herkunftsart'),
               vorigeEntlassgrundID:      get(m, 'vorigeentlassgrundid', 'vorigeentlassgrund', 'entlassgrundvorher'),
               vorigeBemerkung:           get(m, 'vorigebemerkung', 'bemerkung'),
               vorigeAbschlussartID:              get(m, 'vorigeabschlussartid', 'vorigeabschlussartallgemeinbildend', 'vorigeabschlussart', 'abschlussartvorher', 'abschlussvorher'),
@@ -721,4 +732,469 @@ export async function istErzieherDatei(file: File): Promise<boolean> {
   const kopf = (await file.slice(0, 4096).text()).replace(/^﻿/, '').split(/\r?\n/)[0] ?? ''
   const spalten = kopf.split(/[;|,\t]/).map(s => normalizeKey(s.replace(/"/g, '').trim()))
   return spalten.some(s => ['erzieherart', 'nachname1', 'nachname1.person'].includes(s))
+}
+
+/**
+ * Lernabschnittsdaten — unterstützt die neue CSV (schueler-lernabschnitte.csv) und den
+ * Schild-NRW-Export SchuelerLernabschnittsdaten.dat (Pipe-getrennt, Spalten „Jahr“, „Abschnitt“, „SummeFehlstd“ usw.).
+ */
+export function parseSchuelerLernabschnittCsv(file: File): Promise<import('@/models/SchuelerLernabschnitt').SchuelerLernabschnittImportRow[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      // Schild-Exporte beginnen mit BOM — sonst heißt die erste Spalte "﻿Nachname"
+      transformHeader: (h) => h.replace(/^﻿/, ''),
+      complete(results) {
+        try {
+          const rows = results.data.map((record) => {
+            const m = buildLookup(record)
+            const t = (...keys: string[]) => get(m, ...keys).trim()
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _schuelerId: null,
+              _lookupStatus: 'pending' as const,
+              _idSchuljahresabschnitt: null,
+              // Schüler (Schüler-ID optional, z. B. aus dem Schülerexport)
+              schuelerId:   t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              nachname:     t('nachname', 'name', 'familienname'),
+              vorname:      t('vorname', 'rufname'),
+              geburtsdatum: normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
+              // Abschnitt (Schild: „Jahr“; „2021/22“ wird auf 2021 gekürzt)
+              schuljahr: t('schuljahr', 'jahr').replace(/^(\d{4}).*$/, '$1'),
+              abschnitt: t('abschnitt', 'halbjahr'),
+              wechselNr: t('wechselnr', 'wechselnummer'),
+              // Zuordnung
+              jahrgang:          t('jahrgang'),
+              klasse:            t('klasse'),
+              tutor:             t('tutor', 'klassenlehrer', 'klassenlehrerin'),
+              schulgliederung:   t('schulgliederung', 'gliederung', 'bildungsgang'),
+              organisationsform: t('organisationsform', 'orgform'),
+              klassenart:        t('klassenart'),
+              // Förderung
+              foerderschwerpunkt1: t('foerderschwerpunkt', 'förderschwerpunkt', 'foerderschwerpunkt1', 'förderschwerpunkt1'),
+              foerderschwerpunkt2: t('foerderschwerpunkt2', 'förderschwerpunkt2', '2.förderschwerpunkt', '2.foerderschwerpunkt'),
+              schwerbehinderung:   t('schwerbehinderung', 'schwerstbehinderung'),
+              // Bewertung
+              gewertet:       t('gewertet', 'wertung'),
+              wiederholung:   t('wiederholung'),
+              versetzung:     t('versetzung', 'versetzungsvermerk'),
+              abschlussart:   t('abschlussart', 'abschluss'),
+              datumKonferenz: normalisiereDatum(t('konferenzdatum', 'datumkonferenz')),
+              datumZeugnis:   normalisiereDatum(t('zeugnisdatum', 'datumzeugnis')),
+              zeugnisart:     t('zeugnisart'),
+              // Fehlstunden
+              fehlstundenGesamt:         t('fehlstunden', 'fehlstundengesamt', 'summefehlstd'),
+              fehlstundenUnentschuldigt: t('fehlstundenunentschuldigt', 'summefehlstdunentschuldigt'),
+              fehlstundenGrenzwert:      t('fehlstundengrenzwert'),
+              // Zeitraum
+              datumAnfang: normalisiereDatum(t('datumvon', 'datumanfang', 'beginn')),
+              datumEnde:   normalisiereDatum(t('datumbis', 'datumende', 'ende')),
+              // Nur Anzeige
+              abschlussAllgemein:     t('abschlussallgemein', 'allg.bildenderabschluss'),
+              abschlussBerufsbildend: t('abschlussberufsbildend', 'berufsbez.abschluss'),
+            }
+          })
+          resolve(rows)
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}
+
+/**
+ * Erkennt eine Lernabschnitts-Datei (neue CSV oder SchuelerLernabschnittsdaten.dat): Schuljahr + Abschnitt
+ * und mindestens zwei typische Bewertungsspalten. Schuljahr + Abschnitt allein reichen nicht —
+ * die stehen auch in SchuelerBasisdaten.dat, Klassen- und Unterrichtsdateien.
+ */
+export async function istLernabschnittDatei(file: File): Promise<boolean> {
+  const kopf = (await file.slice(0, 4096).text()).replace(/^﻿/, '').split(/\r?\n/)[0] ?? ''
+  const spalten = kopf.split(/[;|,\t]/).map(s => normalizeKey(s.replace(/"/g, '').trim()))
+  const typisch = ['wertung', 'gewertet', 'wiederholung', 'versetzung', 'konferenzdatum', 'zeugnisdatum', 'summefehlstd', 'fehlstundengesamt']
+  return spalten.includes('abschnitt')
+    && (spalten.includes('jahr') || spalten.includes('schuljahr'))
+    && spalten.filter(s => typisch.includes(s)).length >= 2
+}
+
+type Spaltenleser = (...keys: string[]) => string
+
+/** Zeilen, die Angaben zu vorhandenen Schülern oder Lehrkräften ändern; felder liest die fachlichen Spalten */
+function parsePersonZeilen<F extends object>(file: File, person: import('@/models/PersonImport').PersonArt, felder: (t: Spaltenleser) => F) {
+  return new Promise<(import('@/models/PersonImport').PersonImportZeile & F)[]>((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          resolve(results.data.map((record) => {
+            const m = buildLookup(record)
+            const t: Spaltenleser = (...keys) => get(m, ...keys).trim()
+            const schueler = person === 'schueler'
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _personId: null,
+              _lookupStatus: 'pending' as const,
+              personId: schueler
+                ? t('schuelerid', 'schülerid', 'idschueler', 'idschüler')
+                : t('lehrerid', 'idlehrer'),
+              nachname:     t('nachname', 'name', 'familienname'),
+              vorname:      t('vorname', 'rufname'),
+              geburtsdatum: schueler ? normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')) : '',
+              kuerzel:      schueler ? '' : t('kuerzel', 'kürzel', 'lehrerkuerzel', 'lehrerkürzel'),
+              ...felder(t),
+            }
+          }))
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}
+
+/**
+ * Einwilligungen bzw. Lernplattform-Zustimmungen — eine Zeile je Person und Katalogeintrag.
+ * eintragSpalten/idSpalten: Spaltennamen für Name bzw. ID der Einwilligungsart oder Lernplattform.
+ */
+export function parseZustimmungCsv(
+  file: File,
+  person: import('@/models/PersonImport').PersonArt,
+  eintragSpalten: string[],
+  idSpalten: string[],
+): Promise<import('@/models/PersonImport').ZustimmungImportRow[]> {
+  return parsePersonZeilen(file, person, t => ({
+    _idEintrag: null,
+    eintragId:  t(...idSpalten),
+    eintrag:    t(...eintragSpalten),
+    abgefragt:  t('abgefragt', 'einwilligungabgefragt'),
+    zugestimmt: t('zugestimmt', 'einwilligungnutzung'),
+  }))
+}
+
+const abschnittBezug = (t: Spaltenleser) => ({
+  // „2026/27“ wird auf 2026 gekürzt
+  schuljahr: t('schuljahr', 'jahr').replace(/^(\d{4}).*$/, '$1'),
+  abschnitt: t('abschnitt', 'halbjahr'),
+  _idSchuljahresabschnitt: null,
+})
+
+/** Grunddaten von Lehrkräften je Schuljahresabschnitt */
+export function parseLehrerAbschnittsdatenCsv(file: File): Promise<import('@/models/LehrerAbschnitt').AbschnittsdatenImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    ...abschnittBezug(t),
+    pflichtstundensoll: t('pflichtstundensoll', 'pflichtstunden'),
+    rechtsverhaeltnis:  t('rechtsverhaeltnis', 'rechtsverhältnis'),
+    beschaeftigungsart: t('beschaeftigungsart', 'beschäftigungsart'),
+    einsatzstatus:      t('einsatzstatus'),
+    stammschulnummer:   t('stammschulnummer', 'stammschulnr', 'stammschule'),
+    _ids: {},
+  }))
+}
+
+/** Anrechnungen, Mehr-, Minderleistungen und Funktionen — eine Zeile je Eintrag */
+export function parseLehrerEintraegeCsv(file: File): Promise<import('@/models/LehrerAbschnitt').LehrerEintragImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    ...abschnittBezug(t),
+    art:        t('art'),
+    grund:      t('grund', 'funktion'),
+    idFunktion: t('idfunktion'),
+    anzahl:     t('anzahl', 'stunden'),
+    _art: null,
+    _idGrund: null,
+  }))
+}
+
+/** Lehrämter, Lehrbefähigungen und Fachrichtungen — eine Zeile je Eintrag */
+export function parseLehraemterCsv(file: File): Promise<import('@/models/LehrerQualifikation').LehramtImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    lehramt:     t('lehramt'),
+    art:         t('art'),
+    schluessel:  t('schluessel', 'schlüssel'),
+    anerkennung: t('anerkennung', 'anerkennungsgrund'),
+    _auftrag: null,
+  }))
+}
+
+/** Unterrichtsfächer von Lehrkräften — eine Zeile je Fach */
+export function parseUnterrichtsfaecherCsv(file: File): Promise<import('@/models/LehrerQualifikation').UnterrichtsfachImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => ({
+    fach:       t('fach', 'fachkuerzel', 'fachkürzel'),
+    idFach:     t('idfach'),
+    sek1:       t('sek1', 'seki', 'istsek1'),
+    sek2:       t('sek2', 'sekii', 'istsek2'),
+    bemerkung:  t('bemerkung'),
+    gueltigVon: normalisiereDatum(t('gueltigvon', 'gültigvon')),
+    gueltigBis: normalisiereDatum(t('gueltigbis', 'gültigbis')),
+    _idFach: null,
+  }))
+}
+
+/** Personaldaten von Lehrkräften; die Spaltennamen entsprechen denen des Lehrerexports oder den Bezeichnungen */
+export function parseLehrerPersonaldatenCsv(file: File): Promise<import('@/models/PersonImport').PersonaldatenImportRow[]> {
+  return parsePersonZeilen(file, 'lehrer', t => Object.fromEntries(
+    PERSONALDATEN_FELDER.map(({ key, label, art }) => {
+      const wert = t(key, label)
+      return [key, art === 'datum' ? normalisiereDatum(wert) : wert]
+    }),
+  ) as Record<import('@/models/PersonImport').PersonaldatenFeld, string>)
+}
+
+/** Vermerke zu Schülern — eine Zeile je Vermerk, auch aus dem Schild-Export SchuelerVermerke.dat */
+export function parseSchuelerVermerkCsv(file: File): Promise<import('@/models/SchuelerVermerk').SchuelerVermerkImportRow[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          const rows = results.data.map((record) => {
+            const m = buildLookup(record)
+            const t = (...keys: string[]) => get(m, ...keys).trim()
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _schuelerId: null,
+              _lookupStatus: 'pending' as const,
+              _idVermerkart: null,
+              _neueArt: null,
+              schuelerId:   t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              nachname:     t('nachname', 'name', 'familienname'),
+              vorname:      t('vorname', 'rufname'),
+              geburtsdatum: normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
+              vermerkartId: t('idvermerkart'),
+              vermerkart:   t('vermerkart'),
+              bemerkung:    t('vermerk', 'bemerkung', 'text'),
+              datum:        normalisiereDatum(t('datum')),
+            }
+          })
+          resolve(rows)
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}
+
+// ── Sprachen ─────────────────────────────────────────────────────────────────
+
+type Spaltenwerte = (...keys: string[]) => string
+
+/** Gemeinsames Einlesen mit Angaben zum Schüler; felder liefert die Spalten der jeweiligen Datenart */
+function parseSchuelerZeilen<F extends object>(file: File, felder: (t: Spaltenwerte) => F) {
+  return new Promise<(import('@/models/SchuelerImportZeile').SchuelerImportZeile & F)[]>((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          resolve(results.data.map((record) => {
+            const m = buildLookup(record)
+            const t: Spaltenwerte = (...keys) => get(m, ...keys).trim()
+            return {
+              _id: generateId(),
+              _valid: false,
+              _errors: [] as string[],
+              _fehlerFelder: [] as string[],
+              _sent: false,
+              _schuelerId: null,
+              _lookupStatus: 'pending' as const,
+              schuelerId:     t('schuelerid', 'schülerid', 'idschueler', 'idschüler'),
+              nachname:       t('nachname', 'name', 'familienname'),
+              vorname:        t('vorname', 'rufname'),
+              geburtsdatum:   normalisiereDatum(t('geburtsdatum', 'geburtstag', 'geb')),
+              ...felder(t),
+            }
+          }))
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
+}
+
+const sprachFelder = (t: Spaltenwerte) => ({
+  sprache:        t('sprache', 'fach'),
+  referenzniveau: t('referenzniveau', 'gerniveau'),
+})
+
+/** Sprachenfolge — neue CSV oder Schild-Export SchuelerSprachenfolgen.dat (Spalten „Fach“, „Jahrgang von“ …) */
+export function parseSprachbelegungCsv(file: File): Promise<import('@/models/SchuelerSprache').SprachbelegungImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => ({
+    ...sprachFelder(t),
+    reihenfolge:    t('reihenfolge'),
+    jahrgangVon:    t('jahrgangvon', 'belegungvonjahrgang'),
+    abschnittVon:   t('abschnittvon', 'belegungvonabschnitt'),
+    jahrgangBis:    t('jahrgangbis', 'belegungbisjahrgang'),
+    abschnittBis:   t('abschnittbis', 'belegungbisabschnitt'),
+    kleinesLatinum: t('kleineslatinum', 'hatkleineslatinum'),
+    latinum:        t('latinum', 'hatlatinum'),
+    graecum:        t('graecum', 'hatgraecum'),
+    hebraicum:      t('hebraicum', 'hathebraicum'),
+    nachweis:       t('nachweis', 'istnachweis'),
+  }))
+}
+
+/** Sprachprüfungen: herkunftssprachlicher Unterricht und Feststellungsprüfungen */
+export function parseSprachpruefungCsv(file: File): Promise<import('@/models/SchuelerSprache').SprachpruefungImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => ({
+    ...sprachFelder(t),
+    pruefungsart:       t('pruefungsart', 'prüfungsart'),
+    jahrgang:           t('jahrgang'),
+    pruefungsdatum:     normalisiereDatum(t('pruefungsdatum', 'prüfungsdatum')),
+    anspruchsniveau:    t('anspruchsniveau', 'anspruchsniveauid'),
+    note:               t('note'),
+    zeugnisbezeichnung: t('zeugnisbezeichnung'),
+    ersetztErste:       t('ersetzterstefremdsprache', 'kannerstepflichtfremdspracheersetzen'),
+    ersetztZweite:      t('ersetztzweitefremdsprache', 'kannzweitepflichtfremdspracheersetzen'),
+    ersetztWahlpflicht: t('ersetztwahlpflichtfremdsprache', 'kannwahlpflichtfremdspracheersetzen'),
+    fortgefuehrt:       t('alsfortgefuehrtesprache', 'alsfortgeführtesprache', 'kannbelegungalsfortgefuehrtespracheerlauben'),
+  }))
+}
+
+/** Erkennt an der Kopfzeile, ob eine Sprachdatei Prüfungen oder die Sprachenfolge enthält; null = unklar */
+export async function erkenneSprachDatei(file: File): Promise<'belegungen' | 'pruefungen' | null> {
+  const kopf = (await file.slice(0, 4096).text()).replace(/^\uFEFF/, '').split(/\r?\n/)[0] ?? ''
+  const spalten = kopf.split(/[;|,\t]/).map(s => normalizeKey(s.replace(/"/g, '').trim()))
+  if (spalten.some(s => ['pruefungsart', 'prüfungsart'].includes(s))) return 'pruefungen'
+  if (spalten.some(s => ['reihenfolge', 'jahrgangvon', 'abschnittvon', 'belegungvonjahrgang'].includes(s))) return 'belegungen'
+  return null
+}
+
+/** KAoA-Einträge — Schild-NRW hat dafür keinen Export, das Format ist eigens für SVWS-Import festgelegt */
+export function parseKAoACsv(file: File): Promise<import('@/models/SchuelerKAoA').KAoAImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => ({
+    schuljahr:       t('schuljahr', 'jahr').replace(/^(\d{4}).*$/, '$1'),
+    abschnitt:       t('abschnitt', 'halbjahr'),
+    zusatzmerkmal:   t('zusatzmerkmal'),
+    anschlussoption: t('anschlussoption'),
+    berufsfeld:      t('berufsfeld'),
+    ebene4:          t('ebene4'),
+    bemerkung:       t('bemerkung'),
+    _jahrgang:       '',
+  }))
+}
+
+/** Telefonnummern — neue CSV oder Schild-Export SchuelerTelefonnummern.dat (Spalten „Telefonnr.“ und „Art“) */
+export function parseTelefonCsv(file: File): Promise<import('@/models/SchuelerTelefon').SchuelerTelefonImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => ({
+    telefonartId:  t('idtelefonart', 'telefonartid'),
+    telefonart:    t('telefonart', 'art'),
+    telefonnummer: t('telefonnummer', 'telefonnr.', 'telefon', 'nummer'),
+    bemerkung:     t('bemerkung'),
+    gesperrt:      t('gesperrt', 'istgesperrt'),
+    sortierung:    t('sortierung'),
+    _neueArt:      null,
+    _entscheidung: null,
+  }))
+}
+
+/** Betriebe beim Schüler (Ausbildung, Praktikum); Adresse und Telefon dienen dem Vergleich und dem Anlegen */
+export function parseSchuelerBetriebeCsv(file: File): Promise<import('@/models/SchuelerBetrieb').SchuelerBetriebImportRow[]> {
+  return parseSchuelerZeilen(file, (t) => {
+    const strasseRaw = t('strasse', 'straße', 'betriebstrasse')
+    const hnr = t('hausnummer', 'hausnr', 'hnr')
+    const [strasse, hausnummer] = hnr ? [strasseRaw, hnr] : splitStrasseHausnummer(strasseRaw)
+    return {
+      betriebId:          t('idbetrieb', 'betriebid'),
+      betrieb:            t('betrieb', 'betriebname', 'betriebsname', 'firma'),
+      strasse,
+      hausnummer,
+      plz:                t('plz', 'postleitzahl'),
+      ort:                t('ort'),
+      telefon:            t('telefon', 'telefonnummer', 'betriebtelefon', 'tel'),
+      ansprechpartner:    t('ansprechpartner'),
+      betreuungslehrer:   t('betreuungslehrer', 'betreuungslehrkraft'),
+      beschaeftigungsart: t('beschaeftigungsart', 'beschäftigungsart'),
+      nameAusbilder:      t('ausbilder', 'nameausbilder', 'betreuer'),
+      vertragsbeginn:     normalisiereDatum(t('vertragsbeginn')),
+      vertragsende:       normalisiereDatum(t('vertragsende')),
+      istPraktikum:       t('praktikum', 'istpraktikum'),
+      erhaeltAnschreiben: t('erhaeltanschreiben', 'erhältanschreiben', 'anschreiben'),
+      _neuerBetrieb:      null,
+      _entscheidung:      null,
+    }
+  })
+}
+
+/**
+ * Teilleistungsarten — CSV mit „bezeichnung“, „sortierung“, „sichtbar“ oder der Schild-Export
+ * SchuelerTeilleistungen.dat. Aus ihm werden nur die verschiedenen Werte der Spalte „Teilleistung“
+ * übernommen; Angaben zu Schülern werden nicht gespeichert.
+ */
+export function parseTeilleistungsartenCsv(file: File): Promise<import('@/models/Teilleistungsart').TeilleistungsartImportRow[]> {
+  return new Promise((resolve, reject) => {
+    Papa.parse<Record<string, string>>(file, {
+      header: true,
+      skipEmptyLines: true,
+      delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+      transformHeader: (h) => h.replace(/^\uFEFF/, ''),
+      complete(results) {
+        try {
+          const lookups = results.data.map(buildLookup)
+          const zeile = (bezeichnung: string, sortierung = '', sichtbar = '') => ({
+            _id: generateId(),
+            _valid: false,
+            _errors: [] as string[],
+            _sent: false,
+            _vorhanden: false,
+            bezeichnung,
+            sortierung,
+            sichtbar,
+          })
+          const spalten = new Set(lookups.flatMap(m => [...m.keys()]))
+          if (!spalten.has('bezeichnung') && spalten.has('teilleistung')) {
+            const namen = new Set(lookups.map(m => get(m, 'teilleistung').trim()).filter(Boolean))
+            resolve([...namen].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).map(n => zeile(n)))
+          } else if (spalten.has('bezeichnung')) {
+            resolve(lookups.map(m => zeile(
+              get(m, 'bezeichnung').trim(),
+              get(m, 'sortierung').trim(),
+              get(m, 'sichtbar', 'istsichtbar').trim(),
+            )))
+          } else {
+            reject(new Error('Die Datei hat weder eine Spalte „bezeichnung“ noch „Teilleistung“'))
+          }
+        } catch (e) {
+          reject(e)
+        }
+      },
+      error(err) {
+        reject(new Error(`CSV-Fehler: ${err.message}`))
+      },
+    })
+  })
 }

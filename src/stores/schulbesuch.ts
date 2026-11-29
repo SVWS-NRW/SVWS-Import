@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
 import {
@@ -16,8 +17,9 @@ import {
   type SchulenKatalogEintrag,
 } from '@/services/svwsService'
 import { fetchAllinoneSchulenKataloge, type JahrgangKatalogEintrag } from '@/services/katalogService'
-import { type SchuelerSchulbesuchImportRow, schulbesuchImportToApiPatch } from '@/models/SchuelerSchulbesuch'
+import { type SchuelerSchulbesuchImportRow, schulbesuchImportToApiPatch, parseAbschluss, loeseHerkunftAuf } from '@/models/SchuelerSchulbesuch'
 import { normalisiereDatum } from '@/utils/csvParser'
+import type { HerkunftKataloge } from '@/models/Herkunft'
 
 function lookupKey(nachname: string, vorname: string, geburtsdatum: string): string {
   return `${nachname.toLowerCase().trim()}||${vorname.toLowerCase().trim()}||${geburtsdatum.trim()}`
@@ -42,6 +44,7 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
   const schulabschlussBerufsbildendSet     = ref<Set<string>>(new Set())
   const uebergangsempfehlungMap            = ref<Map<string, number>>(new Map())
   const schulformSchule                    = ref<string | null>(null)
+  const herkunftKataloge = ref<HerkunftKataloge>({ herkunftsarten: [], herkunftSchulform: [], herkunftSonstige: [] })
   const kindergaertenMap                   = ref<Map<string, number>>(new Map())
   const lookupLoaded = ref(false)
   const lookupLoading = ref(false)
@@ -96,6 +99,7 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
       schulabschlussBerufsbildendSet.value     = allinoneKataloge.schulabschlussBerufsbildendSet
       uebergangsempfehlungMap.value            = allinoneKataloge.uebergangsempfehlungMap
       schulformSchule.value                    = stammdaten?.schulform ?? null
+      herkunftKataloge.value                   = allinoneKataloge.herkunft
 
       const kgMap = new Map<string, number>()
       for (const kg of kindergaerten) {
@@ -159,19 +163,6 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
               : 'valid'
         }
 
-        const isBerufsbildend = sfKuerzel === 'BK' || sfKuerzel === 'SB'
-        const bbAbschluss = row.vorigeAbschlussartBerufsbildend?.trim()
-        if (!bbAbschluss) {
-          row._vorigeAbschlussartBerufsbildendStatus = 'empty'
-        } else if (!isBerufsbildend) {
-          row._vorigeAbschlussartBerufsbildendStatus = 'ignored'
-        } else {
-          row._vorigeAbschlussartBerufsbildendStatus =
-            schulabschlussBerufsbildendSet.value.size === 0 || schulabschlussBerufsbildendSet.value.has(bbAbschluss)
-              ? 'valid'
-              : 'invalid'
-        }
-
         const validateGrund = (raw: string) => {
           if (!raw.trim()) return 'empty' as const
           const id = parseInt(raw.trim(), 10)
@@ -190,14 +181,19 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
             : 'invalid'
         }
 
-        const abschluss = row.schluesselHoechsterSchulabschluss?.trim()
-        if (!abschluss) {
-          row._hoechsterAbschlussStatus = 'empty'
-        } else {
-          row._hoechsterAbschlussStatus = schulabschlussAllgemeinbildendSet.value.size === 0 || schulabschlussAllgemeinbildendSet.value.has(abschluss)
-            ? 'valid'
-            : 'invalid'
+        // Leere Kataloge (nicht ladbar) → nur das Format prüfen, den Rest entscheidet der Server
+        const validateAbschluss = (raw: string | undefined) => {
+          if (!raw?.trim()) return 'empty' as const
+          const teile = parseAbschluss(raw)
+          if (!teile) return 'invalid' as const
+          const allgemein = schulabschlussAllgemeinbildendSet.value
+          const beruf = schulabschlussBerufsbildendSet.value
+          if (allgemein.size > 0 && !allgemein.has(teile.allgemeinbildend)) return 'invalid' as const
+          if (teile.berufsbildend && beruf.size > 0 && !beruf.has(teile.berufsbildend)) return 'invalid' as const
+          return 'valid' as const
         }
+        row._hoechsterAbschlussStatus = validateAbschluss(row.schluesselHoechsterSchulabschluss)
+        row._entlassAbschlussStatus   = validateAbschluss(row.entlassungAbschlussartID)
 
         const ueKuerzel = row.kuerzelGrundschuleUebergangsempfehlung?.trim()
         if (!ueKuerzel) {
@@ -219,6 +215,12 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
         }
       }
       const errors: string[] = []
+      if (lookupLoaded.value) {
+        const herkunft = loeseHerkunftAuf(row, herkunftKataloge.value)
+        row._herkunftStatus = herkunft.herkunftStatus
+        row._versetzungStatus = herkunft.versetzungStatus
+        errors.push(...herkunft.fehler)
+      }
       if (!row.nachname.trim())     errors.push('Nachname fehlt')
       if (!row.vorname.trim())      errors.push('Vorname fehlt')
       if (!row.geburtsdatum.trim()) errors.push('Geburtsdatum fehlt')
@@ -231,12 +233,22 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
         errors.push(`Entlassgrund diese Schule "${row.entlassungGrundID.trim()}" ist keine gültige ID`)
       if (row._entlassJahrgangStatus === 'invalid')
         errors.push(`Entlassjahrgang "${row.entlassjahrgang.trim()}" ist kein gültiges Kürzel für diese Schule`)
+      const abschlussHinweis = 'ist ungültig (erwartet z. B. „D“ oder „3D“)'
       if (row._hoechsterAbschlussStatus === 'invalid')
-        errors.push(`Höchster Abschluss "${row.schluesselHoechsterSchulabschluss.trim()}" ist kein gültiger Schlüssel`)
+        errors.push(`Höchster Abschluss "${row.schluesselHoechsterSchulabschluss.trim()}" ${abschlussHinweis}`)
+      if (row._entlassAbschlussStatus === 'invalid')
+        errors.push(`Abschluss bei Entlassung "${row.entlassungAbschlussartID.trim()}" ${abschlussHinweis}`)
+      const hoechster = row.schluesselHoechsterSchulabschluss?.trim().toUpperCase()
+      const beiEntlassung = row.entlassungAbschlussartID?.trim().toUpperCase()
+      if (hoechster && beiEntlassung && hoechster !== beiEntlassung)
+        errors.push(`Höchster Abschluss "${hoechster}" und Abschluss bei Entlassung "${beiEntlassung}" widersprechen sich (beide meinen denselben Wert)`)
       if (row._uebergangsempfehlungStatus === 'invalid')
         errors.push(`Übergangsempfehlung "${row.kuerzelGrundschuleUebergangsempfehlung.trim()}" ist kein gültiges Kürzel`)
-      if (row._vorigeAbschlussartBerufsbildendStatus === 'invalid')
-        errors.push(`Berufsbildender Abschluss vorige Schule "${row.vorigeAbschlussartBerufsbildend.trim()}" ist kein gültiger Schlüssel`)
+      errors.push(...jaNeinFehler([
+        [row.aufnehmendBestaetigt, 'Wechsel bestätigt'],
+        [row.verpflichtungSprachfoerderkurs, 'Sprachförderpflicht'],
+        [row.teilnahmeSprachfoerderkurs, 'Sprachförderteilnahme'],
+      ]))
       row._errors = errors
       row._valid = errors.length === 0
     }
@@ -329,12 +341,8 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
 
       const patch = schulbesuchImportToApiPatch(row)
       if (idVorherigeSchule !== undefined) patch.idVorherigeSchule = idVorherigeSchule
+      Object.assign(patch, loeseHerkunftAuf(row, herkunftKataloge.value).patch)
 
-      const sfSchluesselUpload = schulnr ? schulenVerzeichnisMap.value.get(schulnr)?.SF : undefined
-      const sfKuerzelUpload = sfSchluesselUpload ? schulformKuerzelMap.value.get(sfSchluesselUpload) : undefined
-      const bbAbschlussUpload = row.vorigeAbschlussartBerufsbildend?.trim()
-      if ((sfKuerzelUpload === 'BK' || sfKuerzelUpload === 'SB') && bbAbschlussUpload)
-        patch.schluesselAbschlussartBerufsbildendVorherigeSchule = bbAbschlussUpload
       if (idAufnehmendeSchule !== undefined) patch.idAufnehmendeSchule = idAufnehmendeSchule
       const jgKuerzel = row.entlassjahrgang?.trim()
       if (jgKuerzel) {

@@ -1,3 +1,4 @@
+import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
 import { type SchuelerImportRow } from '@/models/Schueler'
@@ -7,12 +8,16 @@ import {
   updateSchueler,
   fetchSchuelerAktuell,
   buildKlassenMap,
+  buildJahrgangJeKlasseMap,
   fetchKlassenDetails,
   buildJahrgaengeMap,
   fetchJahrgaenge,
+  ladeSchuelerZuordnungKataloge,
   type SchuelerKataloge,
 } from '@/services/svwsService'
 import { loadKataloge } from '@/services/katalogService'
+import { useSchuleStore } from '@/stores/schule'
+import { abschnittLabel } from '@/models/Schule'
 
 /** Umgang mit Schülern, die bereits in der Datenbank vorhanden sind */
 export type SchuelerDuplikatModus = 'ueberspringen' | 'ueberschreiben' | 'neu'
@@ -22,6 +27,8 @@ export interface SchuelerUploadErgebnis {
   updated: number
   skipped: number
   failed: number
+  /** Gleichlautende Fehlermeldungen zusammengefasst, häufigste zuerst */
+  ursachen: { meldung: string; anzahl: number }[]
 }
 
 const norm = (v: string | null | undefined) => (v ?? '').trim().toLowerCase()
@@ -67,6 +74,14 @@ export const useSchuelerStore = defineStore('schueler', () => {
     if (row.geburtsdatum && !/^\d{4}-\d{2}-\d{2}$/.test(row.geburtsdatum)) {
       errors.push('Geburtsdatum muss im Format YYYY-MM-DD sein')
     }
+    errors.push(...jaNeinFehler([
+      [row.druckeKonfessionAufZeugnisse, 'Konfession auf Zeugnis'],
+      [row.hatMigrationshintergrund, 'Migrationshintergrund'],
+      [row.hatMasernimpfnachweis, 'Masernimpfnachweis'],
+      [row.keineAuskunftAnDritte, 'Keine Auskunft an Dritte'],
+      [row.erhaeltSchuelerBAFOEG, 'Schüler-BAföG'],
+      [row.erhaeltMeisterBAFOEG, 'Meister-BAföG'],
+    ]))
     rows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 
@@ -102,7 +117,18 @@ export const useSchuelerStore = defineStore('schueler', () => {
     selectedIds: Set<string> | undefined,
     modus: SchuelerDuplikatModus,
   ): Promise<SchuelerUploadErgebnis> {
-    const ergebnis: SchuelerUploadErgebnis = { sent: 0, updated: 0, skipped: 0, failed: 0 }
+    const ergebnis: SchuelerUploadErgebnis = { sent: 0, updated: 0, skipped: 0, failed: 0, ursachen: [] }
+    const jeUrsache = new Map<string, number>()
+    function zaehleFehler(meldung: string): void {
+      ergebnis.failed++
+      jeUrsache.set(meldung, (jeUrsache.get(meldung) ?? 0) + 1)
+    }
+    function fasseUrsachenZusammen(): SchuelerUploadErgebnis {
+      ergebnis.ursachen = [...jeUrsache]
+        .map(([meldung, anzahl]) => ({ meldung, anzahl }))
+        .sort((a, b) => b.anzahl - a.anzahl)
+      return ergebnis
+    }
     const useSelection = selectedIds !== undefined && selectedIds.size > 0
     uploading.value = true
 
@@ -123,10 +149,16 @@ export const useSchuelerStore = defineStore('schueler', () => {
         fetchJahrgaenge(),
       ])
       kataloge.klassen    = buildKlassenMap(klassen)
+      kataloge.jahrgangJeKlasse = buildJahrgangJeKlasseMap(klassen)
       kataloge.jahrgaenge = buildJahrgaengeMap(jahrgaenge)
     } catch {
       // Klassen/Jahrgänge nicht verfügbar — Zuordnungen werden übersprungen
     }
+
+    Object.assign(kataloge, await ladeSchuelerZuordnungKataloge())
+    const abschnitt = useSchuleStore().abschnittForId(idSchuljahresabschnitt.value)
+    kataloge.schuljahr = abschnitt?.schuljahr
+    kataloge.abschnittBezeichnung = abschnitt && abschnittLabel(abschnitt)
 
     // Vorhandene Schüler für die Duplikaterkennung; ohne diese Liste wäre „Überspringen“ wirkungslos → abbrechen
     const byKey = new Map<string, number[]>()
@@ -144,10 +176,10 @@ export const useSchuelerStore = defineStore('schueler', () => {
         const msg = `Vorhandene Schüler konnten nicht geladen werden: ${e instanceof Error ? e.message : 'unbekannter Fehler'}`
         rows.value = rows.value.map(r => {
           if (!r._valid || r._sent || (useSelection && !selectedIds!.has(r._id))) return r
-          ergebnis.failed++
+          zaehleFehler(msg)
           return { ...r, _result: undefined, _errors: [msg] }
         })
-        return ergebnis
+        return fasseUrsachenZusammen()
       }
     }
 
@@ -182,7 +214,7 @@ export const useSchuelerStore = defineStore('schueler', () => {
         const { ids, fehler } = findeVorhandene(row)
         if (fehler) {
           updated[i] = { ...row, _result: undefined, _errors: [fehler] }
-          ergebnis.failed++
+          zaehleFehler(fehler)
           continue
         }
         if (ids.length > 0 && modus === 'ueberspringen') {
@@ -192,8 +224,9 @@ export const useSchuelerStore = defineStore('schueler', () => {
           continue
         }
         if (ids.length > 1) {
-          updated[i] = { ...row, _result: undefined, _errors: [`Schüler nicht eindeutig (${ids.length} Treffer) — bitte Schüler-ID angeben`] }
-          ergebnis.failed++
+          const meldung = `Schüler nicht eindeutig (${ids.length} Treffer) — bitte Schüler-ID angeben`
+          updated[i] = { ...row, _result: undefined, _errors: [meldung] }
+          zaehleFehler(meldung)
           continue
         }
         if (ids.length === 1) {
@@ -202,8 +235,9 @@ export const useSchuelerStore = defineStore('schueler', () => {
             updated[i] = { ...row, _sent: true, _result: 'ueberschrieben', _errors: [] }
             ergebnis.updated++
           } else {
-            updated[i] = { ...row, _result: undefined, _errors: [result.error ?? 'Unbekannter Fehler'] }
-            ergebnis.failed++
+            const meldung = result.error ?? 'Unbekannter Fehler'
+            updated[i] = { ...row, _result: undefined, _errors: [meldung] }
+            zaehleFehler(meldung)
           }
           continue
         }
@@ -220,13 +254,14 @@ export const useSchuelerStore = defineStore('schueler', () => {
           byId.set(result.id, { nachname: row.nachname, vorname: row.vorname, geburtsdatum: row.geburtsdatum })
         }
       } else {
-        updated[i] = { ...row, _result: undefined, _errors: [result.error ?? 'Unbekannter Fehler'] }
-        ergebnis.failed++
+        const meldung = result.error ?? 'Unbekannter Fehler'
+        updated[i] = { ...row, _result: undefined, _errors: [meldung] }
+        zaehleFehler(meldung)
       }
     }
     rows.value = updated
     uploading.value = false
-    return ergebnis
+    return fasseUrsachenZusammen()
   }
 
   function stopUpload(): void {

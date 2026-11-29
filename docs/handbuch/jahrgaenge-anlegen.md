@@ -5,7 +5,7 @@
 
 Jahrgangsstufen der Schule über eine CSV- oder XLSX-Datei in SVWS anlegen. Jahrgangskürzel (z. B. `05`, `EF`, `Q1`) werden bei Klassen und Kursen referenziert – dieser Import sollte deshalb **vor** Klassen und Kursen erfolgen.
 
-## Schritte
+## Schritte (Kachel „Jahrgänge“)
 
 1. Öffnen Sie die Kachel **Jahrgänge** im Import-Bereich.
 2. Klicken Sie auf **„Datei laden"** und wählen Sie Ihre CSV- oder XLSX-Datei.
@@ -13,6 +13,18 @@ Jahrgangsstufen der Schule über eine CSV- oder XLSX-Datei in SVWS anlegen. Jahr
 4. Führen Sie das Spalten-Mapping durch.
 5. Korrigieren Sie rot markierte Pflichtfelder.
 6. Klicken Sie auf **„Importieren"** und prüfen Sie das Ergebnis.
+
+## Import mit dem Import-Assistenten
+
+Jahrgänge lassen sich auch über den **Import-Assistenten** (oben in der Navigationsleiste) anlegen. Er nimmt CSV, XLSX und den Schild-NRW-Export `Jahrgaenge.dat` an.
+
+- **Pflicht** sind Kürzel und Statistik-Kürzel. Statt `05` kann auch `5` geschrieben werden.
+- **Bezeichnung:** Fehlt sie, wie in `Jahrgaenge.dat`, trägt der Assistent die Bezeichnung des ASD-Jahrgangs ein, z. B. „5. Jahrgang“ oder „Einführungsphase“. Sie sehen und ändern sie im Schritt „Prüfen“.
+- Statistik-Kürzel und Schulgliederung werden schon im Schritt „Prüfen“ gegen den Katalog geprüft.
+- **Erst beim Senden** prüft der Server, ob Kürzel und Bezeichnung noch frei sind und ob die Schulgliederung zur Schulform passt.
+- **Sichtbar:** `J`/`N`, `ja`/`nein` oder `true`/`false`; ohne Angabe sichtbar.
+- Bei `Jahrgaenge.dat` wird die Spalte `Gliederung` als Schulgliederung übernommen. Die Datei enthält keine Sortierung.
+- Vorhandene Jahrgänge werden nicht überschrieben.
 
 ## Aufbau der CSV-Datei
 
@@ -31,7 +43,7 @@ Jahrgangsstufen der Schule über eine CSV- oder XLSX-Datei in SVWS anlegen. Jahr
 | `kurzbezeichnung` | Kurzbezeichnung für Listen (max. 2 Zeichen) | `05` |
 | `sortierung` | Anzeigereihenfolge | `10` |
 | `kuerzelSchulgliederung` | Schulgliederungs-Kürzel aus dem Katalog | `***` |
-| `istSichtbar` | Im SVWS-Client anzeigen? (`true`/`false`, Standard `true`) | `true` |
+| `istSichtbar` | Im SVWS-Client anzeigen? (`J`/`N`, `ja`/`nein` oder `true`/`false`; ohne Angabe sichtbar) | `J` |
 | `anzahlRestabschnitte` | Verbleibende Halbjahre bis Schulabschluss (0–41) | `12` |
 | `idBildungsstufe` | ID der Bildungsstufe (Katalog) | _(leer)_ |
 | `idFolgejahrgang` | ID des Folgejahrgangs in SVWS | _(leer)_ |

@@ -1,11 +1,13 @@
+import { parseJaNein } from '@/utils/jaNein'
 import { getApiClient, getRootClient } from './apiClient'
 import { toAppError } from './errorService'
+import type { BenutzerRechte } from '@/models/Berechtigungen'
 import type { SchuelerNeu, SchuelerImportRow } from '@/models/Schueler'
 import type { LehrerStammdaten, LehrerImportRow } from '@/models/Lehrer'
 import type { KlasseImportRow, KlasseDetails } from '@/models/Klassen'
 import type { JahrgangImportRow, JahrgangDetails, JahrgangAsdKataloge } from '@/models/Jahrgaenge'
 import type { FachImportRow, FachDetails } from '@/models/Faecher'
-import type { SchuleStammdaten, Schuljahresabschnitt } from '@/models/Schule'
+import type { SchuleStammdaten, Schuljahresabschnitt, AbschnittRichtung } from '@/models/Schule'
 import { schuelerImportToApi, schuelerStammdatenUpdatePatch } from '@/models/Schueler'
 import { lehrerImportToApi } from '@/models/Lehrer'
 import { klasseImportToApi } from '@/models/Klassen'
@@ -14,9 +16,15 @@ import { fachImportToApi } from '@/models/Faecher'
 import type { ImportModule, MappedRow, ImportContext, EntityType, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import { betriebImportToApi, ansprechpartnerImportToApi, type BetriebImportRow, type BetriebDetails, type AnsprechpartnerImportRow } from '@/models/Betriebe'
 import { ortsteilImportToApi, type OrtsteilImportRow, type OrtsteilDetails } from '@/models/Ortsteile'
-import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge } from './katalogService'
+import { loeseSchuelerZuordnung, ortsteilSchluessel, type SchuelerZuordnung, type SchuelerZuordnungKataloge } from '@/utils/schuelerZuordnung'
+import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge, fetchLernabschnittAsdKataloge } from './katalogService'
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
+import type { Teilleistungsart, TeilleistungsartDaten } from '@/models/Teilleistungsart'
 import type { ErzieherStammdatenPayload, ErzieherStammdaten } from '@/models/SchuelerErzieher'
+import type { Zustimmung } from '@/models/PersonImport'
+import type { EintragArt, LehrerAbschnittsdaten } from '@/models/LehrerAbschnitt'
+import type { LehramtAuftrag, LehrerLehramtEintrag, KatalogSchluessel } from '@/models/LehrerQualifikation'
+import type { ImportDaten } from '@/models/SchuelerImportZeile'
 import type {
   Ankreuzkompetenz,
   AnkreuzkompetenzCreatePayload,
@@ -51,6 +59,47 @@ export async function deleteFloskeln(ids: number[]): Promise<UploadResult> {
     return { success: true }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+// ── Teilleistungsarten ───────────────────────────────────────────────────────
+
+export async function fetchTeilleistungsarten(): Promise<Teilleistungsart[]> {
+  const response = await getApiClient().get<Teilleistungsart[]>('/teilleistungsarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export async function createTeilleistungsart(daten: TeilleistungsartDaten): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient().post<Teilleistungsart>('/teilleistungsarten', daten)
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export async function patchTeilleistungsart(id: number, patch: Partial<TeilleistungsartDaten>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch(`/teilleistungsarten/${id}`, patch)
+    return { success: true, id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export interface LoeschErgebnis {
+  id: number
+  success: boolean
+  log?: string[]
+}
+
+/** Der Server meldet je ID, ob gelöscht wurde; verwendete Arten bleiben erhalten */
+export async function deleteTeilleistungsarten(ids: number[]): Promise<LoeschErgebnis[]> {
+  try {
+    const response = await getApiClient().delete<LoeschErgebnis[]>('/teilleistungsarten', { data: ids })
+    return Array.isArray(response.data) ? response.data : []
+  } catch (error: unknown) {
+    throw new Error(toAppError(error).messageUser)
   }
 }
 
@@ -127,6 +176,8 @@ export interface UploadResult {
   id?: number
   error?: string
   errorDetail?: string
+  /** Was mit dem Eintrag geschehen ist, wenn ein Import anlegen, überschreiben und überspringen kann */
+  aktion?: 'angelegt' | 'ueberschrieben' | 'uebersprungen'
 }
 
 interface SchuelerLernabschnitt {
@@ -135,23 +186,18 @@ interface SchuelerLernabschnitt {
   klassenID: number | null
 }
 
-function parseBoolean(raw: string): boolean | null {
-  if (!raw) return null
-  const v = raw.toLowerCase().trim()
-  if (['j', 'ja', 'true', '1', 'yes', 'x'].includes(v)) return true
-  if (['n', 'nein', 'false', '0', 'no'].includes(v)) return false
-  return null
-}
-
-function resolveByKuerzel(map: Map<string, number>, kuerzel: string): number | null {
-  if (!kuerzel) return null
-  return map.get(kuerzel.trim().toLowerCase()) ?? null
-}
-
 export function buildKlassenMap(klassen: KlasseDetails[]): Map<string, number> {
   const map = new Map<string, number>()
   for (const k of klassen) {
     if (k.kuerzel) map.set(k.kuerzel.trim().toLowerCase(), k.id)
+  }
+  return map
+}
+
+export function buildJahrgangJeKlasseMap(klassen: KlasseDetails[]): Map<number, number> {
+  const map = new Map<number, number>()
+  for (const k of klassen) {
+    if (typeof k.idJahrgang === 'number') map.set(k.id, k.idJahrgang)
   }
   return map
 }
@@ -178,6 +224,11 @@ const ENTITY_ENDPOINTS: Partial<Record<EntityType, string>> = {
 /** Wirft bei Fehlern, damit der Aufrufer die Ursache (401, Netzwerk, …) unterscheiden kann. */
 export async function testConnection(): Promise<void> {
   await getApiClient().get('/lehrer')
+}
+
+export async function fetchBenutzerRechte(): Promise<BenutzerRechte> {
+  const response = await getApiClient().get<BenutzerRechte>('/benutzer/angemeldet/daten')
+  return response.data
 }
 
 export interface ConnectionDiagnosis {
@@ -240,6 +291,13 @@ export async function sendMappedRow(
   row: MappedRow,
   context: ImportContext,
 ): Promise<UploadResult> {
+  if (module.sende) {
+    try {
+      return await module.sende(row, context)
+    } catch (error: unknown) {
+      return { success: false, error: toAppError(error).messageUser }
+    }
+  }
   if (!module.toApiPayload) {
     return { success: false, error: `Modul "${module.id}" hat keine toApiPayload-Funktion` }
   }
@@ -248,12 +306,26 @@ export async function sendMappedRow(
     return { success: false, error: `Kein API-Endpunkt für Entitätstyp "${module.entityType}" konfiguriert` }
   }
   try {
+    // Vor dem Anlegen auflösen, damit kein Schüler mit unvollständigen Angaben entsteht
+    let zuordnung: SchuelerZuordnung | undefined
+    if (module.entityType === 'schueler') {
+      const str = (key: string) => String(row[key] ?? '').trim()
+      zuordnung = loeseSchuelerZuordnung(
+        {
+          plz: str('plz'), ort: str('ort'), ortsteil: str('ortsteil'),
+          schulgliederung: str('schulgliederung'), klasse: str('klasse'), jahrgang: str('jahrgang'),
+        },
+        context.kataloge ?? {},
+      )
+      if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
+    }
+
     const payload = module.toApiPayload(row, context)
     const response = await getApiClient().post(endpoint, payload)
     const newId: number = response.data?.id
 
-    if (module.entityType === 'schueler' && newId) {
-      await patchSchuelerAfterCreate(newId, row, context)
+    if (zuordnung && newId) {
+      await patchSchuelerAfterCreate(newId, row, context, zuordnung)
     }
 
     return { success: true, id: newId }
@@ -287,6 +359,7 @@ async function patchSchuelerAfterCreate(
   newId: number,
   row: MappedRow,
   context: ImportContext,
+  zuordnung: SchuelerZuordnung,
 ): Promise<void> {
   const str = (key: string) => String(row[key] ?? '').trim()
 
@@ -314,17 +387,11 @@ async function patchSchuelerAfterCreate(
   if (hasMigrationData) {
     stammdatenPatch.hatMigrationshintergrund = true
   } else {
-    const migration = parseBoolean(str('hatMigrationshintergrund'))
+    const migration = parseJaNein(str('hatMigrationshintergrund'))
     if (migration !== null) stammdatenPatch.hatMigrationshintergrund = migration
   }
 
-  if (context.kataloge?.orte) {
-    const wohnortID = resolveWohnortId(context.kataloge.orte, str('plz'), str('ort'))
-    if (wohnortID !== null) {
-      stammdatenPatch.wohnortID  = wohnortID
-      stammdatenPatch.ortsteilID = null
-    }
-  }
+  Object.assign(stammdatenPatch, zuordnung.adresse)
 
   if (context.kataloge?.religionen) {
     const religionID = resolveReligionId(
@@ -339,43 +406,37 @@ async function patchSchuelerAfterCreate(
     await getApiClient().patch(`/schueler/${newId}/stammdaten`, stammdatenPatch)
   }
 
-  // ── Lernabschnitt-Patch ────────────────────────────────────────────────────
-  const lernabschnittPatch: Record<string, unknown> = {}
-
-  if (context.kataloge?.klassen) {
-    const klassenID = resolveByKuerzel(context.kataloge.klassen, str('klasse'))
-    if (klassenID !== null) lernabschnittPatch.klassenID = klassenID
-  }
-
-  if (context.kataloge?.jahrgaenge) {
-    const jahrgangID = resolveByKuerzel(context.kataloge.jahrgaenge, str('jahrgang'))
-    if (jahrgangID !== null) lernabschnittPatch.jahrgangID = jahrgangID
-  }
-
-  if (Object.keys(lernabschnittPatch).length > 0 && context.idSchuljahresabschnitt) {
-    const laResp = await getApiClient().get<SchuelerLernabschnitt[]>(
-      `/schueler/lernabschnittsdaten/${newId}/${context.idSchuljahresabschnitt}`,
-    )
-    const lernabschnitt = laResp.data.find(la => la.wechselNr === 0) ?? laResp.data[0]
-    if (lernabschnitt?.id) {
-      await getApiClient().patch(
-        `/schueler/lernabschnittsdaten/${lernabschnitt.id}`,
-        lernabschnittPatch,
-      )
-    }
+  // ── Lernabschnitt ──────────────────────────────────────────────────────────
+  if (context.idSchuljahresabschnitt) {
+    const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
+      newId, context.idSchuljahresabschnitt, zuordnung, context.kataloge?.jahrgangJeKlasse)
+    await schreibeLernabschnitt()
   }
 }
 
 // ── Veraltete, typenspezifische Funktionen (für SchuelerView / LehrerView) ──
 
 /** Kataloge, mit denen Klartextwerte einer Schülerzeile in IDs aufgelöst werden */
-export interface SchuelerKataloge {
-  orte?: Map<string, OrtKatalogEintrag>
+export interface SchuelerKataloge extends SchuelerZuordnungKataloge {
   religionen?: Map<string, ReligionKatalogEintrag>
-  klassen?: Map<string, number>
-  jahrgaenge?: Map<string, number>
+  /** ID der Klasse → ID ihres Jahrgangs, zum Anlegen fehlender Lernabschnitte */
+  jahrgangJeKlasse?: Map<number, number>
   nationalitaetenById?: Map<string, number>
   verkehrssprachenById?: Map<string, number>
+}
+
+/** Ortsteile und Schulgliederungen; was nicht ladbar ist, bleibt undefined und wird je betroffener Zeile gemeldet */
+export async function ladeSchuelerZuordnungKataloge(): Promise<Pick<SchuelerZuordnungKataloge, 'ortsteile' | 'schulgliederungen'>> {
+  const [ortsteile, asd] = await Promise.allSettled([fetchOrtsteile(), fetchLernabschnittAsdKataloge()])
+  const ergebnis: Pick<SchuelerZuordnungKataloge, 'ortsteile' | 'schulgliederungen'> = {}
+  if (ortsteile.status === 'fulfilled') {
+    ergebnis.ortsteile = new Map()
+    for (const ot of ortsteile.value) {
+      if (ot.ortsteil && ot.idOrt !== null) ergebnis.ortsteile.set(ortsteilSchluessel(ot.idOrt, ot.ortsteil), ot.id)
+    }
+  }
+  if (asd.status === 'fulfilled') ergebnis.schulgliederungen = asd.value.schulgliederungen
+  return ergebnis
 }
 
 /** Stammdaten über die Grunddaten hinaus (Adresse, Kontakt, Religion, Herkunft); leere Werte werden nicht gesendet */
@@ -387,7 +448,7 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   // Staatsangehörigkeit, Geburtsländer, Verkehrssprache als Katalog-IDs
   const rowStr = (key: string) => String(row[key as keyof SchuelerImportRow] ?? '').trim()
   Object.assign(stammdatenPatch, herkunftIdPatch(rowStr, k.nationalitaetenById, k.verkehrssprachenById))
-  const drucke = parseBoolean(row.druckeKonfessionAufZeugnisse)
+  const drucke = parseJaNein(row.druckeKonfessionAufZeugnisse)
   if (drucke !== null)              stammdatenPatch.druckeKonfessionAufZeugnisse = drucke
   if (row.religionanmeldung)        stammdatenPatch.religionanmeldung       = row.religionanmeldung
   if (row.religionabmeldung)        stammdatenPatch.religionabmeldung       = row.religionabmeldung
@@ -398,7 +459,7 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   if (hasMigrationData) {
     stammdatenPatch.hatMigrationshintergrund = true
   } else {
-    const migration = parseBoolean(row.hatMigrationshintergrund)
+    const migration = parseJaNein(row.hatMigrationshintergrund)
     if (migration !== null) stammdatenPatch.hatMigrationshintergrund = migration
   }
   // Adresse
@@ -413,23 +474,14 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   // Sonstiges
   if (row.externeSchulNr)           stammdatenPatch.externeSchulNr          = row.externeSchulNr
   if (row.beruf)                    stammdatenPatch.beruf                   = row.beruf
-  const masern = parseBoolean(row.hatMasernimpfnachweis)
+  const masern = parseJaNein(row.hatMasernimpfnachweis)
   if (masern !== null)              stammdatenPatch.hatMasernimpfnachweis   = masern
-  const keineAuskunft = parseBoolean(row.keineAuskunftAnDritte)
+  const keineAuskunft = parseJaNein(row.keineAuskunftAnDritte)
   if (keineAuskunft !== null)       stammdatenPatch.keineAuskunftAnDritte   = keineAuskunft
-  const bafoeg = parseBoolean(row.erhaeltSchuelerBAFOEG)
+  const bafoeg = parseJaNein(row.erhaeltSchuelerBAFOEG)
   if (bafoeg !== null)              stammdatenPatch.erhaeltSchuelerBAFOEG   = bafoeg
-  const meisterBafoeg = parseBoolean(row.erhaeltMeisterBAFOEG)
+  const meisterBafoeg = parseJaNein(row.erhaeltMeisterBAFOEG)
   if (meisterBafoeg !== null)       stammdatenPatch.erhaeltMeisterBAFOEG    = meisterBafoeg
-
-  if (k.orte) {
-    const wohnortID = resolveWohnortId(k.orte, row.plz, row.ort)
-    if (wohnortID !== null) {
-      // wohnortID und ortsteilID müssen immer zusammen gepatcht werden (API-Anforderung)
-      stammdatenPatch.wohnortID  = wohnortID
-      stammdatenPatch.ortsteilID = null
-    }
-  }
 
   if (k.religionen) {
     const religionID = resolveReligionId(k.religionen, row.religionKuerzel, row.religionID)
@@ -438,31 +490,36 @@ function schuelerZusatzPatch(row: SchuelerImportRow, k: SchuelerKataloge): Recor
   return stammdatenPatch
 }
 
-/** Klasse und Jahrgang im Lernabschnitt des gewählten Schuljahresabschnitts setzen */
-async function patchSchuelerLernabschnitt(
+/**
+ * Bereitet Klasse, Jahrgang und Schulgliederung für den Lernabschnitt des gewählten Schuljahresabschnitts vor.
+ * Fehlt der Lernabschnitt, wird er angelegt. Das Schreiben übernimmt die zurückgegebene Funktion, damit
+ * vorher feststeht, ob es möglich ist. Wirft, wenn nicht.
+ */
+async function bereiteSchuelerLernabschnittVor(
   idSchueler: number,
   idSchuljahresabschnitt: number,
-  row: SchuelerImportRow,
-  k: SchuelerKataloge,
-): Promise<void> {
-  const lernabschnittPatch: Record<string, unknown> = {}
-  if (k.klassen) {
-    const klassenID = resolveByKuerzel(k.klassen, row.klasse)
-    if (klassenID !== null) lernabschnittPatch.klassenID = klassenID
-  }
-  if (k.jahrgaenge) {
-    const jahrgangID = resolveByKuerzel(k.jahrgaenge, row.jahrgang)
-    if (jahrgangID !== null) lernabschnittPatch.jahrgangID = jahrgangID
-  }
-  if (Object.keys(lernabschnittPatch).length === 0) return
+  zuordnung: SchuelerZuordnung,
+  jahrgangJeKlasse: Map<number, number> | undefined,
+): Promise<() => Promise<void>> {
+  const { klassenID, jahrgangID, idSchulgliederung } = zuordnung
+  const daten: Record<string, unknown> = {}
+  if (klassenID !== undefined) daten.klassenID = klassenID
+  if (jahrgangID !== undefined) daten.jahrgangID = jahrgangID
+  if (idSchulgliederung !== undefined) daten.idSchulgliederung = idSchulgliederung
+  if (Object.keys(daten).length === 0) return async () => {}
 
-  const laResp = await getApiClient().get<SchuelerLernabschnitt[]>(
-    `/schueler/lernabschnittsdaten/${idSchueler}/${idSchuljahresabschnitt}`,
-  )
-  const lernabschnitt = laResp.data.find(la => la.wechselNr === 0) ?? laResp.data[0]
-  if (lernabschnitt?.id) {
-    await getApiClient().patch(`/schueler/lernabschnittsdaten/${lernabschnitt.id}`, lernabschnittPatch)
+  const pruefe = (result: UploadResult) => {
+    if (!result.success) throw new Error(result.error)
   }
+  const vorhandene = await fetchLernabschnittsdaten(idSchueler, idSchuljahresabschnitt)
+  const vorhanden = vorhandene.find(la => la.wechselNr === 0) ?? vorhandene[0]
+  if (vorhanden) return async () => pruefe(await patchLernabschnittsdaten(vorhanden.id, daten))
+
+  const jahrgangNeu = jahrgangID ?? (klassenID === undefined ? undefined : jahrgangJeKlasse?.get(klassenID))
+  if (jahrgangNeu === undefined) {
+    throw new Error('Lernabschnitt fehlt und kann nicht angelegt werden: Jahrgang angeben oder eine Klasse, der ein Jahrgang zugeordnet ist')
+  }
+  return async () => pruefe(await createLernabschnittsdaten(idSchueler, idSchuljahresabschnitt, { ...daten, jahrgangID: jahrgangNeu }))
 }
 
 export async function createSchueler(
@@ -471,15 +528,20 @@ export async function createSchueler(
   kataloge: SchuelerKataloge,
 ): Promise<UploadResult> {
   try {
+    const zuordnung = loeseSchuelerZuordnung(row, kataloge)
+    if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
+
     const payload: SchuelerNeu = schuelerImportToApi(row, idSchuljahresabschnitt)
     const response = await getApiClient().post('/schueler/create', payload)
     const newId: number = response.data.id
 
-    const stammdatenPatch = schuelerZusatzPatch(row, kataloge)
+    const stammdatenPatch = { ...schuelerZusatzPatch(row, kataloge), ...zuordnung.adresse }
     if (Object.keys(stammdatenPatch).length > 0) {
       await getApiClient().patch(`/schueler/${newId}/stammdaten`, stammdatenPatch)
     }
-    await patchSchuelerLernabschnitt(newId, idSchuljahresabschnitt, row, kataloge)
+    const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
+      newId, idSchuljahresabschnitt, zuordnung, kataloge.jahrgangJeKlasse)
+    await schreibeLernabschnitt()
 
     return { success: true, id: newId }
   } catch (error: unknown) {
@@ -495,11 +557,28 @@ export async function updateSchueler(
   kataloge: SchuelerKataloge,
 ): Promise<UploadResult> {
   try {
-    const patch = { ...schuelerStammdatenUpdatePatch(row), ...schuelerZusatzPatch(row, kataloge) }
+    // Der bisherige Wohnort entscheidet, was mit dem vorhandenen Ortsteil geschieht
+    let vorhanden: { wohnortID: number | null } = { wohnortID: null }
+    if ([row.plz, row.ort, row.ortsteil].some(v => v?.trim())) {
+      const response = await getApiClient().get<{ wohnortID?: number | null }>(`/schueler/${idSchueler}/stammdaten`)
+      vorhanden = { wohnortID: response.data.wohnortID ?? null }
+    }
+    const zuordnung = loeseSchuelerZuordnung(row, kataloge, vorhanden)
+    if (zuordnung.fehler.length > 0) return { success: false, error: zuordnung.fehler.join('; ') }
+
+    // Vor den Stammdaten vorbereiten: scheitert das, bleibt der Schüler unverändert
+    const schreibeLernabschnitt = await bereiteSchuelerLernabschnittVor(
+      idSchueler, idSchuljahresabschnitt, zuordnung, kataloge.jahrgangJeKlasse)
+
+    const patch = { ...schuelerStammdatenUpdatePatch(row), ...schuelerZusatzPatch(row, kataloge), ...zuordnung.adresse }
     if (Object.keys(patch).length > 0) {
       await getApiClient().patch(`/schueler/${idSchueler}/stammdaten`, patch)
     }
-    await patchSchuelerLernabschnitt(idSchueler, idSchuljahresabschnitt, row, kataloge)
+    try {
+      await schreibeLernabschnitt()
+    } catch (error: unknown) {
+      return { success: false, error: `Stammdaten geändert, Lernabschnitt nicht gespeichert: ${toAppError(error).messageUser}` }
+    }
     return { success: true, id: idSchueler }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }
@@ -530,6 +609,8 @@ export async function createLehrer(
 export interface LehrkraftListEntry {
   id: number
   kuerzel: string
+  nachname: string
+  vorname: string
 }
 
 export async function fetchLehrkraefte(): Promise<LehrkraftListEntry[]> {
@@ -537,15 +618,16 @@ export async function fetchLehrkraefte(): Promise<LehrkraftListEntry[]> {
   return Array.isArray(response.data) ? response.data : []
 }
 
-/** Lädt die Jahrgänge der Schule und ergänzt kuerzelStatistik über idJahrgang aus dem ASD-Katalog. */
+/** Lädt die Jahrgänge der Schule und ergänzt kuerzelStatistik über idJahrgangStatistik aus dem ASD-Katalog. */
 export async function fetchJahrgaenge(): Promise<JahrgangDetails[]> {
   const response = await getApiClient().get('/jahrgaenge')
   const jahrgaenge: JahrgangDetails[] = Array.isArray(response.data) ? response.data : []
   try {
-    const { jahrgaenge: asd } = await fetchJahrgangAsdKataloge()
-    const kuerzelById = new Map([...asd].map(([kuerzel, id]) => [id, kuerzel]))
+    const { jahrgangKuerzelById } = await fetchJahrgangAsdKataloge()
     for (const j of jahrgaenge) {
-      if (typeof j.idJahrgang === 'number') j.kuerzelStatistik = kuerzelById.get(j.idJahrgang) ?? null
+      if (typeof j.idJahrgangStatistik === 'number') {
+        j.kuerzelStatistik = jahrgangKuerzelById.get(j.idJahrgangStatistik) ?? null
+      }
     }
   } catch { /* Katalog nicht verfügbar → Abgleich nur über kuerzel */ }
   return jahrgaenge
@@ -600,7 +682,12 @@ export async function createBetrieb(
     const response = await getApiClient().post('/schule/betriebe/create', payload)
     const newId: number = response.data?.id
     if (newId) {
-      await patchBetriebAfterCreate(newId, row, idOrt)
+      try {
+        await patchBetriebAfterCreate(newId, row, idOrt)
+      } catch (error: unknown) {
+        // Betrieb ist angelegt, nur Adresse oder Ort fehlen
+        return { success: false, id: newId, error: `Betrieb angelegt, Adresse/Ort fehlgeschlagen – ${toAppError(error).messageUser}` }
+      }
     }
     return { success: true, id: newId }
   } catch (error: unknown) {
@@ -638,44 +725,27 @@ export async function fetchSchuleStammdaten(): Promise<SchuleStammdaten> {
   return response.data
 }
 
-export async function fetchSchuljahresabschnitte(): Promise<Schuljahresabschnitt[]> {
-  const stammdaten = await fetchSchuleStammdaten()
-  const abschnitte = stammdaten.schuljahresabschnitte
-  return Array.isArray(abschnitte) ? abschnitte : []
+/** Setzt den aktuellen Abschnitt der Schule. Der Server prüft die ID nicht, nur vorhandene übergeben. */
+export async function setzeAktuellenSchuljahresabschnitt(idSchuljahresabschnitt: number): Promise<void> {
+  await getApiClient().patch('/schule/stammdaten', { idSchuljahresabschnitt })
 }
 
-export async function createSchuljahresabschnitt(schuljahr: number, abschnitt: number): Promise<UploadResult> {
-  const endpointCandidates = [
-    '/schule/schuljahresabschnitte/create',
-    '/schule/schuljahresabschnitt/create',
-    '/schuljahresabschnitte/create',
-  ]
-  const payloadCandidates = [
-    { schuljahr, abschnitt },
-    { jahr: schuljahr, abschnitt },
-  ]
+export interface AbschnittErgebnis {
+  success: boolean
+  abschnitt?: Schuljahresabschnitt
+  error?: string
+}
 
-  for (const endpoint of endpointCandidates) {
-    for (const payload of payloadCandidates) {
-      try {
-        const response = await getApiClient().post(endpoint, payload)
-        return { success: true, id: response.data?.id }
-      } catch (error: unknown) {
-        const status =
-          error && typeof error === 'object' && 'response' in error
-            ? (error as { response?: { status?: number } }).response?.status
-            : undefined
-
-        // Endpoint/Payload-Varianten bei 404/405/400 durchprobieren.
-        if (status === 404 || status === 405 || status === 400) continue
-        return { success: false, error: toAppError(error).messageUser }
-      }
-    }
-  }
-
-  return {
-    success: false,
-    error: 'Schuljahresabschnitt konnte nicht angelegt werden (unbekannter API-Endpunkt oder ungültiges Payload).',
+/**
+ * Legt ab SVWS-Server 1.6 den Abschnitt vor dem ersten bzw. nach dem letzten vorhandenen an.
+ * Schuljahr, Abschnitt und Verknüpfung bestimmt der Server. Ein Löschen bietet die API nicht.
+ */
+export async function createSchuljahresabschnitt(richtung: AbschnittRichtung): Promise<AbschnittErgebnis> {
+  try {
+    const response = await getApiClient().post<Schuljahresabschnitt>(`/schule/schuljahresabschnitte/${richtung}`)
+    return { success: true, abschnitt: response.data }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
   }
 }
 
@@ -948,7 +1018,7 @@ export interface KursCreatePayload {
   kuerzel: string
   idJahrgaenge: number[]
   idFach: number
-  lehrer: number | null
+  idLehrer: number | null
   kursartAllg: string
   sortierung: number
   istSichtbar: boolean
@@ -976,7 +1046,7 @@ export interface DbKursEintrag {
   idFach: number | null
   kursartAllg: string
   idJahrgaenge: number[]
-  lehrer: number | null
+  idLehrer: number | null
   wochenstunden?: number
   schueler?: Array<{ id: number }>
 }
@@ -1277,6 +1347,517 @@ export async function downloadLernplattformExport(
   return { blob: response.data as Blob, filename }
 }
 
+
+// ── Lernabschnittsdaten ──────────────────────────────────────────────────────
+
+export interface LernabschnittVorhanden {
+  id: number
+  wechselNr: number
+}
+
+/** Lernabschnitte eines Schülers in einem Schuljahresabschnitt (meist einer, bei Klassenwechsel mehrere) */
+export async function fetchLernabschnittsdaten(idSchueler: number, idSchuljahresabschnitt: number): Promise<LernabschnittVorhanden[]> {
+  try {
+    const resp = await getApiClient().get<LernabschnittVorhanden[]>(`/schueler/lernabschnittsdaten/${idSchueler}/${idSchuljahresabschnitt}`)
+    return Array.isArray(resp.data) ? resp.data : []
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return []
+    throw new Error(toAppError(error).messageUser)
+  }
+}
+
+export async function patchLernabschnittsdaten(id: number, patch: Record<string, unknown>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch(`/schueler/lernabschnittsdaten/${id}`, patch)
+    return { success: true, id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+/**
+ * Legt den Lernabschnitt eines Schülers in einem Schuljahresabschnitt an. Der Server vergibt immer die WechselNr 0
+ * und ignoriert unbekannte Attribute stillschweigend; weitere Abschnitte nach einem Wechsel sind so nicht anlegbar.
+ */
+export async function createLernabschnittsdaten(
+  idSchueler: number,
+  idSchuljahresabschnitt: number,
+  daten: Record<string, unknown>,
+): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient().post('/schueler/lernabschnittsdaten', {
+      ...daten,
+      schuelerID: idSchueler,
+      schuljahresabschnitt: idSchuljahresabschnitt,
+    })
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export interface FoerderschwerpunktEintrag {
+  id: number
+  /** Schulinternes Kürzel (Feldname der API: bezeichnung) */
+  bezeichnung: string
+  kuerzelStatistik?: string | null
+}
+
+// ── Einwilligungen und Lernplattformen ───────────────────────────────────────
+
+/** IDs der Personentypen im Katalog der Einwilligungsarten */
+export const PERSONTYP_LEHRER = 1
+export const PERSONTYP_SCHUELER = 2
+
+export interface EinwilligungsartEintrag {
+  id: number
+  bezeichnung: string
+  schluessel?: string | null
+  idPersonTyp: number
+}
+
+export async function fetchEinwilligungsarten(idPersonTyp: number): Promise<EinwilligungsartEintrag[]> {
+  const response = await getApiClient().get<EinwilligungsartEintrag[]>('/schule/einwilligungsarten')
+  return (Array.isArray(response.data) ? response.data : []).filter(a => a.idPersonTyp === idPersonTyp)
+}
+
+/** Lernplattform-Katalog der Schule (nicht zu verwechseln mit fetchLernplattformen der externen Export-API) */
+export async function fetchLernplattformKatalog(): Promise<LernplattformEintrag[]> {
+  const response = await getApiClient().get<LernplattformEintrag[]>('/schule/lernplattformen')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+/**
+ * Die Einträge je Person legt der Server selbst an, per API werden sie nur geändert.
+ * Fehlt der Eintrag, antwortet der Server mit 404.
+ */
+async function patchZustimmung(pfad: string, patch: Record<string, boolean>, person: string): Promise<UploadResult> {
+  try {
+    await getApiClient().patch(pfad, patch)
+    return { success: true }
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) {
+      return { success: false, error: `${person} ist dafür kein Eintrag vorhanden` }
+    }
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export function patchSchuelerEinwilligung(idSchueler: number, idEinwilligungsart: number, zustimmung: Zustimmung): Promise<UploadResult> {
+  const patch: Record<string, boolean> = {}
+  if (zustimmung.abgefragt !== undefined) patch.abgefragt = zustimmung.abgefragt
+  if (zustimmung.zugestimmt !== undefined) patch.status = zustimmung.zugestimmt
+  return patchZustimmung(`/schueler/${idSchueler}/einwilligungen/${idEinwilligungsart}`, patch, 'Beim Schüler')
+}
+
+/** „Zugestimmt“ entspricht der Einwilligung zur Nutzung; Audio-/Videokonferenz bleiben unverändert */
+export function patchSchuelerLernplattform(idSchueler: number, idLernplattform: number, zustimmung: Zustimmung): Promise<UploadResult> {
+  const patch: Record<string, boolean> = {}
+  if (zustimmung.abgefragt !== undefined) patch.einwilligungAbgefragt = zustimmung.abgefragt
+  if (zustimmung.zugestimmt !== undefined) patch.einwilligungNutzung = zustimmung.zugestimmt
+  return patchZustimmung(`/schueler/${idSchueler}/lernplattformen/${idLernplattform}`, patch, 'Beim Schüler')
+}
+
+/** Anders als bei Schülern heißen die Attribute istAbgefragt und istZugestimmt */
+export function patchLehrerEinwilligung(idLehrer: number, idEinwilligungsart: number, zustimmung: Zustimmung): Promise<UploadResult> {
+  const patch: Record<string, boolean> = {}
+  if (zustimmung.abgefragt !== undefined) patch.istAbgefragt = zustimmung.abgefragt
+  if (zustimmung.zugestimmt !== undefined) patch.istZugestimmt = zustimmung.zugestimmt
+  return patchZustimmung(`/lehrer/${idLehrer}/einwilligungen/${idEinwilligungsart}`, patch, 'Bei der Lehrkraft')
+}
+
+export function patchLehrerLernplattform(idLehrer: number, idLernplattform: number, zustimmung: Zustimmung): Promise<UploadResult> {
+  const patch: Record<string, boolean> = {}
+  if (zustimmung.abgefragt !== undefined) patch.einwilligungAbgefragt = zustimmung.abgefragt
+  if (zustimmung.zugestimmt !== undefined) patch.einwilligungNutzung = zustimmung.zugestimmt
+  return patchZustimmung(`/lehrer/${idLehrer}/lernplattformen/${idLernplattform}`, patch, 'Bei der Lehrkraft')
+}
+
+// ── Abschnittsbezogene Lehrerdaten ───────────────────────────────────────────
+
+export async function fetchSchulinterneFunktionen(): Promise<{ id: number; bezeichnung: string }[]> {
+  const response = await getApiClient().get('/schule/schulinterne-funktionen')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+/** Gegen diese Nummern prüft der Server die Stammschulnummer einer Lehrkraft */
+export async function fetchStatistikSchulnummern(): Promise<Set<string>> {
+  const response = await getApiClient().get<SchulEintrag[]>('/schule/schulen')
+  return new Set((Array.isArray(response.data) ? response.data : []).flatMap(s => s.schulnummerStatistik ? [s.schulnummerStatistik] : []))
+}
+
+/** Der Server verhindert keinen zweiten Datensatz je Lehrkraft und Abschnitt, daher wird immer vorher gelesen */
+async function findeAbschnittsdaten(idLehrer: number, idSchuljahresabschnitt: number): Promise<LehrerAbschnittsdaten | undefined> {
+  const response = await getApiClient().get<{ abschnittsdaten?: LehrerAbschnittsdaten[] }>(`/lehrer/${idLehrer}/personaldaten`)
+  const liste = response.data.abschnittsdaten
+  // Ohne Liste ließe sich nicht erkennen, ob der Datensatz schon existiert
+  if (!Array.isArray(liste)) throw new Error('Der Server liefert keine Abschnittsdaten der Lehrkraft')
+  return liste.find(a => a.idSchuljahresabschnitt === idSchuljahresabschnitt)
+}
+
+async function legeAbschnittsdatenAn(idLehrer: number, idSchuljahresabschnitt: number, daten: Record<string, string | number>): Promise<number> {
+  const response = await getApiClient().post<{ id: number }>('/lehrer/personalabschnittsdaten', { ...daten, idLehrer, idSchuljahresabschnitt })
+  return response.data.id
+}
+
+export async function sendeAbschnittsdaten(
+  idLehrer: number,
+  idSchuljahresabschnitt: number,
+  daten: Record<string, string | number>,
+): Promise<UploadResult> {
+  try {
+    const vorhanden = await findeAbschnittsdaten(idLehrer, idSchuljahresabschnitt)
+    if (vorhanden) {
+      await getApiClient().patch(`/lehrer/personalabschnittsdaten/${vorhanden.id}`, daten)
+      return { success: true, aktion: 'ueberschrieben' }
+    }
+    await legeAbschnittsdatenAn(idLehrer, idSchuljahresabschnitt, daten)
+    return { success: true, aktion: 'angelegt' }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+/**
+ * Anrechnung, Mehr-, Minderleistung oder Funktion. Gibt es zum Grund schon einen Eintrag, wird dessen Anzahl
+ * überschrieben, eine vorhandene Funktion bleibt unverändert. Fehlende Abschnittsdaten werden angelegt.
+ */
+export async function sendeLehrerEintrag(
+  idLehrer: number,
+  idSchuljahresabschnitt: number,
+  art: EintragArt,
+  idGrund: number,
+  anzahl: number | null,
+): Promise<UploadResult> {
+  let abschnittAngelegt = false
+  try {
+    const vorhanden = await findeAbschnittsdaten(idLehrer, idSchuljahresabschnitt)
+    if (art === 'funktion') {
+      if (vorhanden?.funktionen.some(f => f.idFunktion === idGrund)) return { success: true, aktion: 'uebersprungen' }
+    } else {
+      const liste = vorhanden?.[art === 'anrechnung' ? 'anrechnungen' : art] ?? []
+      const treffer = liste.filter(e => e.idGrund === idGrund)
+      if (treffer.length > 1) return { success: false, error: `Zu diesem Grund gibt es bereits ${treffer.length} Einträge – bitte im SVWS-Client bereinigen` }
+      if (treffer.length === 1) {
+        // Anrechnung: Der Server nimmt die ID nur aus dem Anfragekörper. Minderleistung: Dort ist sie kein Attribut.
+        const patch = art === 'minderleistung' ? { anzahl } : { id: treffer[0].id, anzahl }
+        await getApiClient().patch(`/lehrer/personalabschnittsdaten/${art}/${treffer[0].id}`, patch)
+        return { success: true, aktion: 'ueberschrieben' }
+      }
+    }
+
+    let idAbschnittsdaten = vorhanden?.id
+    if (idAbschnittsdaten === undefined) {
+      idAbschnittsdaten = await legeAbschnittsdatenAn(idLehrer, idSchuljahresabschnitt, {})
+      abschnittAngelegt = true
+    }
+    if (art === 'funktion') {
+      await getApiClient().post('/lehrer/funktionen', { idAbschnittsdaten, idFunktion: idGrund })
+    } else {
+      await getApiClient().post(`/lehrer/personalabschnittsdaten/${art}/add`, { idAbschnittsdaten, idGrund, anzahl })
+    }
+    return { success: true, aktion: 'angelegt' }
+  } catch (error: unknown) {
+    const meldung = toAppError(error).messageUser
+    return { success: false, error: abschnittAngelegt ? `Abschnittsdaten angelegt, Eintrag nicht gespeichert: ${meldung}` : meldung }
+  }
+}
+
+// ── Lehrämter und Unterrichtsfächer ──────────────────────────────────────────
+
+const LEHRAMT_PFAD = '/lehrer/personaldaten/lehramt'
+
+/**
+ * Lehramt, Lehrbefähigung oder Fachrichtung. Der Server verhindert keine doppelten Einträge, daher wird
+ * vorher gelesen. Vorhandene Einträge ändern sich nur beim Anerkennungsgrund; ein fehlendes Lehramt
+ * einer Befähigung oder Fachrichtung wird angelegt.
+ */
+export async function sendeLehramtAuftrag(idLehrer: number, auftrag: LehramtAuftrag): Promise<UploadResult> {
+  const { art, lehramt, eintrag, idAnerkennungsgrund } = auftrag
+  const enthaelt = (k: KatalogSchluessel, id: number) => k.alleIds.includes(id)
+  let lehramtAngelegt = false
+
+  /** Vorhandenen Eintrag nur ändern, wenn die Datei einen anderen Anerkennungsgrund nennt */
+  const aktualisiere = async (pfad: string, bisher: number | null): Promise<UploadResult> => {
+    if (idAnerkennungsgrund === undefined || idAnerkennungsgrund === bisher) return { success: true, aktion: 'uebersprungen' }
+    await getApiClient().patch(pfad, { idAnerkennungsgrund })
+    return { success: true, aktion: 'ueberschrieben' }
+  }
+
+  try {
+    const response = await getApiClient().get<{ lehraemter?: LehrerLehramtEintrag[] }>(`/lehrer/${idLehrer}/personaldaten`)
+    if (!Array.isArray(response.data.lehraemter)) throw new Error('Der Server liefert keine Lehrämter der Lehrkraft')
+    const treffer = response.data.lehraemter.filter(l => enthaelt(lehramt, l.idKatalogLehramt))
+    if (treffer.length > 1) return { success: false, error: 'Das Lehramt ist bei der Lehrkraft mehrfach vorhanden – bitte im SVWS-Client bereinigen' }
+    const vorhanden = treffer[0]
+
+    if (art === 'lehramt') {
+      if (vorhanden) return await aktualisiere(`${LEHRAMT_PFAD}/${vorhanden.id}`, vorhanden.idAnerkennungsgrund)
+      await getApiClient().post(LEHRAMT_PFAD, { idLehrer, idKatalogLehramt: lehramt.id, idAnerkennungsgrund })
+      return { success: true, aktion: 'angelegt' }
+    }
+    if (!eintrag) return { success: false, error: 'Eintrag nicht zugeordnet' }
+
+    const pfad = `${LEHRAMT_PFAD}/${art === 'lehrbefaehigung' ? 'lehrbefaehigung' : 'fachrichtungen'}`
+    const liste = art === 'lehrbefaehigung'
+      ? (vorhanden?.lehrbefaehigungen ?? []).map(e => ({ ...e, idKatalog: e.idLehrbefaehigung }))
+      : (vorhanden?.fachrichtungen ?? []).map(e => ({ ...e, idKatalog: e.idFachrichtung }))
+    const gleiche = liste.filter(e => enthaelt(eintrag, e.idKatalog))
+    if (gleiche.length > 1) return { success: false, error: 'Der Eintrag ist beim Lehramt mehrfach vorhanden – bitte im SVWS-Client bereinigen' }
+    if (gleiche.length === 1) return await aktualisiere(`${pfad}/${gleiche[0].id}`, gleiche[0].idAnerkennungsgrund)
+
+    let idLehramt = vorhanden?.id
+    if (idLehramt === undefined) {
+      const neu = await getApiClient().post<{ id: number }>(LEHRAMT_PFAD, { idLehrer, idKatalogLehramt: lehramt.id })
+      idLehramt = neu.data.id
+      lehramtAngelegt = true
+    }
+    await getApiClient().post(pfad, {
+      idLehramt,
+      [art === 'lehrbefaehigung' ? 'idLehrbefaehigung' : 'idFachrichtung']: eintrag.id,
+      idAnerkennungsgrund,
+    })
+    return { success: true, aktion: 'angelegt' }
+  } catch (error: unknown) {
+    const meldung = toAppError(error).messageUser
+    return { success: false, error: lehramtAngelegt ? `Lehramt angelegt, Eintrag nicht gespeichert: ${meldung}` : meldung }
+  }
+}
+
+/** Wie im SVWS-Client gibt es je Lehrkraft und Fach nur einen Eintrag; der Server selbst prüft das nicht */
+export async function sendeUnterrichtsfach(
+  idLehrer: number,
+  idFach: number,
+  daten: Record<string, string | boolean>,
+): Promise<UploadResult> {
+  try {
+    const response = await getApiClient().get<{ id: number; idFach: number }[]>(`/lehrer/${idLehrer}/personaldaten/unterrichtsfach`)
+    if (!Array.isArray(response.data)) throw new Error('Der Server liefert keine Unterrichtsfächer der Lehrkraft')
+    const treffer = response.data.filter(f => f.idFach === idFach)
+    if (treffer.length > 1) return { success: false, error: 'Das Fach ist bei der Lehrkraft mehrfach vorhanden – bitte im SVWS-Client bereinigen' }
+    if (treffer.length === 1) {
+      if (Object.keys(daten).length === 0) return { success: true, aktion: 'uebersprungen' }
+      await getApiClient().patch(`/lehrer/personaldaten/unterrichtsfach/${treffer[0].id}`, daten)
+      return { success: true, aktion: 'ueberschrieben' }
+    }
+    // Beide Stufen sind beim Anlegen Pflicht
+    await getApiClient().post('/lehrer/personaldaten/unterrichtsfach', { istSek1: false, istSek2: false, ...daten, idLehrer, idFach })
+    return { success: true, aktion: 'angelegt' }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export async function patchLehrerPersonaldaten(idLehrer: number, patch: Record<string, string>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch(`/lehrer/${idLehrer}/personaldaten`, patch)
+    return { success: true, id: idLehrer }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+// ── Vermerke ─────────────────────────────────────────────────────────────────
+
+export interface VermerkartEintrag {
+  id: number
+  bezeichnung: string
+}
+
+export async function fetchVermerkarten(): Promise<VermerkartEintrag[]> {
+  const response = await getApiClient().get<VermerkartEintrag[]>('/schule/vermerkarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+/** Nur nach ausdrücklicher Bestätigung aufrufen: Eine Vermerkart legt fest, welche Daten gespeichert werden */
+export async function createVermerkart(bezeichnung: string): Promise<{ id: number } | { error: string }> {
+  try {
+    const resp = await getApiClient().post<VermerkartEintrag>('/schule/vermerkarten/new', {
+      bezeichnung,
+      sortierung: 32000,
+      istSichtbar: true,
+    })
+    return { id: resp.data.id }
+  } catch (error: unknown) {
+    return { error: toAppError(error).messageUser }
+  }
+}
+
+export interface VermerkVorhanden {
+  id: number
+  idVermerkart?: number | null
+  bemerkung?: string | null
+}
+
+/** Vorhandene Vermerke eines Schülers; 404 bedeutet „keine Vermerke“ */
+export async function fetchSchuelerVermerke(idSchueler: number): Promise<VermerkVorhanden[]> {
+  try {
+    const response = await getApiClient().get<VermerkVorhanden[]>(`/schueler/${idSchueler}/vermerke`)
+    return Array.isArray(response.data) ? response.data : []
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return []
+    throw new Error(toAppError(error).messageUser)
+  }
+}
+
+/**
+ * Datum und „angelegt von“ setzt der Server selbst (heute, angemeldeter Benutzer). Er lehnt die
+ * Anfrage ab, wenn diese Attribute mitgeschickt werden.
+ */
+export async function createSchuelerVermerk(idSchueler: number, idVermerkart: number, bemerkung: string): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient().post('/schueler/vermerke', { idSchueler, idVermerkart, bemerkung })
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+// ── Sprachen ─────────────────────────────────────────────────────────────────
+
+/** Liste zu einem Schüler; 404 bedeutet „keine Einträge“ */
+async function fetchEintragsListe<T>(pfad: string): Promise<T[]> {
+  try {
+    const response = await getApiClient().get<T[]>(pfad)
+    return Array.isArray(response.data) ? response.data : []
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return []
+    throw new Error(toAppError(error).messageUser)
+  }
+}
+
+async function sendeEintrag(methode: 'post' | 'patch', pfad: string, daten: ImportDaten): Promise<UploadResult> {
+  try {
+    const resp = await getApiClient()[methode](pfad, daten)
+    return { success: true, id: resp.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export interface SprachbelegungVorhanden {
+  sprache: string
+}
+
+export const fetchSprachbelegungen = (idSchueler: number) =>
+  fetchEintragsListe<SprachbelegungVorhanden>(`/schueler/${idSchueler}/sprachen/belegungen`)
+
+export const createSprachbelegung = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/sprachen/belegungen`, daten)
+
+/** Eine Belegung wird über das Sprachkürzel angesprochen; es muss auch im Patch stehen */
+export const patchSprachbelegung = (idSchueler: number, sprache: string, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/${idSchueler}/sprache/${encodeURIComponent(sprache)}/belegung`, daten)
+
+export interface SprachpruefungVorhanden {
+  id: number
+  sprache: string
+  jahrgang?: string | null
+  istHSUPruefung?: boolean
+}
+
+export const fetchSprachpruefungen = (idSchueler: number) =>
+  fetchEintragsListe<SprachpruefungVorhanden>(`/schueler/${idSchueler}/sprachen/pruefungen`)
+
+export const createSprachpruefung = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/sprachen/pruefungen`, daten)
+
+export const patchSprachpruefung = (idSchueler: number, idPruefung: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/${idSchueler}/sprache/${idPruefung}/pruefung`, daten)
+
+// ── KAoA ─────────────────────────────────────────────────────────────────────
+
+export interface LernabschnittListeEintrag {
+  schuljahresabschnitt: number
+  wechselNr: number
+  /** ASD-Kürzel des Jahrgangs */
+  jahrgang?: string | null
+}
+
+export const fetchSchuelerLernabschnittsliste = (idSchueler: number) =>
+  fetchEintragsListe<LernabschnittListeEintrag>(`/schueler/${idSchueler}/lernabschnitte`)
+
+export interface KAoAVorhanden {
+  id: number
+  idSchuljahresabschnitt: number
+  idZusatzmerkmal: number
+}
+
+export const fetchSchuelerKAoA = (idSchueler: number) =>
+  fetchEintragsListe<KAoAVorhanden>(`/schueler/${idSchueler}/kaoa`)
+
+export const createSchuelerKAoA = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/kaoa/create`, daten)
+
+export const patchSchuelerKAoA = (idSchueler: number, idEintrag: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/${idSchueler}/kaoa/${idEintrag}`, daten)
+
+// ── Telefone ─────────────────────────────────────────────────────────────────
+
+export interface TelefonartEintrag {
+  id: number
+  bezeichnung: string
+}
+
+export async function fetchTelefonarten(): Promise<TelefonartEintrag[]> {
+  const response = await getApiClient().get<TelefonartEintrag[]>('/schule/telefonarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export async function createTelefonart(bezeichnung: string): Promise<{ id: number } | { error: string }> {
+  try {
+    const resp = await getApiClient().post<TelefonartEintrag>('/schule/telefonarten/create', {
+      bezeichnung,
+      sortierung: 32000,
+      istSichtbar: true,
+    })
+    return { id: resp.data.id }
+  } catch (error: unknown) {
+    return { error: toAppError(error).messageUser }
+  }
+}
+
+export interface TelefonVorhanden {
+  id: number
+  idTelefonArt: number
+  telefonnummer?: string | null
+}
+
+export const fetchSchuelerTelefone = (idSchueler: number) =>
+  fetchEintragsListe<TelefonVorhanden>(`/schueler/${idSchueler}/telefone`)
+
+export const createSchuelerTelefon = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', `/schueler/${idSchueler}/telefon`, daten)
+
+export const patchSchuelerTelefon = (idEintrag: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/telefon/${idEintrag}`, daten)
+
+// ── Betriebe beim Schüler ────────────────────────────────────────────────────
+
+export interface BeschaeftigungsartEintrag {
+  id: number
+  bezeichnung: string | null
+}
+
+export async function fetchBeschaeftigungsarten(): Promise<BeschaeftigungsartEintrag[]> {
+  const response = await getApiClient().get<BeschaeftigungsartEintrag[]>('/beschaeftigungsarten')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export interface SchuelerBetriebVorhanden {
+  id: number
+  idBetrieb: number
+  vertragsbeginn?: string | null
+}
+
+export const fetchSchuelerBetriebe = (idSchueler: number) =>
+  fetchEintragsListe<SchuelerBetriebVorhanden>(`/schueler/schueler-betriebe/${idSchueler}`)
+
+export const createSchuelerBetrieb = (idSchueler: number, daten: ImportDaten) =>
+  sendeEintrag('post', '/schueler/schueler-betriebe/create', { ...daten, idSchueler })
+
+export const patchSchuelerBetrieb = (idEintrag: number, daten: ImportDaten) =>
+  sendeEintrag('patch', `/schueler/schueler-betriebe/${idEintrag}`, daten)
 
 // ── Erzieher ─────────────────────────────────────────────────────────────────
 

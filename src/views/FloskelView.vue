@@ -431,7 +431,7 @@ import { parseFloskelCsv } from '@/utils/csvParser'
 import { parseFloskelXlsx } from '@/utils/xlsxParser'
 import type { FloskelImportRow, FloskelApiPayload } from '@/models/Floskel'
 import { FLOSKELGRUPPENARTEN } from '@/models/Floskel'
-import type { JahrgangDetails } from '@/models/Jahrgaenge'
+import { type JahrgangDetails, resolveJahrgangListe } from '@/models/Jahrgaenge'
 import type { FachDetails } from '@/models/Faecher'
 
 const router = useRouter()
@@ -828,9 +828,9 @@ function stopImport(): void {
 
 /**
  * Löst Kürzel-Referenzen zu numerischen IDs auf und baut das API-Payload.
- * Gibt null zurück wenn die Floskelgruppe nicht aufgelöst werden kann.
+ * Gibt eine Fehlermeldung zurück, wenn Floskelgruppe oder Jahrgang nicht aufgelöst werden können.
  */
-function buildApiPayload(row: FloskelImportRow): FloskelApiPayload | null {
+function buildApiPayload(row: FloskelImportRow): FloskelApiPayload | { fehler: string } {
   // idFloskelgruppe: direkte ID aus CSV hat Vorrang, sonst Kürzel-Lookup
   let idFloskelgruppe: number | null = null
   if (row.idFloskelgruppe && !Number.isNaN(Number(row.idFloskelgruppe))) {
@@ -841,24 +841,10 @@ function buildApiPayload(row: FloskelImportRow): FloskelApiPayload | null {
     )
     if (found) idFloskelgruppe = found.id
   }
-  if (idFloskelgruppe === null) return null
+  if (idFloskelgruppe === null) return { fehler: `Floskelgruppe „${row.floskelgruppe}“ nicht gefunden` }
 
-  // idsJahrgaenge: kommagetrennte Kürzel oder IDs
-  const idsJahrgaenge: number[] = []
-  if (row.jahrgang) {
-    for (const part of row.jahrgang.split(',').map(s => s.trim()).filter(Boolean)) {
-      if (!Number.isNaN(Number(part))) {
-        idsJahrgaenge.push(Number(part))
-      } else {
-        const found = jahrgaenge.value.find(
-          j =>
-            j.kuerzel?.toLowerCase() === part.toLowerCase() ||
-            j.kuerzelStatistik?.toLowerCase() === part.toLowerCase(),
-        )
-        if (found) idsJahrgaenge.push(found.id)
-      }
-    }
-  }
+  const { ids: idsJahrgaenge, unbekannt } = resolveJahrgangListe(row.jahrgang ?? '', jahrgaenge.value)
+  if (unbekannt.length > 0) return { fehler: `Jahrgang „${unbekannt.join(', ')}“ nicht gefunden` }
 
   // idFach: direkte ID hat Vorrang, sonst Kürzel-Lookup in Fächer
   let idFach: number | null = null
@@ -890,17 +876,22 @@ async function handleImport(): Promise<void> {
   importCancelled.value = false
   let sent = 0
   let failed = 0
+  const gruende = new Set<string>()
   const total = rows.length
   importProgress.value = `0 / ${total}`
   for (let i = 0; i < rows.length; i++) {
     if (importCancelled.value) break
     const payload = buildApiPayload(rows[i])
-    if (!payload) {
+    if ('fehler' in payload) {
       failed++
+      gruende.add(payload.fehler)
     } else {
       const result = await createFloskel(payload)
       if (result.success) sent++
-      else failed++
+      else {
+        failed++
+        gruende.add(result.error ?? 'Serverfehler')
+      }
     }
     importProgress.value = `${i + 1} / ${total}`
   }
@@ -908,7 +899,7 @@ async function handleImport(): Promise<void> {
   importProgress.value = ''
   await loadFloskeln()
   if (failed > 0) {
-    errorMsg.value = `${sent} importiert, ${failed} fehlgeschlagen (ggf. Floskelgruppe nicht gefunden oder Serverfehler).`
+    errorMsg.value = `${sent} importiert, ${failed} fehlgeschlagen: ${[...gruende].join('; ')}`
   } else {
     successMsg.value = `${sent} Floskel${sent === 1 ? '' : 'n'} erfolgreich importiert.`
     resetImport()
@@ -954,9 +945,9 @@ h2 {
 }
 
 .panel {
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   padding: 0.75rem 1rem;
   display: flex;
   flex-direction: column;
@@ -1017,9 +1008,9 @@ h2 {
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.75rem;
-  border: 1.5px solid var(--p-surface-border);
+  border: 1.5px solid var(--p-content-border-color);
   border-radius: 20px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
   font-size: 0.88rem;
@@ -1038,8 +1029,8 @@ h2 {
   color: var(--p-primary-700);
 }
 
-:global(.dark) .gruppe-chip.active {
-  background: color-mix(in srgb, var(--p-primary-color) 18%, var(--p-surface-card));
+.dark .gruppe-chip.active {
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
   color: var(--p-primary-300);
 }
 
@@ -1064,7 +1055,7 @@ h2 {
   font-weight: 600;
 }
 
-:global(.dark) .chip-count {
+.dark .chip-count {
   background: var(--p-surface-700, #374151);
 }
 
@@ -1074,7 +1065,7 @@ h2 {
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.75rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border: 1px solid var(--p-primary-color);
   border-radius: 6px;
   font-size: 0.9rem;
@@ -1245,9 +1236,9 @@ h2 {
 
 .aktion-btn {
   padding: 0.25rem 0.5rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 4px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   color: var(--p-text-color);
   font-size: 0.85rem;
   cursor: pointer;

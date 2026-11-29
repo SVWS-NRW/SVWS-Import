@@ -21,6 +21,8 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 - [Klassen anlegen](handbuch/klassen-anlegen.md)
 - [Jahrgänge anlegen](handbuch/jahrgaenge-anlegen.md)
 - [Fächer anlegen](handbuch/faecher-anlegen.md)
+- [Betriebe anlegen](handbuch/betriebe-anlegen.md)
+- [Teilleistungsarten verwalten](handbuch/teilleistungen.md)
 - [Bestehende Schuljahresabschnitte laden](handbuch/schuljahresabschnitte-laden.md)
 - [Neue Schuljahresabschnitte anlegen](handbuch/schuljahresabschnitte-anlegen.md)
 - [Floskeln anzeigen](handbuch/floskeln-anzeigen.md)
@@ -28,6 +30,7 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 - [Floskeln löschen](handbuch/floskeln-loeschen.md)
 - [Floskeln importieren](handbuch/floskeln-importieren.md)
 - [Daten exportieren (Schüler & Lehrer)](handbuch/daten-exportieren.md)
+- [Zeugnisdruck mit Word](handbuch/zeugnisdruck.md)
 
 ### Unterrichtsdaten
 

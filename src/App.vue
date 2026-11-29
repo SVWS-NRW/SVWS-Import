@@ -3,17 +3,20 @@
     <nav v-if="auth.isConnected" class="app-nav">
       <div class="nav-brand">SVWS-Import</div>
       <div class="nav-links">
-        <RouterLink :to="{ name: 'import' }" class="nav-link">
+        <RouterLink :to="{ name: 'import' }" class="nav-link" v-if="auth.darfNutzen('import')">
           <i class="pi pi-file-import" /> Import
         </RouterLink>
-        <RouterLink :to="{ name: 'export' }" class="nav-link">
+        <RouterLink :to="{ name: 'export' }" class="nav-link" v-if="auth.darfNutzen('export')">
           <i class="pi pi-file-export" /> Export
         </RouterLink>
-        <RouterLink :to="{ name: 'schueler' }" class="nav-link" v-if="schuelerStore.totalCount > 0">
+        <RouterLink :to="{ name: 'wizard' }" class="nav-link" v-if="auth.darfNutzen('import')" title="Geführter Import Schritt für Schritt">
+          <i class="pi pi-list-check" /> Import-Assistent
+        </RouterLink>
+        <RouterLink :to="{ name: 'schueler' }" class="nav-link" v-if="auth.darfNutzen('import') && schuelerStore.totalCount > 0">
           <i class="pi pi-users" /> Schüler
           <Badge :value="schuelerStore.totalCount" severity="secondary" />
         </RouterLink>
-        <RouterLink :to="{ name: 'lehrer' }" class="nav-link" v-if="lehrerStore.totalCount > 0">
+        <RouterLink :to="{ name: 'lehrer' }" class="nav-link" v-if="auth.darfNutzen('import') && lehrerStore.totalCount > 0">
           <i class="pi pi-id-card" /> Lehrer
           <Badge :value="lehrerStore.totalCount" severity="secondary" />
         </RouterLink>
@@ -121,6 +124,21 @@ html, body {
   height: 100%;
 }
 
+/* Dezent abgesetzte Flächen wie Tabellenköpfe und Etiketten; PrimeVue hat dafür keine passende Variable */
+:root {
+  --app-surface-subtle: var(--p-surface-100);
+}
+
+:root.dark {
+  --app-surface-subtle: var(--p-surface-800);
+}
+
+/* Grundfarben der Seite im Dark Mode; PrimeVue setzt sie nicht selbst */
+html.dark {
+  background: var(--p-surface-900);
+  color: var(--p-text-color);
+}
+
 .p-tooltip .p-tooltip-text {
   font-size: 0.85rem;
   padding: 0.3rem 0.5rem;
@@ -197,14 +215,14 @@ html, body {
   gap: 1.5rem;
   padding: 0 1.5rem;
   height: 60px;
-  background: var(--p-surface-card);
-  border-bottom: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border-bottom: 1px solid var(--p-content-border-color);
   flex-shrink: 0;
 }
 
 .nav-brand {
   font-weight: 700;
-  font-size: 1.35rem;
+  font-size: 1.55rem;
   color: var(--p-primary-color);
   white-space: nowrap;
 }
@@ -222,7 +240,7 @@ html, body {
   border-radius: 8px;
   text-decoration: none;
   color: var(--p-text-color);
-  font-size: 1rem;
+  font-size: 1.15rem;
   transition: background 0.15s;
 }
 
@@ -230,6 +248,12 @@ html, body {
 .nav-link.router-link-active {
   background: var(--p-primary-50);
   color: var(--p-primary-color);
+}
+
+/* --p-primary-50 ist auch im Dark Mode fast weiß */
+.dark .nav-link:hover,
+.dark .nav-link.router-link-active {
+  background: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
 }
 
 .nav-conn {
@@ -240,18 +264,22 @@ html, body {
 }
 
 .conn-info {
-  font-size: 0.95rem;
+  font-size: 1.1rem;
   color: var(--p-text-muted-color);
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 
+.nav-conn :deep(.p-button-label),
+.nav-conn :deep(.p-button-icon) {
+  font-size: 1.1rem;
+}
+
 .app-main {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--p-surface-ground);
 }
 
 .dark-mode-fab {

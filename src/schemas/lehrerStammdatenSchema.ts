@@ -1,3 +1,4 @@
+import { parseJaNein, pruefeJaNeinFeld } from '@/utils/jaNein'
 import type { ImportModule, MappedRow, ImportContext } from '@/models/ImportSchema'
 import type { LehrerStammdaten, PersonalTyp } from '@/models/Lehrer'
 import { normalisiereDatum, splitStrasseHausnummer } from '@/utils/csvParser'
@@ -219,6 +220,26 @@ export const lehrerStammdatenSchema: ImportModule = {
       aliases: ['emaildienstlich', 'email', 'e-mail', 'mail', 'schulemail', 'dienstliche email', 'work email', 'dienstemail'],
       validate: v => (!v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) ? null : 'Ungültige E-Mail-Adresse',
     },
+    {
+      key: 'istSichtbar',
+      label: 'Sichtbar',
+      category: 'Anzeige und Statistik',
+      required: false,
+      type: 'boolean',
+      aliases: ['istsichtbar', 'sichtbar'],
+      hint: 'J/N; leer = ja',
+      validate: pruefeJaNeinFeld,
+    },
+    {
+      key: 'istRelevantFuerStatistik',
+      label: 'Statistikrelevant',
+      category: 'Anzeige und Statistik',
+      required: false,
+      type: 'boolean',
+      aliases: ['istrelevantfuerstatistik', 'statistik-relevant', 'statistikrelevant', 'relevantfuerstatistik'],
+      hint: 'J/N; leer = ja',
+      validate: pruefeJaNeinFeld,
+    },
   ],
 
   toApiPayload(row: MappedRow, context: ImportContext): LehrerStammdaten {
@@ -269,8 +290,8 @@ export const lehrerStammdatenSchema: ImportModule = {
       emailPrivat: str('emailPrivat') || null,
       emailDienstlich: str('emailDienstlich') || null,
       foto: null,
-      istSichtbar: true,
-      istRelevantFuerStatistik: true,
+      istSichtbar: parseJaNein(str('istSichtbar')) ?? true,
+      istRelevantFuerStatistik: parseJaNein(str('istRelevantFuerStatistik')) ?? true,
       leitungsfunktionen: [],
     }
   },

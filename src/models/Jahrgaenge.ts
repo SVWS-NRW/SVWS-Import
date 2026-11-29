@@ -1,9 +1,11 @@
+import { parseJaNein } from '@/models/SchuelerLernabschnitt'
+
 /** Request-Body für POST /jahrgaenge/create (JahrgangCreateRequest) */
 export interface JahrgangCreateRequest {
   kuerzel: string
   bezeichnung: string
   kurzbezeichnung: string | null
-  idJahrgang: number
+  idJahrgangStatistik: number
   sortierung: number | null
   idSchulgliederung: number | null
   idFolgejahrgang: number | null
@@ -20,11 +22,11 @@ export interface JahrgangDetails {
   kuerzel: string
   kurzbezeichnung?: string | null
   bezeichnung: string | null
-  idJahrgang?: number | null
+  idJahrgangStatistik?: number | null
   sortierung?: number | null
   idSchulgliederung?: number | null
   istSichtbar?: boolean
-  /** Nicht Teil von JahrgangsDaten: wird von fetchJahrgaenge über idJahrgang aus dem ASD-Katalog ergänzt */
+  /** Nicht Teil von JahrgangsDaten: wird von fetchJahrgaenge über idJahrgangStatistik aus dem ASD-Katalog ergänzt */
   kuerzelStatistik?: string | null
   [key: string]: unknown
 }
@@ -36,7 +38,7 @@ export interface JahrgangImportRow {
   _sent: boolean
   kuerzel: string
   kurzbezeichnung: string
-  /** Kürzel des ASD-Jahrgangs (Statistik), wird über den Katalog in idJahrgang aufgelöst */
+  /** Kürzel des ASD-Jahrgangs (Statistik), wird über den Katalog in idJahrgangStatistik aufgelöst */
   kuerzelStatistik: string
   bezeichnung: string
   sortierung: string
@@ -53,7 +55,11 @@ export interface JahrgangImportRow {
 /** Katalog-Lookups aus allinone.json: Kürzel → CoreType-ID */
 export interface JahrgangAsdKataloge {
   jahrgaenge: Map<string, number>
+  /** ID → Kürzel über alle Historien-Einträge, auch für nicht mehr aktuelle IDs */
+  jahrgangKuerzelById: Map<number, string>
   schulgliederungen: Map<string, number>
+  /** ASD-Kürzel → Bezeichnung des Jahrgangs laut Katalog */
+  jahrgangTextByKuerzel: Map<string, string>
 }
 
 function parseIntOrNull(raw: string): number | null {
@@ -61,12 +67,6 @@ function parseIntOrNull(raw: string): number | null {
   if (!s) return null
   const n = Number(s)
   return Number.isInteger(n) ? n : null
-}
-
-function parseBool(raw: string, defaultVal: boolean): boolean {
-  const s = raw.trim().toLowerCase()
-  if (!s) return defaultVal
-  return s === 'true' || s === '1' || s === 'ja' || s === 'x'
 }
 
 /** Liefert die Validierungsfehler einer Zeile; ohne Kataloge werden die Kürzel nicht aufgelöst. */
@@ -82,6 +82,7 @@ export function validateJahrgangRow(row: JahrgangImportRow, kataloge?: JahrgangA
   const asd = row.kuerzelStatistik.trim()
   if (!asd) errors.push('Statistik-Kürzel fehlt')
   else if (kataloge && !kataloge.jahrgaenge.has(asd)) errors.push(`Statistik-Kürzel "${asd}" ist kein gültiger ASD-Jahrgang`)
+  if (row.istSichtbar.trim() && parseJaNein(row.istSichtbar) === null) errors.push(`Sichtbar „${row.istSichtbar.trim()}“ ist kein J/N-Wert`)
   const gl = row.kuerzelSchulgliederung.trim()
   if (gl && kataloge && !kataloge.schulgliederungen.has(gl)) errors.push(`Schulgliederung "${gl}" unbekannt`)
   for (const [field, label] of [
@@ -94,21 +95,46 @@ export function validateJahrgangRow(row: JahrgangImportRow, kataloge?: JahrgangA
 }
 
 export function jahrgangImportToApi(row: JahrgangImportRow, kataloge: JahrgangAsdKataloge): JahrgangCreateRequest {
-  const idJahrgang = kataloge.jahrgaenge.get(row.kuerzelStatistik.trim())
-  if (idJahrgang === undefined) throw new Error(`Statistik-Kürzel "${row.kuerzelStatistik}" ist kein gültiger ASD-Jahrgang`)
+  const idJahrgangStatistik = kataloge.jahrgaenge.get(row.kuerzelStatistik.trim())
+  if (idJahrgangStatistik === undefined) throw new Error(`Statistik-Kürzel "${row.kuerzelStatistik}" ist kein gültiger ASD-Jahrgang`)
   const gl = row.kuerzelSchulgliederung.trim()
   return {
     kuerzel: row.kuerzel.trim(),
     bezeichnung: row.bezeichnung.trim(),
     kurzbezeichnung: row.kurzbezeichnung.trim() || null,
-    idJahrgang,
+    idJahrgangStatistik,
     sortierung: parseIntOrNull(row.sortierung),
     idSchulgliederung: gl ? kataloge.schulgliederungen.get(gl) ?? null : null,
     idFolgejahrgang: parseIntOrNull(row.idFolgejahrgang),
     idBildungsstufe: parseIntOrNull(row.idBildungsstufe),
     anzahlRestabschnitte: parseIntOrNull(row.anzahlRestabschnitte),
-    istSichtbar: parseBool(row.istSichtbar, true),
+    // Ohne Angabe sichtbar; unverständliche Werte meldet schon die Prüfung
+    istSichtbar: parseJaNein(row.istSichtbar) ?? true,
     gueltigVon: parseIntOrNull(row.gueltigVon),
     gueltigBis: parseIntOrNull(row.gueltigBis),
   }
+}
+
+/**
+ * Löst eine kommagetrennte Liste aus einer Importdatei zu Jahrgangs-IDs der Schule auf.
+ * Kürzel (schulintern oder Statistik) haben Vorrang. Eine Zahl gilt nur dann als ID, wenn es
+ * diese ID gibt und sie keine führende Null hat – „05“ ist immer ein Kürzel.
+ */
+export function resolveJahrgangListe(
+  raw: string,
+  jahrgaenge: JahrgangDetails[],
+): { ids: number[]; unbekannt: string[] } {
+  const ids = new Set<number>()
+  const unbekannt: string[] = []
+  for (const teil of raw.split(',').map(s => s.trim()).filter(Boolean)) {
+    const gesucht = teil.toLowerCase()
+    // Das schulinterne Kürzel geht dem Statistik-Kürzel vor, da letzteres mehrfach vorkommen kann
+    const treffer =
+      jahrgaenge.find(j => j.kuerzel?.toLowerCase() === gesucht) ??
+      jahrgaenge.find(j => j.kuerzelStatistik?.toLowerCase() === gesucht) ??
+      (/^[1-9]\d*$/.test(teil) ? jahrgaenge.find(j => j.id === Number(teil)) : undefined)
+    if (treffer) ids.add(treffer.id)
+    else unbekannt.push(teil)
+  }
+  return { ids: [...ids], unbekannt }
 }

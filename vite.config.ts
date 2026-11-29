@@ -56,6 +56,8 @@ function dynamicProxy(): Plugin {
 export default defineConfig({
   plugins: [vue(), removeModuleType(), dynamicProxy()],
   base: './',
+  // Zeugnisvorlagen und Anleitung aus examples/zeugnisdruck, die als Download angeboten werden
+  assetsInclude: ['**/*.docx', '**/*.odt', '**/*.csv'],
   server: {},
   resolve: {
     alias: {

@@ -100,7 +100,7 @@ Schüler werden über **Nachname, Vorname und Geburtsdatum** eindeutig identifiz
 | `wochenstdzusatzkraft` | _(leer)_ | Wochenstunden der Zusatzkraft (optional) |
 | `fehlstd` | `0` | Gesamte Fehlstunden (optional) |
 | `unentschfehlstd` | `0` | Davon unentschuldigt (optional) |
-| `mahnung` | _(leer)_ | Gemahnt? (`true`/`false`, optional) |
+| `mahnung` | _(leer)_ | Gemahnt? (`J`/`N`, `ja`/`nein` oder `true`/`false`, optional) |
 | `mahndatum` | _(leer)_ | Datum der Mahnung (optional) |
 
 **Auszug:**
@@ -124,6 +124,30 @@ Vollständige Lehrkräfteliste mit persönlichen Daten, Kürzel und Dienstbezeic
 
 ---
 
+### `lehrer-personaldaten.csv`, `lehrer-einwilligungen.csv` und `lehrer-lernplattformen.csv`
+
+**Verwendung:** Import-Bereich → Lehrerdaten → Tab „Personaldaten", „Einwilligungen" bzw. „Lernplattformen"
+
+Angaben zu Lehrkräften aus `lehrkraefte.csv`, zugeordnet über das Kürzel. Die Einwilligungsart `Foto` (für Lehrkräfte) bzw. die Lernplattformen `Moodle` und `IServ` müssen im Katalog der Schule vorhanden sein oder in der Datei angepasst werden. Spalten: siehe [Lehrerdaten anlegen](lehrerdaten-anlegen.md#personaldaten-importieren).
+
+---
+
+### `lehrer-abschnittsdaten.csv` und `lehrer-stunden-funktionen.csv`
+
+**Verwendung:** Import-Bereich → Lehrerdaten → Tab „Abschnittsdaten" bzw. „Stunden und Funktionen"
+
+Angaben zum Schuljahresabschnitt 2026/2 für Lehrkräfte aus `lehrkraefte.csv`. Der Abschnitt muss in SVWS vorhanden sein. Die Funktion `SV-Lehrkraft` muss im Katalog der schulinternen Funktionen stehen oder in der Datei angepasst werden; die Stundengründe sind Beispiele für ein Gymnasium. Spalten: siehe [Lehrerdaten anlegen](lehrerdaten-anlegen.md#abschnittsdaten-importieren).
+
+---
+
+### `lehrer-lehraemter.csv` und `lehrer-unterrichtsfaecher.csv`
+
+**Verwendung:** Import-Bereich → Lehrerdaten → Tab „Lehrämter" bzw. „Unterrichtsfächer"
+
+Lehrämter mit Lehrbefähigungen und Fachrichtungen sowie Unterrichtsfächer zu Lehrkräften aus `lehrkraefte.csv`. Die Fächer `D`, `E` und `M` müssen in SVWS vorhanden sein (z. B. aus `faecher.csv`). Die Befähigungen sind erfunden. Spalten: siehe [Lehrerdaten anlegen](lehrerdaten-anlegen.md#lehraemter-befaehigungen-und-fachrichtungen-importieren).
+
+---
+
 ### `faecher.csv`
 
 **Verwendung:** Import-Bereich → Fächer
@@ -131,6 +155,16 @@ Vollständige Lehrkräfteliste mit persönlichen Daten, Kürzel und Dienstbezeic
 Vollständiger Fächerkatalog der Schule. Enthält Kürzel, Langbezeichnungen, Zeugnis- und Statistik-Angaben sowie Flags (Fremdsprache, Oberstufenfach, Prüfungsrelevanz usw.).
 
 **Wichtige Spalten:** `kuerzel`, `kuerzelStatistik`, `bezeichnung`, `bezeichnungZeugnis`, `istSichtbar`, `aufZeugnis`, `istFremdsprache`
+
+---
+
+### `teilleistungsarten.csv`
+
+**Verwendung:** Import-Bereich → Teilleistungen → Reiter „Teilleistungsarten"
+
+Übliche Teilleistungsarten wie Klassenarbeiten, Klausuren, Projektarbeit und Sonstige Mitarbeit.
+
+**Spalten:** `bezeichnung`, `sortierung`, `sichtbar`
 
 ---
 
@@ -171,6 +205,76 @@ Schüler-Stammdaten mit persönlichen Angaben, Adresse, Klasse, Staatsangehörig
 Erziehungsberechtigte zu den Schülern aus `schueler-stammdaten.csv`. Jede Zeile ist ein Erzieher-Eintrag mit bis zu zwei Personen und gemeinsamer Adresse; enthält Beispiele für Eltern, Mutter/Vater, Pflege- und Großeltern sowie volljährige Schüler (auch zwei Einträge für einen Schüler). Alternativ kann der Schild-NRW-Export `SchuelerErzieher.dat` geladen werden.
 
 **Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `erzieherart`, `nachname1`, `vorname1`, `staatsangehoerigkeit1`, `nachname2`, `vorname2`, `staatsangehoerigkeit2`, `plz`, `ort`
+
+---
+
+### `schueler-lernabschnitte.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Lernabschnittsdaten"
+
+Lernabschnittsdaten im Schuljahresabschnitt 2026/2 zu den Schülern aus `schueler-stammdaten.csv`, mit Klassen und Klassenlehrkräften aus `klassen.csv`: Gliederung, Organisationsform, Klassenart, Wertung, Wiederholung, Konferenz- und Zeugnisdatum, Fehlstunden und Zeitraum. Alternativ kann der Schild-NRW-Export `SchuelerLernabschnittsdaten.dat` geladen werden. Vorhandene Lernabschnitte werden geändert, fehlende angelegt.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `schuljahr`, `abschnitt`, `jahrgang`, `klasse`, `tutor`, `versetzung`, `fehlstunden`, `fehlstundenunentschuldigt`
+
+---
+
+### `schueler-telefonnummern.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Telefone"
+
+Telefonnummern zu Schülern aus `schueler-stammdaten.csv`. Über Telefonarten, die nicht im Katalog der Schule stehen, entscheiden Sie vor dem Senden. Alternativ kann der Schild-NRW-Export `SchuelerTelefonnummern.dat` geladen werden.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `telefonart` (oder `idTelefonart`), `telefonnummer`
+
+---
+
+### `schueler-betriebe.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Betriebe"
+
+Praktikums- und Ausbildungsbetriebe zu Schülern aus `schueler-stammdaten.csv`. Mit den Betrieben aus `betriebe.csv` zeigt die Datei einen exakten Treffer, eine abweichende Schreibweise mit gleicher Telefonnummer und einen neuen Betrieb, der in zwei Schreibweisen vorkommt.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `betrieb` (oder `idBetrieb`), `plz`, `ort`, `telefon`, `vertragsbeginn`
+
+---
+
+### `schueler-kaoa.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „KAoA"
+
+KAoA-Einträge für Schüler der Jahrgänge 8 bis EF aus `schueler-stammdaten.csv` im Abschnitt 2026/2, mit Beispielen für jede Art von Zusatzmerkmal. Die Schüler brauchen in diesem Abschnitt einen Lernabschnitt.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `schuljahr`, `abschnitt`, `zusatzmerkmal` und je nach Art `anschlussoption`, `berufsfeld`, `ebene4` oder `bemerkung`
+
+---
+
+### `schueler-sprachenfolge.csv` und `schueler-sprachpruefungen.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Sprachen" → Ansicht „Sprachenfolge" bzw. „Sprachprüfungen"
+
+Sprachenfolge sowie herkunftssprachlicher Unterricht und Feststellungsprüfung zu Schülern aus `schueler-stammdaten.csv`.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `sprache`; bei Prüfungen zusätzlich `pruefungsart`
+
+---
+
+### `schueler-vermerke.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Vermerke"
+
+Vermerke zu Schülern aus `schueler-stammdaten.csv`. Vermerkarten, die nicht im Katalog der Schule stehen, können beim Import zugeordnet oder nach Bestätigung des Datenschutzhinweises neu angelegt werden.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `vermerkart` (oder `idVermerkart`), `vermerk`
+
+---
+
+### `schueler-einwilligungen.csv` und `schueler-lernplattformen.csv`
+
+**Verwendung:** Import-Bereich → Schülerdaten → Tab „Einwilligungen" bzw. „Lernplattformen"
+
+Abfrage- und Zustimmungsstatus zu Schülern aus `schueler-stammdaten.csv`. Die Einwilligungsart `Foto` bzw. die Lernplattform `Moodle` muss im Katalog der Schule vorhanden sein oder in der Datei angepasst werden.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `einwilligungsart` bzw. `lernplattform` (oder `idEinwilligung` bzw. `idLernplattform`), `abgefragt`, `zugestimmt`
 
 ---
 
@@ -226,6 +330,10 @@ Die Musterdateien können als Vorlage für Ihre eigenen Daten verwendet werden:
 4. Laden Sie die Datei in SVWS-Import
 
 > **Hinweis:** Spaltenüberschriften können auch kleingeschrieben werden. Die Anwendung erkennt `LehrerKuerzel`, `lehrerkuerzel` und `lehrer` gleichwertig.
+
+## Zeugnisvorlagen
+
+Vorlagen für Word und LibreOffice mit Beispieldaten liegen in [examples/zeugnisdruck](../../examples/zeugnisdruck/), siehe [Zeugnisdruck mit Word](zeugnisdruck.md#beispielvorlage-grundschule-klasse-1-und-2).
 
 ---
 

@@ -27,12 +27,16 @@ export interface AnkreuzkompetenzImportRow {
   text: string
   /** Fach-Kürzel oder direkte ID */
   fach: string
-  /** Jahrgangs-Kürzel oder kommagetrennte IDs */
+  /** Kommagetrennte Jahrgangs-Kürzel (auch IDs), siehe resolveJahrgangListe */
   jahrgang: string
   /** 1=1.HJ, 2=2.HJ, 3=beide – Default 3 */
   abschnitt: string
   /** "true"/"false"/"1"/"0" – ob es ASV ist */
   istASV: string
+  /** J/N, leer = ja */
+  istAktiv: string
+  /** J/N, leer = ja */
+  istSichtbar: string
   /** Sortierung als Zahl-String, Default 32000 */
   sortierung: string
   /** Schulgliederung (optional, z. B. "A02") */

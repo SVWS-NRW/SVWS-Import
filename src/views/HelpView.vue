@@ -18,11 +18,19 @@
       <button @click="scrollTo('schueler')">Schüler Stammdaten</button>
       <button @click="scrollTo('schulbesuch')">Schulbesuch</button>
       <button @click="scrollTo('erzieher')">Erzieherdaten</button>
+      <button @click="scrollTo('telefone')">Telefone</button>
+      <button @click="scrollTo('lernabschnitte')">Lernabschnittsdaten</button>
+      <button @click="scrollTo('kaoa')">KAoA</button>
+      <button @click="scrollTo('sprachen')">Sprachen</button>
+      <button @click="scrollTo('vermerke')">Vermerke</button>
+      <button @click="scrollTo('schueler-betriebe')">Schüler Betriebe</button>
+      <button @click="scrollTo('zustimmungen')">Einwilligungen &amp; Lernplattformen</button>
       <button @click="scrollTo('lehrer')">Lehrkräfte</button>
       <button @click="scrollTo('klassen')">Klassen</button>
       <button @click="scrollTo('faecher')">Fächer</button>
       <button @click="scrollTo('jahrgaenge')">Jahrgänge</button>
       <button @click="scrollTo('betriebe')">Betriebe</button>
+      <button @click="scrollTo('teilleistungen')">Teilleistungsarten</button>
       <button @click="scrollTo('unterricht')">Unterricht</button>
       <button @click="scrollTo('floskeln')">Floskeln</button>
       <button @click="scrollTo('ankreuz')">Ankreuzkompetenzen</button>
@@ -40,7 +48,7 @@
             <strong>Import-Assistent (Wizard)</strong>
           </div>
           <p>Geführter 5-Schritte-Ablauf mit automatischer Spaltenerkennung. Ideal für den Einstieg oder unbekannte Dateistrukturen. Spaltenbezeichnungen müssen nicht exakt stimmen — das System erkennt viele Alternativen automatisch.</p>
-          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten</p>
+          <p class="path-supports"><i class="pi pi-check" /> Schüler Stammdaten · Lehrkräfte Stammdaten · Fächer · Jahrgänge · Klassen · Betriebe</p>
           <p class="path-route"><code>/#/wizard</code></p>
         </div>
         <div class="path-card">
@@ -222,7 +230,7 @@
           <tr>
             <td><code>Ortsteil</code></td>
             <td>Adresse</td><td>Text</td>
-            <td>Alias: <code>Stadtteil</code></td>
+            <td>Muss zum Wohnort im Ortsteilkatalog stehen, sonst wird die Zeile nicht importiert. Alias: <code>Stadtteil</code></td>
           </tr>
           <tr class="cat-row"><td colspan="4">Kontakt</td></tr>
           <tr>
@@ -273,17 +281,17 @@
           <tr>
             <td><code>Klasse</code></td>
             <td>Schulbezogen</td><td>Text</td>
-            <td>Alias: <code>Klasse/Kurs</code>, <code>Lerngruppe</code></td>
+            <td>Muss im gewählten Schuljahresabschnitt vorhanden sein, sonst wird die Zeile nicht importiert. Alias: <code>Klasse/Kurs</code>, <code>Lerngruppe</code></td>
           </tr>
           <tr>
             <td><code>Jahrgang</code></td>
             <td>Schulbezogen</td><td>Text</td>
-            <td>Alias: <code>Jahrgangsstufe</code>, <code>Stufe</code>, <code>Jg</code></td>
+            <td>Muss in SVWS vorhanden sein, sonst wird die Zeile nicht importiert. Alias: <code>Jahrgangsstufe</code>, <code>Stufe</code>, <code>Jg</code></td>
           </tr>
           <tr>
             <td><code>Schulgliederung</code></td>
             <td>Schulbezogen</td><td>Text</td>
-            <td>z.&nbsp;B. <code>GY8</code>, <code>GY9</code>; bei BK: <code>HBF</code>, <code>BF</code>, <code>BGJ</code>. Alias: <code>Bildungsgang</code></td>
+            <td>Kürzel aus dem Katalog, im Schuljahr des Zielabschnitts gültig, z.&nbsp;B. <code>GY8</code>, <code>GY9</code>, <code>***</code>. Ein unbekanntes Kürzel verhindert den Import der Zeile. Alias: <code>Bildungsgang</code></td>
           </tr>
           <tr>
             <td><code>Beruf</code></td>
@@ -321,19 +329,19 @@
           <tr><td><code>Geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>Datum</td><td><code>TT.MM.JJJJ</code> oder <code>JJJJ-MM-TT</code></td></tr>
           <tr class="cat-row"><td colspan="4">Vorherige Schule</td></tr>
           <tr><td><code>vorherigeSchule</code></td><td>Vorherige Schule</td><td>Text</td><td>Schulnummer (z.&nbsp;B. <code>999000</code>)</td></tr>
-          <tr><td><code>vorigeAllgHerkunft</code></td><td>Vorherige Schule</td><td>Text</td><td>Allgemeine Herkunftsbezeichnung</td></tr>
+          <tr><td><code>vorigeAllgHerkunft</code></td><td>Vorherige Schule</td><td>Text</td><td>Wirkung je nach <code>vorherigeSchule</code>: <strong>Sonstige Schule</strong> (Schulnummer beginnt mit 9): deren Schulform, z.&nbsp;B. <code>GY</code>. <strong>Leer</strong>: Herkunft ohne Schulbesuch (<code>AS</code>, <code>ES</code>, <code>HU</code>, <code>UN</code>, <code>WZ</code>, <code>XB</code>, <code>XS</code>); eine gespeicherte vorherige Schule wird dabei entfernt. <strong>Andere Schule</strong>: wird nicht übertragen, die Schulform ergibt sich aus der Schule. Alias: <code>herkunft</code>, <code>schulformvorher</code></td></tr>
           <tr><td><code>vorigeEntlassdatum</code></td><td>Vorherige Schule</td><td>Datum</td><td></td></tr>
           <tr><td><code>vorigeEntlassjahrgang</code></td><td>Vorherige Schule</td><td>Text</td><td>z.&nbsp;B. <code>04</code>, <code>10</code></td></tr>
-          <tr><td><code>vorigeArtLetzteVersetzung</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
+          <tr><td><code>vorigeArtLetzteVersetzung</code></td><td>Vorherige Schule</td><td>Text</td><td>Kürzel (z.&nbsp;B. <code>Versetzung</code>, <code>Vorversetzung in höheren Jahrgang</code>), eindeutiger Schlüssel (z.&nbsp;B. <code>03</code>, <code>3R</code>) oder Katalog-ID aus <code>Herkunftsarten</code>. <code>11</code> gilt als Versetzung. Gültig ist der Stand des Schuljahres von <code>vorigeEntlassdatum</code>, ohne Datum der aktuelle. Alias: <code>versetzungsart</code>, <code>letzteversetzung</code>, <code>herkunftsart</code></td></tr>
           <tr><td><code>vorigeEntlassgrund</code></td><td>Vorherige Schule</td><td>Text</td><td>Schlüsselwert (z.&nbsp;B. <code>1</code>, <code>2</code>)</td></tr>
           <tr><td><code>vorigeBemerkung</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
-          <tr><td><code>vorigeAbschlussartAllgemeinbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
-          <tr><td><code>vorigeAbschlussartBerufsbildend</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
+          <tr><td><code>vorigeAbschlussartAllgemeinbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>Schlüssel des allgemeinbildenden Abschlusses, z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
+          <tr><td><code>vorigeAbschlussartBerufsbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>Wird nicht übertragen: Die SVWS-API hat dafür kein Feld</td></tr>
           <tr class="cat-row"><td colspan="4">Entlassung (aktuelle Schule)</td></tr>
           <tr><td><code>entlassungDatum</code></td><td>Entlassung</td><td>Datum</td><td></td></tr>
           <tr><td><code>entlassjahrgang</code></td><td>Entlassung</td><td>Text</td><td></td></tr>
           <tr><td><code>entlassungGrund</code></td><td>Entlassung</td><td>Text</td><td>Schlüsselwert</td></tr>
-          <tr><td><code>entlassungAbschlussart</code></td><td>Entlassung</td><td>Text</td><td></td></tr>
+          <tr><td><code>entlassungAbschlussart</code></td><td>Entlassung</td><td>Text</td><td>Gleicher Wert wie <code>schluesselHoechsterSchulabschluss</code> (siehe Abschluss); nur eine der Spalten ist nötig</td></tr>
           <tr class="cat-row"><td colspan="4">Aufnehmende Schule</td></tr>
           <tr><td><code>aufnehmendeSchule</code></td><td>Aufnehmende Schule</td><td>Text</td><td>Schulnummer</td></tr>
           <tr><td><code>aufnehmendWechseldatum</code></td><td>Aufnehmende Schule</td><td>Datum</td><td></td></tr>
@@ -353,7 +361,7 @@
           <tr><td><code>verpflichtungSprachfoerderkurs</code></td><td>Kindergarten</td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
           <tr><td><code>teilnahmeSprachfoerderkurs</code></td><td>Kindergarten</td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
           <tr class="cat-row"><td colspan="4">Abschluss</td></tr>
-          <tr><td><code>schluesselHoechsterSchulabschluss</code></td><td>Abschluss</td><td>Text</td><td>z.&nbsp;B. <code>K</code>, <code>Z1</code></td></tr>
+          <tr><td><code>schluesselHoechsterSchulabschluss</code></td><td>Abschluss</td><td>Text</td><td>Höchster Abschluss an dieser Schule. Buchstabe = allgemeinbildend, optional davor eine Ziffer = berufsbildend, z.&nbsp;B. <code>K</code>, <code>3D</code>. Ohne Ziffer bleibt ein gespeicherter berufsbildender Abschluss erhalten.</td></tr>
         </tbody>
       </table>
     </div>
@@ -396,6 +404,318 @@
           <tr><td><code>ortsteil</code></td><td>Adresse</td><td>Text</td><td>Ortsteil des Wohnorts aus dem Ortsteil-Katalog</td></tr>
           <tr><td><code>anschreiben</code></td><td>Eintrag</td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
           <tr><td><code>bemerkungen</code></td><td>Eintrag</td><td>Text</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Schüler Lernabschnittsdaten ────────────────────────────────────── -->
+    <div id="lernabschnitte" class="format-section">
+      <h3>
+        <i class="pi pi-calendar section-icon" /> Schüler Lernabschnittsdaten
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Daten eines Schülers zu einem Schuljahresabschnitt (Klasse, Jahrgang, Versetzung, Fehlstunden …).
+        Schüler werden anhand von <code>Nachname</code>, <code>Vorname</code> und <code>Geburtsdatum</code>
+        oder über die <code>Schüler-ID</code> zugeordnet. Unterstützt wird auch der Schild-NRW-Export
+        <code>SchuelerLernabschnittsdaten.dat</code>. Beispieldatei: <code>schueler-lernabschnitte.csv</code>
+      </p>
+      <p class="section-desc">
+        Der Schuljahresabschnitt muss im SVWS-Server vorhanden sein (unter „Schuljahresabschnitte“ anlegbar).
+        Hat der Schüler dort noch keinen Lernabschnitt, wird er angelegt. Dafür braucht die Zeile einen
+        <code>jahrgang</code> oder eine <code>klasse</code> mit zugeordnetem Jahrgang; andere leere Angaben werden
+        nicht aus der Klasse übernommen. Lernabschnitte mit WechselNr größer 0 lassen sich nur ändern.
+        Leere Zellen ändern an vorhandenen Lernabschnitten nichts. Abschlüsse werden nicht übertragen.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr class="cat-row"><td colspan="4">Schüler-Identifikation</td></tr>
+          <tr><td><code>schuelerId</code> / <code>Schüler-ID</code></td><td>Identifikation</td><td>Zahl</td><td>Optional. Hat Vorrang vor Name + Geburtsdatum</td></tr>
+          <tr><td><code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht*</span></td><td>Identifikation</td><td>Text / Datum</td><td>*nicht Pflicht, wenn eine Schüler-ID angegeben ist</td></tr>
+          <tr class="cat-row"><td colspan="4">Abschnitt</td></tr>
+          <tr><td><code>schuljahr</code> / <code>Jahr</code> <span class="required-badge">Pflicht</span></td><td>Abschnitt</td><td>Zahl</td><td>z.&nbsp;B. <code>2026</code> für 2026/27</td></tr>
+          <tr><td><code>abschnitt</code> <span class="required-badge">Pflicht</span></td><td>Abschnitt</td><td>Zahl</td><td><code>1</code> oder <code>2</code> — muss im SVWS-Server vorhanden sein</td></tr>
+          <tr><td><code>wechselnr</code></td><td>Abschnitt</td><td>Zahl</td><td>Nur bei Klassenwechsel im Abschnitt; leer = aktueller Lernabschnitt</td></tr>
+          <tr class="cat-row"><td colspan="4">Zuordnung</td></tr>
+          <tr><td><code>jahrgang</code>, <code>klasse</code></td><td>Zuordnung</td><td>Text</td><td>Kürzel; die Klasse muss im Abschnitt existieren</td></tr>
+          <tr><td><code>tutor</code> / <code>Klassenlehrer</code></td><td>Zuordnung</td><td>Text</td><td>Lehrer-Kürzel</td></tr>
+          <tr><td><code>schulgliederung</code>, <code>organisationsform</code> / <code>OrgForm</code>, <code>klassenart</code></td><td>Zuordnung</td><td>Text</td><td>Kürzel, geprüft gegen den im Schuljahr gültigen Katalog</td></tr>
+          <tr class="cat-row"><td colspan="4">Förderung</td></tr>
+          <tr><td><code>foerderschwerpunkt</code>, <code>foerderschwerpunkt2</code></td><td>Förderung</td><td>Text</td><td>Kürzel aus dem Förderschwerpunkt-Katalog der Schule</td></tr>
+          <tr><td><code>schwerbehinderung</code> / <code>Schwerstbehinderung</code></td><td>Förderung</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+          <tr class="cat-row"><td colspan="4">Bewertung</td></tr>
+          <tr><td><code>gewertet</code> / <code>Wertung</code>, <code>wiederholung</code></td><td>Bewertung</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+          <tr><td><code>versetzung</code></td><td>Bewertung</td><td>Text</td><td>Kürzel des Versetzungsvermerks: <code>V</code>, <code>VN</code>, <code>VV</code>, <code>FR</code>, <code>N</code>, <code>NP</code>, <code>A</code>, <code>BE</code>, <code>BS</code>, <code>VP</code> (je nach Schulform)</td></tr>
+          <tr><td><code>abschlussart</code> / <code>Abschluss</code></td><td>Bewertung</td><td>Zahl</td><td></td></tr>
+          <tr><td><code>konferenzdatum</code>, <code>zeugnisdatum</code></td><td>Bewertung</td><td>Datum</td><td><code>TT.MM.JJJJ</code> oder <code>JJJJ-MM-TT</code></td></tr>
+          <tr><td><code>zeugnisart</code></td><td>Bewertung</td><td>Text</td><td>Höchstens 5 Zeichen</td></tr>
+          <tr class="cat-row"><td colspan="4">Fehlstunden und Zeitraum</td></tr>
+          <tr><td><code>fehlstunden</code> / <code>SummeFehlstd</code>, <code>fehlstundenunentschuldigt</code></td><td>Fehlstunden</td><td>Zahl</td><td></td></tr>
+          <tr><td><code>fehlstundengrenzwert</code></td><td>Fehlstunden</td><td>Zahl</td><td>Berufskolleg</td></tr>
+          <tr><td><code>datumvon</code>, <code>datumbis</code></td><td>Zeitraum</td><td>Datum</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Teilleistungsarten ─────────────────────────────────────────────── -->
+    <div id="teilleistungen" class="format-section">
+      <h3>
+        <i class="pi pi-percentage section-icon" /> Teilleistungsarten
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Katalog verwalten und importieren. Beispieldatei: <code>teilleistungsarten.csv</code>. Aus dem Schild-Export
+        <code>SchuelerTeilleistungen.dat</code> werden nur die verschiedenen Teilleistungsarten übernommen.
+        Die Teilleistungen der Schüler folgen später.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Katalog</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
+          <tr><td><code>sortierung</code></td><td>Katalog</td><td>Zahl</td><td>Leer = 32000</td></tr>
+          <tr><td><code>sichtbar</code></td><td>Katalog</td><td>Boolean</td><td><code>J</code>/<code>N</code>; leer = sichtbar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Telefone ───────────────────────────────────────────────────────── -->
+    <div id="telefone" class="format-section">
+      <h3>
+        <i class="pi pi-phone section-icon" /> Schüler Telefone
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Eine Zeile entspricht einer Telefonnummer. Beispieldatei: <code>schueler-telefonnummern.csv</code>; auch
+        <code>SchuelerTelefonnummern.dat</code> aus Schild kann geladen werden. Über Telefonarten, die nicht im
+        Katalog der Schule stehen, entscheiden Sie vor dem Senden. Ob eine Nummer bereits vorhanden ist, wird an
+        der Nummer erkannt.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>telefonart</code> / <code>Art</code> <span class="required-badge">Pflicht</span></td><td>Telefon</td><td>Text</td><td>Nicht nötig, wenn <code>idTelefonart</code> angegeben ist</td></tr>
+          <tr><td><code>idTelefonart</code></td><td>Telefon</td><td>Zahl</td><td>Hat Vorrang vor dem Namen</td></tr>
+          <tr><td><code>telefonnummer</code> / <code>Telefonnr.</code> <span class="required-badge">Pflicht</span></td><td>Telefon</td><td>Text</td><td>Höchstens 20 Zeichen</td></tr>
+          <tr><td><code>bemerkung</code></td><td>Telefon</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
+          <tr><td><code>gesperrt</code></td><td>Telefon</td><td>Boolean</td><td><code>J</code>/<code>N</code>; für die Weitergabe gesperrt</td></tr>
+          <tr><td><code>sortierung</code></td><td>Telefon</td><td>Zahl</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Schüler Betriebe ───────────────────────────────────────────────── -->
+    <div id="schueler-betriebe" class="format-section">
+      <h3>
+        <i class="pi pi-building section-icon" /> Schüler Betriebe
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Eine Zeile entspricht einem Ausbildungs- oder Praktikumsbetrieb eines Schülers. Beispieldatei:
+        <code>schueler-betriebe.csv</code>. Automatisch zugeordnet wird nur über die ID oder den gleichen Namen.
+        Bei anderen Namen oder abweichender PLZ entscheiden Sie vor dem Senden; Vorschläge beruhen auf
+        Telefonnummer, Adresse und Name. Ob ein Eintrag bereits vorhanden ist, wird an Betrieb und
+        Vertragsbeginn erkannt.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>betrieb</code> <span class="required-badge">Pflicht</span></td><td>Betrieb</td><td>Text</td><td>Nicht nötig, wenn <code>idBetrieb</code> angegeben ist; zum Anlegen höchstens 50 Zeichen</td></tr>
+          <tr><td><code>idBetrieb</code></td><td>Betrieb</td><td>Zahl</td><td>Hat Vorrang vor dem Namen</td></tr>
+          <tr><td><code>strasse</code>, <code>hausnummer</code>, <code>plz</code>, <code>ort</code>, <code>telefon</code></td><td>Betrieb</td><td>Text</td><td>Zum Vergleichen und Anlegen</td></tr>
+          <tr><td><code>ansprechpartner</code></td><td>Eintrag</td><td>Text</td><td>Muss beim Betrieb vorhanden sein</td></tr>
+          <tr><td><code>betreuungslehrer</code></td><td>Eintrag</td><td>Text</td><td>Kürzel der Lehrkraft</td></tr>
+          <tr><td><code>beschaeftigungsart</code></td><td>Eintrag</td><td>Text</td><td>Bezeichnung aus dem Katalog</td></tr>
+          <tr><td><code>ausbilder</code></td><td>Eintrag</td><td>Text</td><td>Höchstens 30 Zeichen</td></tr>
+          <tr><td><code>vertragsbeginn</code>, <code>vertragsende</code></td><td>Eintrag</td><td>Datum</td><td></td></tr>
+          <tr><td><code>praktikum</code>, <code>erhaeltAnschreiben</code></td><td>Eintrag</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── KAoA ───────────────────────────────────────────────────────────── -->
+    <div id="kaoa" class="format-section">
+      <h3>
+        <i class="pi pi-compass section-icon" /> Schüler KAoA
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Einträge zu „Kein Abschluss ohne Anschluss“. Der Schüler braucht im Abschnitt einen Lernabschnitt; daraus
+        wird der Jahrgang übernommen. Beispieldatei: <code>schueler-kaoa.csv</code>
+      </p>
+      <p class="section-desc">
+        Von <code>anschlussoption</code>, <code>berufsfeld</code>, <code>ebene4</code> und <code>bemerkung</code> darf
+        höchstens eine Spalte gefüllt sein. Welche, bestimmt das Zusatzmerkmal.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>schuljahr</code>, <code>abschnitt</code> <span class="required-badge">Pflicht</span></td><td>Abschnitt</td><td>Zahl</td><td>z.&nbsp;B. <code>2026</code>, <code>2</code></td></tr>
+          <tr><td><code>zusatzmerkmal</code> <span class="required-badge">Pflicht</span></td><td>KAoA</td><td>Text</td><td>z.&nbsp;B. <code>SBO 10.7.8</code></td></tr>
+          <tr><td><code>anschlussoption</code></td><td>Wert</td><td>Text</td><td>z.&nbsp;B. <code>GY</code></td></tr>
+          <tr><td><code>berufsfeld</code></td><td>Wert</td><td>Text</td><td>z.&nbsp;B. <code>ITC</code></td></tr>
+          <tr><td><code>ebene4</code></td><td>Wert</td><td>Text</td><td>z.&nbsp;B. <code>SBO 6.5.1.1</code></td></tr>
+          <tr><td><code>bemerkung</code></td><td>Wert</td><td>Text</td><td>Höchstens 255 Zeichen</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Sprachen ───────────────────────────────────────────────────────── -->
+    <div id="sprachen" class="format-section">
+      <h3>
+        <i class="pi pi-globe section-icon" /> Schüler Sprachen
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Der Tab hat zwei Ansichten. In die <strong>Sprachenfolge</strong> gehören nur regulär belegte Sprachen
+        (z.&nbsp;B. <code>E</code>, <code>L</code>, <code>T</code>), in die <strong>Sprachprüfungen</strong> der
+        herkunftssprachliche Unterricht und Feststellungsprüfungen (z.&nbsp;B. <code>TM</code>).
+        Beispieldateien: <code>schueler-sprachenfolge.csv</code>, <code>schueler-sprachpruefungen.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Alte Schild-Exporte:</strong> <code>SchuelerSprachenfolgen.dat</code> passt nur bedingt. Rot markierte
+        Kürzel (z.&nbsp;B. <code>RQ</code>, <code>VF</code>) werden nicht automatisch umgesetzt.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Ansicht</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>sprache</code> / <code>Fach</code> <span class="required-badge">Pflicht</span></td><td>beide</td><td>Text</td><td>Kürzel oder Sprachname</td></tr>
+          <tr><td><code>reihenfolge</code></td><td>Sprachenfolge</td><td>Zahl</td><td>0–9</td></tr>
+          <tr><td><code>jahrgangVon</code>, <code>abschnittVon</code>, <code>jahrgangBis</code>, <code>abschnittBis</code></td><td>Sprachenfolge</td><td>Text / Zahl</td><td>Abschnitt 1 oder 2</td></tr>
+          <tr><td><code>latinum</code>, <code>kleinesLatinum</code>, <code>graecum</code>, <code>hebraicum</code>, <code>nachweis</code></td><td>Sprachenfolge</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+          <tr><td><code>referenzniveau</code> / <code>GeR-Niveau</code></td><td>beide</td><td>Text</td><td>z.&nbsp;B. <code>B1</code>, <code>B1/B2</code></td></tr>
+          <tr><td><code>pruefungsart</code> <span class="required-badge">Pflicht</span></td><td>Prüfungen</td><td>Text</td><td><code>HSU</code> oder <code>FSP</code></td></tr>
+          <tr><td><code>jahrgang</code>, <code>pruefungsdatum</code>, <code>anspruchsniveau</code>, <code>note</code>, <code>zeugnisbezeichnung</code></td><td>Prüfungen</td><td>verschieden</td><td>Note 1–6</td></tr>
+          <tr><td><code>ersetztErsteFremdsprache</code>, <code>ersetztZweiteFremdsprache</code>, <code>ersetztWahlpflichtFremdsprache</code></td><td>Prüfungen</td><td>Boolean</td><td>Nur bei <code>FSP</code></td></tr>
+          <tr><td><code>alsFortgefuehrteSprache</code></td><td>Prüfungen</td><td>Boolean</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Vermerke ───────────────────────────────────────────────────────── -->
+    <div id="vermerke" class="format-section">
+      <h3>
+        <i class="pi pi-comment section-icon" /> Schüler Vermerke
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Eine Zeile entspricht einem Vermerk. Beispieldatei: <code>schueler-vermerke.csv</code>.
+        Ob ein Vermerk bereits vorhanden ist, wird an Vermerkart und Text erkannt.
+      </p>
+      <p class="section-desc">
+        <strong>Einschränkung:</strong> Datum und Verfasser setzt der SVWS-Server selbst (Tag des Imports,
+        angemeldeter Benutzer).
+      </p>
+      <p class="section-desc">
+        <strong>Datenschutz:</strong> Vermerke sind Freitext. Importieren Sie nur Inhalte, die Ihre Schule
+        speichern darf. Neue Vermerkarten (höchstens 30 Zeichen) werden nie automatisch angelegt: Über
+        „Prüfen“ lassen sie sich einer vorhandenen zuordnen oder nach Bestätigung des Datenschutzhinweises anlegen.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> / <code>Schüler-ID</code></td><td>Identifikation</td><td>Zahl</td><td>Optional. Hat Vorrang vor Name + Geburtsdatum</td></tr>
+          <tr><td><code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht*</span></td><td>Identifikation</td><td>Text / Datum</td><td>*nicht Pflicht, wenn eine Schüler-ID angegeben ist</td></tr>
+          <tr><td><code>idVermerkart</code></td><td>Vermerk</td><td>Zahl</td><td>Optional. Hat Vorrang vor der Bezeichnung; ist diese zusätzlich angegeben, muss sie zur ID passen</td></tr>
+          <tr><td><code>vermerkart</code> <span class="required-badge">Pflicht*</span></td><td>Vermerk</td><td>Text</td><td>Bezeichnung aus dem Katalog der Schule — *nicht Pflicht mit ID</td></tr>
+          <tr><td><code>vermerk</code> / <code>bemerkung</code> <span class="required-badge">Pflicht</span></td><td>Vermerk</td><td>Text</td><td></td></tr>
+          <tr><td><code>datum</code></td><td>Vermerk</td><td>Datum</td><td>Nur Anzeige, wird nicht übertragen</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Einwilligungen und Lernplattformen ─────────────────────────────── -->
+    <div id="zustimmungen" class="format-section">
+      <h3>
+        <i class="pi pi-check-square section-icon" /> Schüler Einwilligungen und Lernplattformen
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Zwei getrennte Tabs der Schüler-Ansicht. Eine Zeile entspricht einem Schüler und einer Einwilligungsart
+        bzw. Lernplattform. Beispieldateien: <code>schueler-einwilligungen.csv</code>,
+        <code>schueler-lernplattformen.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Einschränkung:</strong> Übertragen werden nur „Abgefragt“ und „Zugestimmt“. Benutzername und
+        Initialkennwort der Lernplattformen können noch nicht importiert werden. Leere Zellen ändern nichts.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> / <code>Schüler-ID</code></td><td>Identifikation</td><td>Zahl</td><td>Optional. Hat Vorrang vor Name + Geburtsdatum</td></tr>
+          <tr><td><code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht*</span></td><td>Identifikation</td><td>Text / Datum</td><td>*nicht Pflicht, wenn eine Schüler-ID angegeben ist</td></tr>
+          <tr><td><code>idEinwilligung</code> / <code>idEinwilligungsart</code></td><td>Einwilligungen</td><td>Zahl</td><td>Optional. Hat Vorrang vor dem Namen; ist dieser zusätzlich angegeben, muss er zur ID passen</td></tr>
+          <tr><td><code>einwilligungsart</code> <span class="required-badge">Pflicht*</span></td><td>Einwilligungen</td><td>Text</td><td>Bezeichnung oder Schlüssel aus dem Katalog der Schule — *nicht Pflicht mit ID</td></tr>
+          <tr><td><code>idLernplattform</code></td><td>Lernplattformen</td><td>Zahl</td><td>Optional. Hat Vorrang vor dem Namen; ist dieser zusätzlich angegeben, muss er zur ID passen</td></tr>
+          <tr><td><code>lernplattform</code> <span class="required-badge">Pflicht*</span></td><td>Lernplattformen</td><td>Text</td><td>Bezeichnung aus dem Katalog der Schule — *nicht Pflicht mit ID</td></tr>
+          <tr><td><code>abgefragt</code>, <code>zugestimmt</code></td><td>Status</td><td>Boolean</td><td><code>J</code>/<code>N</code>; mindestens eine Spalte muss gefüllt sein. Bei Lernplattformen ist <code>zugestimmt</code> die Einwilligung zur Nutzung</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Lehrkräfte: Personaldaten, Einwilligungen, Lernplattformen ────── -->
+    <div class="format-section">
+      <h3>
+        <i class="pi pi-id-card section-icon" /> Lehrkräfte: Personaldaten, Abschnittsdaten, Befähigungen, Einwilligungen
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Diese Reiter unter <strong>Lehrerdaten</strong> ändern nur vorhandene Lehrkräfte (CSV-Dateien).
+        Zugeordnet wird über die <code>Lehrer-ID</code>, sonst über das <code>kuerzel</code>, sonst über
+        <code>nachname</code> und <code>vorname</code>. Leere Zellen ändern nichts. Beispieldateien:
+        <code>lehrer-personaldaten.csv</code>, <code>lehrer-abschnittsdaten.csv</code>, <code>lehrer-stunden-funktionen.csv</code>, <code>lehrer-lehraemter.csv</code>, <code>lehrer-unterrichtsfaecher.csv</code>, <code>lehrer-einwilligungen.csv</code>, <code>lehrer-lernplattformen.csv</code>
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr class="cat-row"><td colspan="4">Personaldaten</td></tr>
+          <tr><td><code>identNrTeil1</code>, <code>identNrTeil2SerNr</code></td><td>Identifikation</td><td>Text</td><td>Höchstens 10 bzw. 5 Zeichen</td></tr>
+          <tr><td><code>personalaktennummer</code>, <code>lbvPersonalnummer</code></td><td>Identifikation</td><td>Text</td><td>Höchstens 20 bzw. 15 Zeichen</td></tr>
+          <tr><td><code>lbvVerguetungsschluessel</code></td><td>Identifikation</td><td>Text</td><td>1 Zeichen</td></tr>
+          <tr><td><code>zugangsdatum</code>, <code>abgangsdatum</code></td><td>Zu-/Abgang</td><td>Datum</td><td><code>TT.MM.JJJJ</code> oder <code>JJJJ-MM-TT</code></td></tr>
+          <tr><td><code>zugangsgrund</code></td><td>Zu-/Abgang</td><td>Text</td><td><code>NEU</code>, <code>AndBuLand</code>, <code>WECHSEL</code>, <code>WIEDER</code>, <code>SONSTIG</code></td></tr>
+          <tr><td><code>abgangsgrund</code></td><td>Zu-/Abgang</td><td>Text</td><td><code>RUHEST</code>, <code>UNFÄHIGK</code>, <code>TOD</code>, <code>AndBuLand</code>, <code>WECHSEL</code>, <code>BEFRIST</code>, <code>SONSTIG</code></td></tr>
+          <tr class="cat-row"><td colspan="4">Abschnittsdaten sowie Stunden und Funktionen</td></tr>
+          <tr><td><code>schuljahr</code>, <code>abschnitt</code> <span class="required-badge">Pflicht</span></td><td>Abschnitt</td><td>Zahl</td><td>Der Abschnitt muss im SVWS-Server vorhanden sein</td></tr>
+          <tr><td><code>pflichtstundensoll</code></td><td>Abschnittsdaten</td><td>Zahl</td><td>z.&nbsp;B. <code>25,5</code></td></tr>
+          <tr><td><code>rechtsverhaeltnis</code>, <code>beschaeftigungsart</code>, <code>einsatzstatus</code></td><td>Abschnittsdaten</td><td>Text</td><td>Schlüssel, im Schuljahr gültig, z.&nbsp;B. <code>L</code>, <code>V</code>, <code>*</code></td></tr>
+          <tr><td><code>stammschulnummer</code></td><td>Abschnittsdaten</td><td>Text</td><td>Aus dem Schulenkatalog</td></tr>
+          <tr><td><code>art</code></td><td>Stunden und Funktionen</td><td>Text</td><td><code>Anrechnung</code>, <code>Mehrleistung</code>, <code>Minderleistung</code>, <code>Funktion</code></td></tr>
+          <tr><td><code>grund</code> / <code>funktion</code></td><td>Stunden und Funktionen</td><td>Text</td><td>Schlüssel des Grunds bzw. Bezeichnung der schulinternen Funktion; optional <code>idFunktion</code></td></tr>
+          <tr><td><code>anzahl</code></td><td>Stunden</td><td>Zahl</td><td>Vorhandene Einträge mit gleichem Grund werden überschrieben, vorhandene Funktionen übersprungen</td></tr>
+          <tr class="cat-row"><td colspan="4">Lehrämter</td></tr>
+          <tr><td><code>lehramt</code> <span class="required-badge">Pflicht</span></td><td>Lehramt</td><td>Text</td><td>Schlüssel, z.&nbsp;B. <code>27</code>; ein fehlendes Lehramt wird angelegt</td></tr>
+          <tr><td><code>art</code>, <code>schluessel</code></td><td>Lehramt</td><td>Text</td><td><code>Lehramt</code> (Schlüssel leer), <code>Lehrbefähigung</code> oder <code>Fachrichtung</code></td></tr>
+          <tr><td><code>anerkennung</code></td><td>Lehramt</td><td>Text</td><td>Optional; vorhandene Einträge werden nur bei abweichendem Grund geändert</td></tr>
+          <tr class="cat-row"><td colspan="4">Unterrichtsfächer</td></tr>
+          <tr><td><code>fach</code> bzw. <code>idFach</code></td><td>Fach</td><td>Text / Zahl</td><td>Fach der Schule (Kürzel oder Bezeichnung); je Lehrkraft ein Eintrag</td></tr>
+          <tr><td><code>sek1</code>, <code>sek2</code></td><td>Fach</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
+          <tr><td><code>bemerkung</code>, <code>gueltigVon</code>, <code>gueltigBis</code></td><td>Fach</td><td>Text / Datum</td><td>Bemerkung höchstens 255 Zeichen</td></tr>
+          <tr class="cat-row"><td colspan="4">Einwilligungen und Lernplattformen</td></tr>
+          <tr><td><code>einwilligungsart</code> bzw. <code>lernplattform</code></td><td>Eintrag</td><td>Text</td><td>Aus dem Katalog der Schule; Einwilligungsarten für Lehrkräfte</td></tr>
+          <tr><td><code>idEinwilligung</code> bzw. <code>idLernplattform</code></td><td>Eintrag</td><td>Zahl</td><td>Optional, hat Vorrang vor dem Namen</td></tr>
+          <tr><td><code>abgefragt</code>, <code>zugestimmt</code></td><td>Status</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>
         </tbody>
       </table>
     </div>
@@ -556,11 +876,16 @@
     <div id="klassen" class="format-section">
       <h3>
         <i class="pi pi-sitemap section-icon" /> Klassen
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Klassen für ein bestimmtes Schuljahr und einen Abschnitt anlegen.
         Beispieldatei: <code>klassen.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> auch für <code>Klassen.dat</code>. Jahrgänge und Lehrkräfte müssen
+        vorhanden sein; unbekannte Kürzel sind Fehler. Den Zielabschnitt wählen Sie vor dem Senden.
       </p>
       <table class="field-table">
         <thead>
@@ -572,15 +897,15 @@
           <tr><td><code>kuerzel</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Klassenbezeichnung, z.&nbsp;B. <code>10a</code></td></tr>
           <tr><td><code>beschreibung</code></td><td>Text</td><td>Vollständige Beschreibung der Klasse</td></tr>
           <tr><td><code>jahrgang</code></td><td>Text</td><td>Jahrgangskürzel, z.&nbsp;B. <code>10</code></td></tr>
-          <tr><td><code>parallelitaet</code></td><td>Text</td><td>Parallelklassen-Buchstabe, z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
-          <tr><td><code>folgeklasse</code></td><td>Text</td><td>Kürzel der Folgeklasse, z.&nbsp;B. <code>EF</code></td></tr>
-          <tr><td><code>vorgaengerklasse</code></td><td>Text</td><td>Kürzel der Vorgängerklasse</td></tr>
-          <tr><td><code>sortierung</code></td><td>Zahl</td><td>Anzeigereihenfolge</td></tr>
-          <tr><td><code>teilstandort</code></td><td>Text</td><td>Kürzel des Teilstandorts</td></tr>
-          <tr><td><code>noteneingabeGesperrt</code></td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
-          <tr><td><code>verwendungAnkreuzkompetenzen</code></td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
-          <tr><td><code>pruefungsordnung</code></td><td>Text</td><td>z.&nbsp;B. <code>APO-SI 05: Jahrgänge 5-10</code></td></tr>
-          <tr><td><code>beginnSommersemester</code></td><td>Boolean</td><td><code>true</code> / <code>false</code></td></tr>
+          <tr><td><code>parallelitaet</code></td><td>Text</td><td>Ein Buchstabe von A bis Z</td></tr>
+          <tr><td><code>folgeklasse</code></td><td>Text</td><td>Wird nicht übertragen</td></tr>
+          <tr><td><code>vorgaengerklasse</code></td><td>Text</td><td>Wird nicht übertragen</td></tr>
+          <tr><td><code>sortierung</code></td><td>Zahl</td><td>Ganze Zahl ab 0</td></tr>
+          <tr><td><code>teilstandort</code></td><td>Text</td><td>Genau ein Zeichen; muss in SVWS vorhanden sein</td></tr>
+          <tr><td><code>noteneingabeGesperrt</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
+          <tr><td><code>verwendungAnkreuzkompetenzen</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
+          <tr><td><code>pruefungsordnung</code></td><td>Text</td><td>Wird nicht übertragen</td></tr>
+          <tr><td><code>beginnSommersemester</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
           <tr><td><code>klassenlehrer</code></td><td>Text</td><td>Kürzel der Klassenlehrkraft</td></tr>
         </tbody>
       </table>
@@ -590,11 +915,16 @@
     <div id="faecher" class="format-section">
       <h3>
         <i class="pi pi-book section-icon" /> Fächer
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Fächerkatalog anlegen oder aktualisieren.
         Beispieldatei: <code>faecher.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> legt neue Fächer an, auch aus <code>Faecher.dat</code>. Dort ist neben
+        Kürzel und Bezeichnung das Statistik-Kürzel Pflicht. Kürzel und Bezeichnung müssen eindeutig sein.
       </p>
       <table class="field-table">
         <thead>
@@ -629,11 +959,16 @@
     <div id="jahrgaenge" class="format-section">
       <h3>
         <i class="pi pi-calendar section-icon" /> Jahrgänge
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Jahrgangsstufen anlegen.
         Beispieldatei: <code>jahrgaenge.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> auch für <code>Jahrgaenge.dat</code>. Pflicht sind Kürzel und
+        Statistik-Kürzel; eine fehlende Bezeichnung wird aus dem ASD-Katalog eingetragen.
       </p>
       <table class="field-table">
         <thead>
@@ -646,7 +981,7 @@
           <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Vollständige Bezeichnung, z.&nbsp;B. <code>Jahrgang 5</code></td></tr>
           <tr><td><code>sortierung</code></td><td>Zahl</td><td>Anzeigereihenfolge</td></tr>
           <tr><td><code>kuerzelSchulgliederung</code></td><td>Text</td><td>Kürzel der Schulgliederung aus dem Katalog, z.&nbsp;B. <code>***</code></td></tr>
-          <tr><td><code>istSichtbar</code></td><td>Boolean</td><td>Standard: <code>true</code></td></tr>
+          <tr><td><code>istSichtbar</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; Standard: sichtbar</td></tr>
           <tr><td><code>anzahlRestabschnitte</code></td><td>Zahl</td><td>Verbleibende Schulabschnitte bis zum Abschluss (0–41)</td></tr>
           <tr><td><code>idBildungsstufe</code></td><td>Zahl</td><td>Interne ID der Bildungsstufe</td></tr>
           <tr><td><code>idFolgejahrgang</code></td><td>Zahl</td><td>Interne ID des Folgejahrgangs</td></tr>
@@ -660,11 +995,16 @@
     <div id="betriebe" class="format-section">
       <h3>
         <i class="pi pi-building section-icon" /> Betriebe
+        <span class="path-badge wizard">Wizard</span>
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
         Ausbildungsbetriebe anlegen. Trennzeichen: Komma <code>,</code>.
         Beispieldatei: <code>betriebe.csv</code>
+      </p>
+      <p class="section-desc">
+        <strong>Import-Assistent:</strong> auch für <code>Adressen.dat</code>. PLZ und Ort müssen zusammen im
+        Ortskatalog stehen, sonst ist die Zeile fehlerhaft. Ansprechpartner werden in der Kachel importiert.
       </p>
       <table class="field-table">
         <thead>
@@ -736,7 +1076,7 @@
           <tr><td><code>kursart</code></td><td>Text</td><td>z.&nbsp;B. <code>PUK</code> (Pflichtunterricht Klasse)</td></tr>
           <tr><td><code>fach</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Fachkürzel, z.&nbsp;B. <code>D</code>, <code>M</code></td></tr>
           <tr><td><code>wochenstunden</code></td><td>Zahl</td><td>Stunden pro Woche</td></tr>
-          <tr><td><code>aufszeugnis</code></td><td>Boolean</td><td>Erscheint auf dem Zeugnis</td></tr>
+          <tr><td><code>aufszeugnis</code></td><td>Boolean</td><td>Erscheint auf dem Zeugnis; <code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>. Leer: beim Überschreiben unverändert, neu = ja</td></tr>
         </tbody>
       </table>
 
@@ -759,7 +1099,7 @@
           <tr><td><code>wochenstundenlehrkraft</code></td><td>Zahl</td><td>Angerechnete Stunden der Lehrkraft</td></tr>
           <tr><td><code>fortschreibungsart</code></td><td>Text</td><td>z.&nbsp;B. <code>komplett</code></td></tr>
           <tr><td><code>schienen</code></td><td>Text</td><td>Kursschienenbezeichnung</td></tr>
-          <tr><td><code>istepochal</code></td><td>Boolean</td><td>Epochalunterricht</td></tr>
+          <tr><td><code>istepochal</code></td><td>Boolean</td><td>Epochalunterricht; <code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = nein</td></tr>
         </tbody>
       </table>
 
@@ -785,7 +1125,7 @@
           <tr><td><code>wochenstd</code></td><td>Zahl</td><td>Wochenstunden</td></tr>
           <tr><td><code>fehlstd</code></td><td>Zahl</td><td>Fehlstunden gesamt</td></tr>
           <tr><td><code>unentschfehlstd</code></td><td>Zahl</td><td>Unentschuldigte Fehlstunden</td></tr>
-          <tr><td><code>mahnung</code></td><td>Boolean</td><td></td></tr>
+          <tr><td><code>mahnung</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = nicht ändern</td></tr>
           <tr><td><code>mahndatum</code></td><td>Datum</td><td></td></tr>
         </tbody>
       </table>
@@ -815,7 +1155,7 @@
           <tr><td><code>floskelgruppe</code></td><td>Text</td><td>Gruppenbezeichnung, z.&nbsp;B. <code>SFEM</code></td></tr>
           <tr><td><code>fach</code></td><td>Text</td><td>Fachkürzel (leer = fachübergreifend)</td></tr>
           <tr><td><code>niveau</code></td><td>Text</td><td>Niveau-Schlüssel</td></tr>
-          <tr><td><code>jahrgang</code></td><td>Text</td><td>Jahrgangskürzel (leer = alle)</td></tr>
+          <tr><td><code>jahrgang</code></td><td>Text</td><td>Jahrgangskürzel (leer = alle). Unbekannte Kürzel: Zeile wird nicht importiert</td></tr>
         </tbody>
       </table>
     </div>
@@ -839,10 +1179,10 @@
           <tr><td><code>istasv</code></td><td>Boolean</td><td><code>true</code> für allgemeine Schul- und Sozialverhaltens-Aussagen</td></tr>
           <tr><td><code>schulgliederung</code></td><td>Text</td><td>Gilt nur für diese Schulgliederung (leer = alle)</td></tr>
           <tr><td><code>abschnitt</code></td><td>Zahl</td><td><code>0</code> = beide Abschnitte, <code>1</code> oder <code>2</code></td></tr>
-          <tr><td><code>aktiv</code></td><td>Boolean</td><td>Standard: <code>true</code></td></tr>
+          <tr><td><code>aktiv</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = ja</td></tr>
           <tr><td><code>jahrgaenge</code></td><td>Text</td><td>Kommagetrennte Jahrgangskürzel, z.&nbsp;B. <code>05,06</code></td></tr>
           <tr><td><code>sortierung</code></td><td>Zahl</td><td>Anzeigereihenfolge innerhalb der Gruppe</td></tr>
-          <tr><td><code>sichtbar</code></td><td>Boolean</td><td>Standard: <code>true</code></td></tr>
+          <tr><td><code>sichtbar</code></td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code>; leer = ja</td></tr>
           <tr><td><code>text</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Kompetenzaussage, z.&nbsp;B. „kann Texte lesen und verstehen"</td></tr>
         </tbody>
       </table>
@@ -923,8 +1263,8 @@ function scrollTo(id: string) {
   flex-wrap: wrap;
   gap: 0.4rem;
   padding: 0.75rem 1rem;
-  background: var(--p-surface-card);
-  border: 1px solid var(--p-surface-border);
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
 }
 
@@ -1008,13 +1348,13 @@ function scrollTo(id: string) {
   border: 1px solid #bbf7d0;
 }
 
-:global(.dark) .path-badge.wizard {
+.dark .path-badge.wizard {
   color: #a5b4fc;
   background: rgba(99, 102, 241, 0.15);
   border-color: rgba(99, 102, 241, 0.3);
 }
 
-:global(.dark) .path-badge.direct {
+.dark .path-badge.direct {
   color: #86efac;
   background: rgba(22, 163, 74, 0.15);
   border-color: rgba(22, 163, 74, 0.3);
@@ -1034,7 +1374,7 @@ function scrollTo(id: string) {
   margin-left: 0.25rem;
 }
 
-:global(.dark) .required-badge {
+.dark .required-badge {
   color: var(--p-primary-300);
   background: color-mix(in srgb, var(--p-primary-color) 15%, transparent);
   border-color: var(--p-primary-700);
@@ -1049,9 +1389,9 @@ function scrollTo(id: string) {
 
 .path-card {
   padding: 1.25rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   font-size: 0.875rem;
 }
 
@@ -1094,7 +1434,7 @@ function scrollTo(id: string) {
 .field-table td {
   padding: 0.5rem 0.75rem;
   text-align: left;
-  border-bottom: 1px solid var(--p-surface-border);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .field-table th {
@@ -1103,16 +1443,16 @@ function scrollTo(id: string) {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
 }
 
 .field-table tbody tr:hover {
-  background: var(--p-surface-hover);
+  background: var(--p-content-hover-background);
 }
 
 .field-table code {
   padding: 0.1rem 0.35rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border-radius: 3px;
   font-family: monospace;
   font-size: 0.82rem;
@@ -1121,7 +1461,7 @@ function scrollTo(id: string) {
 
 /* Category rows in field tables */
 .cat-row td {
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   font-weight: 600;
   font-size: 0.78rem;
   text-transform: uppercase;
@@ -1143,9 +1483,9 @@ function scrollTo(id: string) {
 
 .note-card {
   padding: 1rem 1.25rem;
-  border: 1px solid var(--p-surface-border);
+  border: 1px solid var(--p-content-border-color);
   border-radius: 8px;
-  background: var(--p-surface-card);
+  background: var(--p-content-background);
   font-size: 0.875rem;
 }
 
@@ -1163,7 +1503,7 @@ function scrollTo(id: string) {
 
 .note-card code {
   padding: 0.1rem 0.3rem;
-  background: var(--p-surface-ground);
+  background: var(--app-surface-subtle);
   border-radius: 3px;
   font-family: monospace;
   font-size: 0.82rem;

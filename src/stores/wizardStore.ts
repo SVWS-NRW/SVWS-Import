@@ -78,9 +78,17 @@ export const useWizardStore = defineStore('wizard', () => {
     // Mapping zurücksetzen, wenn das Modul wechselt
     columnMapping.value = null
     mappedRows.value = []
+    completedSteps.value = new Set()
   }
 
   function setRawData(data: RawImportData): void {
+    // Eine Zuordnung verweist auf Spaltennamen: Sie gilt nur weiter, wenn die neue Datei dieselben Spalten hat.
+    // Sonst blieben die Felder in „Prüfen“ leer, obwohl Schritt 3 sie als zugeordnet anzeigt.
+    const spalten = (d: RawImportData | null) => JSON.stringify(d?.columns.map(c => c.name))
+    if (spalten(data) !== spalten(rawData.value)) columnMapping.value = null
+    // Zeilen und erledigte Schritte gehören zur bisherigen Datei
+    mappedRows.value = []
+    completedSteps.value = new Set()
     rawData.value = data
   }
 
@@ -111,13 +119,14 @@ export const useWizardStore = defineStore('wizard', () => {
     mappedRows.value = mappedRows.value.filter(r => r._id !== id)
   }
 
-  function markSent(id: string, serverError?: string): void {
+  /** angelegt: Der Datensatz ist trotz Fehler auf dem Server und darf nicht erneut gesendet werden */
+  function markSent(id: string, serverError?: string, angelegt = false): void {
     const idx = mappedRows.value.findIndex(r => r._id === id)
     if (idx !== -1) {
       const updated = [...mappedRows.value]
       updated[idx] = {
         ...updated[idx],
-        _sent: !serverError,
+        _sent: !serverError || angelegt,
         _serverError: serverError,
         _errors: serverError ? [serverError] : [],
       }

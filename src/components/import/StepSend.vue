@@ -59,6 +59,7 @@
         </small>
       </div>
       <Message v-if="abschnittWarnung" severity="warn" :closable="false">{{ abschnittWarnung }}</Message>
+      <Message v-for="hinweis in zielHinweise" :key="hinweis" severity="warn" :closable="false">{{ hinweis }}</Message>
     </div>
 
     <!-- ── Fortschritt ─────────────────────────────────────────────────── -->
@@ -164,6 +165,7 @@ import { useAuthStore } from '@/stores/auth'
 import Message from 'primevue/message'
 import { useSchuleStore } from '@/stores/schule'
 import { abschnittLabel } from '@/models/Schule'
+import { pruefeKlassenUndJahrgaenge } from '@/utils/schuelerZuordnung'
 import { sendMappedRow, fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap, buildJahrgangJeKlasseMap, ladeSchuelerZuordnungKataloge } from '@/services/svwsService'
 import type { ImportModule, MappedRow } from '@/models/ImportSchema'
 
@@ -261,6 +263,16 @@ watch(
   (id) => { loadSchuelerKataloge(id) },
   { immediate: true },
 )
+
+const zielHinweise = computed(() => {
+  if (props.module.entityType !== 'schueler' || katalogeLaden.value) return []
+  return pruefeKlassenUndJahrgaenge(
+    wizardStore.mappedRows
+      .filter(r => r._valid && !r._sent)
+      .map(r => ({ klasse: String(r.klasse ?? ''), jahrgang: String(r.jahrgang ?? '') })),
+    wizardStore.context.kataloge ?? {},
+  )
+})
 
 const canSend = computed(() => {
   if (katalogeLaden.value) return false

@@ -112,3 +112,46 @@ export function loeseSchuelerZuordnung(
 
   return ergebnis
 }
+
+/**
+ * Vorabprüfung aller Zeilen: je ein Hinweis zu fehlenden Klassen und Jahrgängen.
+ * Nicht geladene Kataloge (undefined) werden hier nicht geprüft.
+ */
+export function pruefeKlassenUndJahrgaenge(
+  zeilen: { klasse?: string; jahrgang?: string }[],
+  kataloge: Pick<SchuelerZuordnungKataloge, 'klassen' | 'jahrgaenge' | 'abschnittBezeichnung'>,
+): string[] {
+  const finde = (feld: 'klasse' | 'jahrgang', katalog: Map<string, number> | undefined) => {
+    const fehlend = new Map<string, string>()
+    let anzahl = 0
+    if (katalog) {
+      for (const zeile of zeilen) {
+        const kuerzel = zeile[feld]?.trim() ?? ''
+        if (!kuerzel || katalog.has(kuerzel.toLowerCase())) continue
+        fehlend.set(kuerzel.toLowerCase(), kuerzel)
+        anzahl++
+      }
+    }
+    const liste = [...fehlend.values()].sort((a, b) => a.localeCompare(b, 'de', { numeric: true })).join(', ')
+    return { anzahl, liste }
+  }
+
+  const abschnitt = kataloge.abschnittBezeichnung
+    ? `Schuljahresabschnitt ${kataloge.abschnittBezeichnung}`
+    : 'gewählten Schuljahresabschnitt'
+  const hinweise: string[] = []
+
+  const klassen = finde('klasse', kataloge.klassen)
+  if (klassen.anzahl > 0) {
+    const ursache = kataloge.klassen?.size === 0
+      ? `Im ${abschnitt} sind in SVWS noch keine Klassen angelegt. Benötigt werden: ${klassen.liste}.`
+      : `Im ${abschnitt} fehlen in SVWS diese Klassen: ${klassen.liste}.`
+    hinweise.push(`${ursache} Betroffene Zeilen: ${klassen.anzahl}. Bitte die Klassen zuerst anlegen (Bereich „Klassen“) oder den gewählten Abschnitt prüfen.`)
+  }
+
+  const jahrgaenge = finde('jahrgang', kataloge.jahrgaenge)
+  if (jahrgaenge.anzahl > 0) {
+    hinweise.push(`In SVWS fehlen diese Jahrgänge: ${jahrgaenge.liste}. Betroffene Zeilen: ${jahrgaenge.anzahl}. Bitte die Jahrgänge zuerst anlegen (Bereich „Jahrgänge“).`)
+  }
+  return hinweise
+}

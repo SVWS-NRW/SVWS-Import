@@ -134,6 +134,14 @@
             <Message v-if="parseError" severity="error" :closable="true" @close="parseError = ''">
               {{ parseError }}
             </Message>
+            <Message v-if="zielPruefungFehler && store.totalCount > 0" severity="warn" :closable="false">
+              {{ zielPruefungFehler }}
+              <Button label="Erneut prüfen" text size="small" :loading="zielPruefungLaeuft" @click="ladeZielKataloge" />
+            </Message>
+            <Message v-else-if="zielHinweise.length > 0" severity="warn" :closable="false">
+              <div v-for="hinweis in zielHinweise" :key="hinweis">{{ hinweis }}</div>
+              <Button label="Erneut prüfen" icon="pi pi-refresh" text size="small" :loading="zielPruefungLaeuft" @click="ladeZielKataloge" />
+            </Message>
             <Message v-if="uploadResult" :severity="uploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="uploadResult = null">
               {{ uploadResult.sent }} Schüler angelegt
               <span v-if="uploadResult.updated > 0">, {{ uploadResult.updated }} überschrieben</span>
@@ -530,7 +538,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AgGridVue } from '@ag-grid-community/vue3'
 import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
@@ -573,6 +581,10 @@ import { useVermerkeStore } from '@/stores/vermerke'
 import { useEinwilligungenStore, useSchuelerLernplattformenStore } from '@/stores/zustimmungen'
 import ColumnMappingDialog from '@/components/ColumnMappingDialog.vue'
 import { parseSchuelerCsv } from '@/utils/csvParser'
+import { pruefeKlassenUndJahrgaenge } from '@/utils/schuelerZuordnung'
+import { fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap } from '@/services/svwsService'
+import { toAppError } from '@/services/errorService'
+import { abschnittLabel } from '@/models/Schule'
 import { parseSchuelerXlsx } from '@/utils/xlsxParser'
 import { parseSchuelerSchulbesuchCsv, parseSchuelerErzieherCsv, istErzieherDatei, parseSchuelerLernabschnittCsv, istLernabschnittDatei } from '@/utils/csvParser'
 
@@ -652,6 +664,8 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
     store.setRows(rows, unmappedHeaders)
     store.validateAll()
     if (unmappedHeaders.length > 0) showMappingDialog.value = true
+    // Neu laden, damit inzwischen angelegte Klassen berücksichtigt werden
+    ladeZielKataloge()
   } catch (e) {
     parseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen der Datei'
   } finally {
@@ -672,6 +686,46 @@ const defaultColDef: ColDef = {
   resizable: true,
   minWidth: 80,
 }
+
+// ── Vorabprüfung Klassen/Jahrgänge ────────────────────────────────────────────
+const zielKataloge = ref<{ klassen: Map<string, number>; jahrgaenge: Map<string, number> } | null>(null)
+const zielPruefungLaeuft = ref(false)
+const zielPruefungFehler = ref('')
+let zielAnfrage = 0
+
+async function ladeZielKataloge(): Promise<void> {
+  const anfrage = ++zielAnfrage
+  const abschnittId = store.idSchuljahresabschnitt
+  // Ergebnisse eines früher gewählten Abschnitts nicht stehen lassen
+  zielKataloge.value = null
+  zielPruefungFehler.value = ''
+  if (store.totalCount === 0 || !abschnittId) {
+    zielPruefungLaeuft.value = false
+    return
+  }
+  zielPruefungLaeuft.value = true
+  try {
+    const [klassen, jahrgaenge] = await Promise.all([fetchKlassenDetails(abschnittId), fetchJahrgaenge()])
+    if (anfrage !== zielAnfrage) return
+    zielKataloge.value = { klassen: buildKlassenMap(klassen), jahrgaenge: buildJahrgaengeMap(jahrgaenge) }
+  } catch (e) {
+    if (anfrage !== zielAnfrage) return
+    zielPruefungFehler.value = `Klassen und Jahrgänge konnten nicht geprüft werden: ${toAppError(e).messageUser}`
+  }
+  zielPruefungLaeuft.value = false
+}
+
+// immediate: beim Zurückkehren auf die Seite sind die Zeilen noch geladen
+watch(() => store.idSchuljahresabschnitt, ladeZielKataloge, { immediate: true })
+
+const zielHinweise = computed(() => {
+  if (!zielKataloge.value) return []
+  const abschnitt = schuleStore.abschnittForId(store.idSchuljahresabschnitt)
+  return pruefeKlassenUndJahrgaenge(
+    store.rows.filter(r => r._valid && !r._sent),
+    { ...zielKataloge.value, abschnittBezeichnung: abschnitt && abschnittLabel(abschnitt) },
+  )
+})
 
 function withHeaderTooltips<T>(defs: ColDef<T>[]): ColDef<T>[] {
   return defs.map(c => ({ ...c, headerTooltip: c.headerTooltip ?? c.headerName }))

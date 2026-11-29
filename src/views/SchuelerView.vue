@@ -139,6 +139,14 @@
               <span v-if="uploadResult.updated > 0">, {{ uploadResult.updated }} überschrieben</span>
               <span v-if="uploadResult.skipped > 0">, {{ uploadResult.skipped }} übersprungen (bereits vorhanden)</span>
               <span v-if="uploadResult.failed > 0">, {{ uploadResult.failed }} fehlgeschlagen</span>
+              <ul v-if="uploadResult.ursachen.length > 0" class="fehler-ursachen">
+                <li v-for="u in uploadResult.ursachen.slice(0, MAX_URSACHEN)" :key="u.meldung">
+                  {{ u.anzahl }}×: {{ u.meldung }}
+                </li>
+                <li v-if="uploadResult.ursachen.length > MAX_URSACHEN">
+                  {{ uploadResult.ursachen.length - MAX_URSACHEN }} weitere Ursachen: siehe Tooltip in der Spalte „Importstatus“
+                </li>
+              </ul>
             </Message>
 
             <ag-grid-vue
@@ -593,6 +601,7 @@ const activeTab = ref('stammdaten')
 // ── Stammdaten ────────────────────────────────────────────────────────────────
 
 const uploadResult = ref<SchuelerUploadErgebnis | null>(null)
+const MAX_URSACHEN = 5
 
 const SCHUELER_DUPLIKAT_OPTIONEN: { label: string; value: SchuelerDuplikatModus }[] = [
   { label: 'Vorhandene Schüler überspringen',  value: 'ueberspringen' },
@@ -1540,6 +1549,11 @@ const laColumnDefs = computed<ColDef<SchuelerLernabschnittImportRow>[]>(() => {
 </script>
 
 <style scoped>
+.fehler-ursachen {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
 .table-view {
   display: flex;
   flex-direction: column;

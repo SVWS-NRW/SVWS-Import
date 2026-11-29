@@ -219,11 +219,16 @@ onMounted(() => {
 /** Solange die Kataloge laden, ist Senden gesperrt: Zeilen mit Klasse oder Jahrgang würden sonst abgelehnt */
 const katalogeLaden = ref(false)
 
+function bezeichnungFuer(abschnittId: number): string | undefined {
+  const abschnitt = schuleStore.abschnittForId(abschnittId)
+  return abschnitt && abschnittLabel(abschnitt)
+}
+
 async function loadSchuelerKataloge(abschnittId: number): Promise<void> {
   if (props.module.entityType !== 'schueler') return
   if (abschnittId <= 0) {
     wizardStore.setContext({
-      kataloge: { ...wizardStore.context.kataloge, klassen: undefined, jahrgangJeKlasse: undefined, schuljahr: undefined },
+      kataloge: { ...wizardStore.context.kataloge, klassen: undefined, jahrgangJeKlasse: undefined, schuljahr: undefined, abschnittBezeichnung: undefined },
     })
     katalogeLaden.value = false
     return
@@ -241,6 +246,7 @@ async function loadSchuelerKataloge(abschnittId: number): Promise<void> {
       ...wizardStore.context.kataloge,
       ...zuordnung,
       schuljahr: schuleStore.abschnittForId(abschnittId)?.schuljahr,
+      abschnittBezeichnung: bezeichnungFuer(abschnittId),
       // Nie Klassen eines früher gewählten Abschnitts behalten; was fehlt, wird je betroffener Zeile gemeldet
       klassen:          klassen && buildKlassenMap(klassen),
       jahrgangJeKlasse: klassen && buildJahrgangJeKlasseMap(klassen),

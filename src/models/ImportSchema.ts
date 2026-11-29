@@ -55,6 +55,8 @@ export interface ImportKataloge {
   schulgliederungen?: HistorisierterKatalog
   /** Schuljahr des Zielabschnitts beim Schülerimport */
   schuljahr?: number
+  /** Anzeigename des Zielabschnitts für Fehlermeldungen beim Schülerimport */
+  abschnittBezeichnung?: string
   /** Statistik-kuerzel (uppercase, über idReligion aus allinone.json) → ReligionKatalogEintrag; ohne Kürzel: "#<id>" */
   religionen?: Map<string, ReligionKatalogEintrag>
   /** text / kuerzel / iso3 (lowercase) → numerische Katalog-ID */

@@ -19,6 +19,8 @@ export interface SchuelerZuordnungKataloge {
   schulgliederungen?: HistorisierterKatalog
   /** Schuljahr des Zielabschnitts; welche Schulgliederung gilt, hängt davon ab */
   schuljahr?: number
+  /** Anzeigename des Zielabschnitts für Fehlermeldungen */
+  abschnittBezeichnung?: string
   /** Klassen des Zielabschnitts: kuerzel (lowercase) → ID */
   klassen?: Map<string, number>
   /** kuerzel (lowercase) → ID */
@@ -93,13 +95,19 @@ export function loeseSchuelerZuordnung(
     else if (id === undefined) ergebnis.fehler.push(unbekannt(kuerzel))
     return id
   }
+  const abschnitt = kataloge.abschnittBezeichnung
+    ? `Schuljahresabschnitt ${kataloge.abschnittBezeichnung}`
+    : 'gewählten Schuljahresabschnitt'
   const klassenID = perKuerzel(werte.klasse, kataloge.klassen,
     'Klassen des Schuljahresabschnitts konnten nicht geladen werden',
-    w => `Klasse „${w}“ ist im gewählten Schuljahresabschnitt nicht vorhanden`)
+    // Ohne jede Klasse bewusst ohne Kürzel: alle Zeilen haben dieselbe Ursache und werden zusammengefasst
+    w => kataloge.klassen?.size === 0
+      ? `Im ${abschnitt} sind in SVWS noch keine Klassen angelegt. Bitte zuerst die Klassen für diesen Abschnitt anlegen (Bereich „Klassen“) oder einen anderen Abschnitt wählen`
+      : `Klasse „${w}“ ist im ${abschnitt} in SVWS nicht angelegt. Bitte die Klasse zuerst anlegen (Bereich „Klassen“) oder den gewählten Abschnitt prüfen`)
   if (klassenID !== undefined) ergebnis.klassenID = klassenID
   const jahrgangID = perKuerzel(werte.jahrgang, kataloge.jahrgaenge,
     'Jahrgänge konnten nicht geladen werden',
-    w => `Jahrgang „${w}“ ist in SVWS nicht vorhanden`)
+    w => `Jahrgang „${w}“ ist in SVWS nicht angelegt. Bitte den Jahrgang zuerst anlegen (Bereich „Jahrgänge“)`)
   if (jahrgangID !== undefined) ergebnis.jahrgangID = jahrgangID
 
   return ergebnis

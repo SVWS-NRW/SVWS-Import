@@ -533,6 +533,7 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+  margin-bottom: 1.75rem;
   font-size: 0.9rem;
 }
 

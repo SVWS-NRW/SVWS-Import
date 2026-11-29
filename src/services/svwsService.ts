@@ -725,6 +725,11 @@ export async function fetchSchuleStammdaten(): Promise<SchuleStammdaten> {
   return response.data
 }
 
+/** Setzt den aktuellen Abschnitt der Schule. Der Server prüft die ID nicht, nur vorhandene übergeben. */
+export async function setzeAktuellenSchuljahresabschnitt(idSchuljahresabschnitt: number): Promise<void> {
+  await getApiClient().patch('/schule/stammdaten', { idSchuljahresabschnitt })
+}
+
 export interface AbschnittErgebnis {
   success: boolean
   abschnitt?: Schuljahresabschnitt

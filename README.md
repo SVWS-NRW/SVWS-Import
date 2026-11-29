@@ -33,7 +33,7 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 ### Direktimport (Kacheln unter `/import`)
 
 - Schülerdaten und Lehrerdaten (Reiter siehe unten)
-- Klassen, Jahrgänge, Fächer, Schuljahresabschnitte
+- Klassen, Jahrgänge, Fächer, Schuljahresabschnitte (anlegen; den aktuellen Abschnitt der Schule auf den vorherigen oder nächsten umschalten, `PATCH /schule/stammdaten`)
 - Floskeln und Ankreuzkompetenzen
 - Betriebe (mit Ansprechpartnern) und Ortsteile
 - Unterricht (Klassen-, Kurs- und Schülerunterricht)

@@ -39,6 +39,33 @@
     <div class="content-grid">
       <section class="panel">
         <h3>Vorhandene Abschnitte</h3>
+
+        <div v-if="aktuellerAbschnitt" class="wechsel">
+          <span>Aktueller Abschnitt der Schule: <strong>{{ abschnittLabel(aktuellerAbschnitt) }}</strong></span>
+          <div class="wechsel-buttons">
+            <Button
+              :label="nachbarn.vorheriger ? `Zurück auf ${abschnittLabel(nachbarn.vorheriger)}` : 'Kein vorheriger Abschnitt'"
+              icon="pi pi-chevron-left"
+              severity="secondary"
+              size="small"
+              outlined
+              :disabled="!nachbarn.vorheriger || wechselGesperrt"
+              @click="nachbarn.vorheriger && confirmWechsel(nachbarn.vorheriger)"
+            />
+            <Button
+              :label="nachbarn.naechster ? `Weiter auf ${abschnittLabel(nachbarn.naechster)}` : 'Kein nächster Abschnitt'"
+              icon="pi pi-chevron-right"
+              iconPos="right"
+              severity="secondary"
+              size="small"
+              outlined
+              :disabled="!nachbarn.naechster || wechselGesperrt"
+              :loading="wechselt"
+              @click="nachbarn.naechster && confirmWechsel(nachbarn.naechster)"
+            />
+          </div>
+        </div>
+
         <DataTable :value="sortedAbschnitte" stripedRows size="small" class="data-table">
           <Column field="id" header="ID" style="width: 90px" />
           <Column header="Schuljahr">
@@ -160,7 +187,7 @@ import Checkbox from 'primevue/checkbox'
 import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from 'primevue/useconfirm'
 import { useSchuleStore } from '@/stores/schule'
-import { createSchuljahresabschnitt, fetchServerVersion } from '@/services/svwsService'
+import { createSchuljahresabschnitt, fetchServerVersion, setzeAktuellenSchuljahresabschnitt } from '@/services/svwsService'
 import {
   fetchAbteilungen,
   fetchKlassenFuerUebernahme,
@@ -171,8 +198,10 @@ import { istKlassenwechsel } from '@/models/AbschnittUebernahme'
 import { toAppError } from '@/services/errorService'
 import {
   type AbschnittRichtung,
+  type Schuljahresabschnitt,
   MAX_ABSCHNITTE_NACH_AKTUELLEM,
   abschnittLabel,
+  nachbarAbschnitte,
   schuljahrLabel,
   vergleicheAbschnitte,
   vorschauNeueAbschnitte,
@@ -199,7 +228,8 @@ const serverZuAlt = computed(() => {
   return major < 1 || (major === 1 && minor < 6)
 })
 const gesperrt = computed(() =>
-  serverVersion.value === null || serverZuAlt.value || loading.value || creating.value || quelleLaden.value,
+  serverVersion.value === null || serverZuAlt.value || loading.value || creating.value || quelleLaden.value
+  || wechselt.value,
 )
 
 const richtung = ref<AbschnittRichtung>('nach-letztem')
@@ -303,6 +333,55 @@ const uebernahmeHinweis = computed(() => {
 /** InputNumber aktualisiert v-model erst beim Verlassen des Feldes – Vorschau sofort nachziehen */
 function onAnzahlInput(event: { value: string | number | undefined }): void {
   anzahl.value = typeof event.value === 'number' ? event.value : null
+}
+
+// ── Aktuellen Abschnitt der Schule umschalten ──
+const wechselt = ref(false)
+const wechselGesperrt = computed(() => loading.value || creating.value || wechselt.value)
+
+const aktuellerAbschnitt = computed(() =>
+  schuleStore.abschnittForId(schuleStore.aktuellerAbschnittId ?? -1),
+)
+const nachbarn = computed(() => nachbarAbschnitte(schuleStore.abschnitte, schuleStore.aktuellerAbschnittId))
+
+function confirmWechsel(ziel: Schuljahresabschnitt): void {
+  const bisher = aktuellerAbschnitt.value
+  if (!bisher) return
+  confirm.require({
+    header: 'Aktuellen Abschnitt umschalten',
+    message: `Die Schule von ${abschnittLabel(bisher)} auf ${abschnittLabel(ziel)} umschalten? `
+      + 'Das gilt für alle Benutzer des SVWS-Servers. Es werden keine Klassen, Schüler oder Lernabschnitte angelegt oder übernommen.',
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: { label: 'Abbrechen', severity: 'secondary', text: true },
+    acceptProps: { label: 'Umschalten' },
+    accept: () => { void handleWechsel(bisher.id, ziel) },
+  })
+}
+
+async function handleWechsel(idBisher: number, ziel: Schuljahresabschnitt): Promise<void> {
+  successMessage.value = ''
+  errorMessage.value = ''
+  hinweise.value = []
+  wechselt.value = true
+  try {
+    // Frisch prüfen: Der Abschnitt kann inzwischen an anderer Stelle umgeschaltet worden sein
+    await loadAbschnitte()
+    if (!schuleStore.loaded) return
+    const { vorheriger, naechster } = nachbarn.value
+    if (schuleStore.aktuellerAbschnittId !== idBisher || (vorheriger?.id !== ziel.id && naechster?.id !== ziel.id)) {
+      errorMessage.value = 'Nicht umgeschaltet: Die Abschnitte wurden inzwischen geändert. Bitte erneut wählen.'
+      return
+    }
+    await setzeAktuellenSchuljahresabschnitt(ziel.id)
+    await loadAbschnitte()
+    if (schuleStore.aktuellerAbschnittId === ziel.id) {
+      successMessage.value = `Aktueller Abschnitt ist jetzt ${abschnittLabel(ziel)}.`
+    }
+  } catch (error: unknown) {
+    errorMessage.value = `Umschalten fehlgeschlagen: ${toAppError(error).messageUser}`
+  } finally {
+    wechselt.value = false
+  }
 }
 
 async function loadAbschnitte(): Promise<void> {
@@ -448,6 +527,24 @@ h2 {
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
+}
+
+.wechsel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.wechsel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.wechsel-buttons :deep(.p-button) {
+  font-size: 0.9rem;
+  padding: 0.35rem 0.75rem;
 }
 
 .panel-hint {

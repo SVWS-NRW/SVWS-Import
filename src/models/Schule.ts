@@ -31,6 +31,17 @@ export function vergleicheAbschnitte(a: Schuljahresabschnitt, b: Schuljahresabsc
   return a.schuljahr !== b.schuljahr ? a.schuljahr - b.schuljahr : a.abschnitt - b.abschnitt
 }
 
+/** Die zeitlich direkt benachbarten Abschnitte – nur auf diese kann die Schule umgeschaltet werden */
+export function nachbarAbschnitte(
+  vorhandene: Schuljahresabschnitt[],
+  idAktuell: number | null,
+): { vorheriger: Schuljahresabschnitt | null; naechster: Schuljahresabschnitt | null } {
+  const sortiert = [...vorhandene].sort(vergleicheAbschnitte)
+  const index = sortiert.findIndex(a => a.id === idAktuell)
+  if (index === -1) return { vorheriger: null, naechster: null }
+  return { vorheriger: sortiert[index - 1] ?? null, naechster: sortiert[index + 1] ?? null }
+}
+
 /**
  * Abschnitte, die der Server voraussichtlich anlegt, in der Reihenfolge des Anlegens.
  * Nur für die Vorschau – Schuljahr und Abschnitt bestimmt der Server.

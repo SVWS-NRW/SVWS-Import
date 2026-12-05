@@ -22,6 +22,10 @@
           Adressdaten
           <Badge v-if="store.anzahlAenderungen('adresse') > 0" :value="store.anzahlAenderungen('adresse')" severity="warn" class="tab-badge" />
         </Tab>
+        <Tab value="teilstandorte">
+          Teilstandorte
+          <Badge v-if="teilstandorte.totalCount > 0" :value="teilstandorte.totalCount" severity="secondary" class="tab-badge" />
+        </Tab>
         <Tab value="merkmale">
           Merkmale
           <Badge v-if="store.anzahlAenderungen('merkmale') > 0" :value="store.anzahlAenderungen('merkmale')" severity="warn" class="tab-badge" />
@@ -35,6 +39,13 @@
               zur eigenen Schulnummer aus der Schuldatei des Landes.
             </template>
           </SchulFelderTab>
+        </TabPanel>
+        <TabPanel value="teilstandorte">
+          <KatalogImportTab v-if="besucht.has('teilstandorte')" art="teilstandorte">
+            <template #aktionen>
+              <SchuldateiTeilstandorte />
+            </template>
+          </KatalogImportTab>
         </TabPanel>
         <TabPanel value="merkmale">
           <SchulFelderTab gruppe="merkmale" @neuLaden="laden">
@@ -50,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Badge from 'primevue/badge'
 import Button from 'primevue/button'
@@ -61,11 +72,18 @@ import TabList from 'primevue/tablist'
 import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import SchulFelderTab from '@/components/schule/SchulFelderTab.vue'
+import SchuldateiTeilstandorte from '@/components/schule/SchuldateiTeilstandorte.vue'
+import KatalogImportTab from '@/components/kataloge/KatalogImportTab.vue'
 import { useSchuleStammdatenImportStore } from '@/stores/schuleStammdatenImport'
+import { useKatalogImportStore } from '@/stores/weitereKataloge'
 
 const router = useRouter()
 const store = useSchuleStammdatenImportStore()
+const teilstandorte = useKatalogImportStore('teilstandorte')
 const activeTab = ref('adresse')
+/** Der Reiter „Teilstandorte“ lädt seine Daten erst beim ersten Öffnen */
+const besucht = reactive(new Set<string>(['adresse']))
+watch(activeTab, tab => besucht.add(tab))
 const ladeFehler = ref('')
 
 async function laden(): Promise<void> {

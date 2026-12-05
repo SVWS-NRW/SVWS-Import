@@ -12,6 +12,7 @@ export type KatalogArt =
   | 'entlassgruende'
   | 'kindergaerten'
   | 'schulen'
+  | 'teilstandorte'
 
 /** Schulformen, an denen es Fachklassen gibt (Kürzel im SVWS) */
 export const SCHULFORMEN_MIT_FACHKLASSEN = ['BK', 'SB']
@@ -120,6 +121,18 @@ export interface SchuleDetails {
   istSichtbar: boolean
 }
 
+/** GET /db/{schema}/schule/teilstandorte (Teilstandort); Schlüssel ist das Adressmerkmal */
+export interface TeilstandortDetails {
+  adrMerkmal: string
+  plz: string | null
+  ort: string | null
+  strassenname: string | null
+  hausNr: string | null
+  hausNrZusatz: string | null
+  bemerkung: string | null
+  kuerzel: string | null
+}
+
 export interface KatalogEintraege {
   foerderschwerpunkte: FoerderschwerpunktDetails
   fachklassen: FachklasseDetails
@@ -131,6 +144,7 @@ export interface KatalogEintraege {
   entlassgruende: EntlassgrundDetails
   kindergaerten: KindergartenDetails
   schulen: SchuleDetails
+  teilstandorte: TeilstandortDetails
 }
 
 export type KatalogEintrag = KatalogEintraege[KatalogArt]
@@ -724,6 +738,108 @@ const SCHULEN: KatalogDefinition<SchuleDetails> = {
   }),
 }
 
+// ── Teilstandorte ────────────────────────────────────────────────────────────
+
+/** Adressmerkmale, die der SVWS-Client für Teilstandorte anbietet */
+export const ADRESSMERKMALE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+
+const TEILSTANDORTE: KatalogDefinition<TeilstandortDetails> = {
+  art: 'teilstandorte',
+  titel: 'Teilstandorte',
+  mehrzahl: 'Teilstandorte',
+  spalten: [
+    { feld: 'adrMerkmal', titel: 'Merkmal', aliase: ['adressmerkmal', 'merkmal', 'teilstandort'], pflicht: true, breite: 110, tooltip: 'Adressmerkmal A bis H' },
+    { feld: 'kuerzel', titel: 'Kürzel', maxLaenge: 30, breite: 130 },
+    { feld: 'strassenname', titel: 'Straße', aliase: ['strasse'], maxLaenge: 55, breite: 200 },
+    { feld: 'hausNr', titel: 'Hausnr.', aliase: ['hausnummer'], maxLaenge: 10, breite: 100 },
+    { feld: 'hausNrZusatz', titel: 'Zusatz', aliase: ['zusatzhausnummer', 'hausnummerzusatz'], maxLaenge: 30, breite: 90 },
+    { feld: 'plz', titel: 'PLZ', aliase: ['postleitzahl'], maxLaenge: 10, breite: 90 },
+    { feld: 'ort', titel: 'Ort', maxLaenge: 50, breite: 160 },
+    { feld: 'bemerkung', titel: 'Bemerkung', maxLaenge: 50 },
+  ],
+  vorhandenSpalten: [
+    { titel: 'Merkmal', wert: e => e.adrMerkmal, breite: 110 },
+    { titel: 'Kürzel', wert: e => e.kuerzel, breite: 130 },
+    { titel: 'Straße', wert: e => [e.strassenname, e.hausNr, e.hausNrZusatz].filter(Boolean).join(' ') },
+    { titel: 'Ort', wert: e => [e.plz, e.ort].filter(Boolean).join(' '), breite: 200 },
+    { titel: 'Bemerkung', wert: e => e.bemerkung },
+  ],
+  hinweis: 'Adressmerkmal A bis H, je Teilstandort ein anderes; über das Merkmal ordnen Klassen sich einem Teilstandort zu. '
+    + '„Aus Schuldatei“ übernimmt die Standorte der eigenen Schulnummer aus der Schuldatei des Landes. '
+    + 'Teilstandorte, deren Merkmal schon in der Datenbank steht, werden nicht gesendet.',
+  zeilenSchluessel: w => t(w.adrMerkmal).toUpperCase(),
+  eintragSchluessel: e => t(e.adrMerkmal).toUpperCase(),
+  doppeltMeldung: 'Merkmal kommt in der Datei mehrfach vor',
+  vorhandenMeldung: 'Teilstandort mit diesem Merkmal ist bereits vorhanden',
+  pruefe(w) {
+    const m = t(w.adrMerkmal).toUpperCase()
+    if (m && !ADRESSMERKMALE.includes(m)) return [`Merkmal „${t(w.adrMerkmal)}“: A bis H erwartet`]
+    return []
+  },
+  payload: w => ({
+    adrMerkmal: t(w.adrMerkmal).toUpperCase(),
+    kuerzel: leerAlsNull(w.kuerzel),
+    strassenname: leerAlsNull(w.strassenname),
+    hausNr: leerAlsNull(w.hausNr),
+    hausNrZusatz: leerAlsNull(w.hausNrZusatz),
+    plz: leerAlsNull(w.plz),
+    ort: leerAlsNull(w.ort),
+    bemerkung: leerAlsNull(w.bemerkung),
+  }),
+}
+
+/** Teilstandort aus der Schuldatei (GET /db/{schema}/schuldatei/teilstandorte/{schulnummer}/{idSchuljahresabschnitt}) */
+export interface SchuldateiTeilstandort {
+  id: number
+  schulnummer: string
+  liegenschaft: number | null
+  istHauptstandort: boolean
+  /** Straße mit Hausnummer */
+  strasse: string
+  postleitzahl: string
+  ort: string
+}
+
+/** Vergleichsschlüssel einer Anschrift, unabhängig von Schreibweise und Leerzeichen */
+export function anschriftSchluessel(strasse: string, hausNr: string, zusatz: string, plz: string): string {
+  return [strasse.replace(/str(\.|a(ss|ß)e)\s*$/i, 'str'), hausNr, zusatz, plz].join('|').toLowerCase().replace(/\s+/g, '')
+}
+
+/**
+ * Importwerte für Teilstandorte der Schuldatei, die noch nicht in der Datenbank oder der Tabelle stehen.
+ * Der Hauptstandort zuerst, dann nach Liegenschaft; jeder bekommt das erste freie Adressmerkmal.
+ * Liefert auch die Anzahl der Standorte, für die kein Merkmal mehr frei war.
+ */
+export function teilstandorteAusSchuldatei(
+  liste: SchuldateiTeilstandort[],
+  belegteMerkmale: Set<string>,
+  bekannteAnschriften: Set<string>,
+): { werte: KatalogWerte[]; ohneMerkmal: number } {
+  const frei = ADRESSMERKMALE.filter(m => !belegteMerkmale.has(m))
+  const sortiert = [...liste].sort((a, b) => Number(b.istHauptstandort) - Number(a.istHauptstandort) || (a.liegenschaft ?? 0) - (b.liegenschaft ?? 0))
+  const werte: KatalogWerte[] = []
+  let ohneMerkmal = 0
+  for (const ts of sortiert) {
+    const { strassenname, hausnummer, zusatzHausnummer } = teileStrasse(ts.strasse ?? '')
+    const schluessel = anschriftSchluessel(strassenname, hausnummer, zusatzHausnummer, t(ts.postleitzahl))
+    if (bekannteAnschriften.has(schluessel)) continue
+    bekannteAnschriften.add(schluessel)
+    const merkmal = frei.shift()
+    if (!merkmal) { ohneMerkmal++; continue }
+    werte.push({
+      adrMerkmal: merkmal,
+      kuerzel: '',
+      strassenname,
+      hausNr: hausnummer,
+      hausNrZusatz: zusatzHausnummer,
+      plz: t(ts.postleitzahl),
+      ort: t(ts.ort),
+      bemerkung: ts.istHauptstandort ? 'Hauptstandort' : (ts.liegenschaft ? `Liegenschaft ${ts.liegenschaft}` : ''),
+    })
+  }
+  return { werte, ohneMerkmal }
+}
+
 export const KATALOG_DEFINITIONEN: { [A in KatalogArt]: KatalogDefinition<KatalogEintraege[A]> } = {
   foerderschwerpunkte: FOERDERSCHWERPUNKTE,
   fachklassen: FACHKLASSEN,
@@ -735,6 +851,7 @@ export const KATALOG_DEFINITIONEN: { [A in KatalogArt]: KatalogDefinition<Katalo
   entlassgruende: ENTLASSGRUENDE,
   kindergaerten: KINDERGAERTEN,
   schulen: SCHULEN,
+  teilstandorte: TEILSTANDORTE,
 }
 
 // ── Landesschulliste ─────────────────────────────────────────────────────────

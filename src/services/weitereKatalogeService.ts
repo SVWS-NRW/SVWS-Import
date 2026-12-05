@@ -1,7 +1,7 @@
 import { getApiClient } from './apiClient'
 import { toAppError } from './errorService'
 import type { UploadResult } from './svwsService'
-import type { KatalogArt, KatalogEintraege, LandesschulEintrag } from '@/models/WeitereKataloge'
+import type { KatalogArt, KatalogEintraege, LandesschulEintrag, SchuldateiTeilstandort } from '@/models/WeitereKataloge'
 
 /** Pfade unter /db/{schema}: Liste und Anlegen je Katalog */
 const ENDPUNKTE: Record<KatalogArt, { liste: string; anlegen: string }> = {
@@ -15,6 +15,7 @@ const ENDPUNKTE: Record<KatalogArt, { liste: string; anlegen: string }> = {
   entlassgruende: { liste: '/entlassgruende', anlegen: '/entlassgruende/create' },
   kindergaerten: { liste: '/kindergaerten', anlegen: '/kindergarten/create' },
   schulen: { liste: '/schule/schulen', anlegen: '/schule/schulen/create' },
+  teilstandorte: { liste: '/schule/teilstandorte', anlegen: '/schule/teilstandort/create' },
 }
 
 export async function fetchKatalogEintraege<A extends KatalogArt>(art: A): Promise<KatalogEintraege[A][]> {
@@ -34,5 +35,11 @@ export async function createKatalogEintrag(art: KatalogArt, payload: Record<stri
 /** Landesschulliste aus der Schuldatei des SVWS-Servers */
 export async function fetchLandesschulliste(): Promise<LandesschulEintrag[]> {
   const response = await getApiClient().get('/schule/allgemein/schulen')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+/** Teilstandorte einer Schule laut Schuldatei, gültig im Schuljahr des Abschnitts */
+export async function fetchSchuldateiTeilstandorte(schulnummer: string, idSchuljahresabschnitt: number): Promise<SchuldateiTeilstandort[]> {
+  const response = await getApiClient().get(`/schuldatei/teilstandorte/${encodeURIComponent(schulnummer)}/${idSchuljahresabschnitt}`)
   return Array.isArray(response.data) ? response.data : []
 }

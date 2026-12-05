@@ -15,7 +15,7 @@
     </div>
 
     <div class="import-cards">
-      <div class="import-card" @click="router.push({ name: 'schule' })" title="Adressdaten und Merkmale der eigenen Schule importieren">
+      <div class="import-card" @click="router.push({ name: 'schule' })" title="Adressdaten, Teilstandorte und Merkmale der eigenen Schule importieren">
         <i class="pi pi-home card-icon" />
         <strong>Schule</strong>
       </div>

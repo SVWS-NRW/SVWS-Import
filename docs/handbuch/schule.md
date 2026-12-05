@@ -1,19 +1,20 @@
-# <img src="../assets/svws-import-logo.svg" alt="SVWS-Import Logo" width="42" style="vertical-align: middle;" /> Schule: Adressdaten und Merkmale
+# <img src="../assets/svws-import-logo.svg" alt="SVWS-Import Logo" width="42" style="vertical-align: middle;" /> Schule: Adressdaten, Teilstandorte und Merkmale
 
 ## Ziel
 
-Die Stammdaten der eigenen Schule in SVWS setzen. Öffnen Sie dazu im Import-Bereich die Kachel **Schule**. Sie hat zwei Reiter:
+Die Stammdaten der eigenen Schule in SVWS setzen. Öffnen Sie dazu im Import-Bereich die Kachel **Schule**. Sie hat drei Reiter:
 
 | Reiter | Inhalt |
 |--------|--------|
 | **Adressdaten** | Bezeichnung der Schule, Anschrift, Telefon, Fax, E-Mail und Homepage |
+| **Teilstandorte** | Standorte der Schule mit Adressmerkmal und Anschrift |
 | **Merkmale** | Merkmale für die amtliche Schulstatistik, z. B. Ganztag, bilingualer Unterricht, Talentschule |
 
 Schulnummer und Schulform lassen sich nicht ändern.
 
 ## Bedienung
 
-Jeder Reiter zeigt je Feld den **Wert in SVWS** und daneben den **neuen Wert**. Neue Werte kommen aus einer Datei, aus der Landesschulliste oder aus Ihrer Eingabe.
+Die Reiter „Adressdaten“ und „Merkmale“ zeigen je Feld den **Wert in SVWS** und daneben den **neuen Wert**. Neue Werte kommen aus einer Datei, aus der Landesschulliste oder aus Ihrer Eingabe.
 
 | Status | Bedeutung |
 |--------|-----------|
@@ -60,6 +61,28 @@ Unbekannte Spalten bzw. Felder werden gemeldet und übergangen.
 Statt `strassenname` wird auch `strasse` erkannt, statt `webAdresse` auch `homepage`.
 
 **„Aus Landesschulliste“** übernimmt Bezeichnungen, Anschrift, Telefon, Fax und E-Mail der eigenen Schulnummer aus der Schuldatei des Landes. Die Anschrift wird dabei in Straße und Hausnummer geteilt, Vorwahl und Rufnummer werden zusammengesetzt. Leere Angaben der Landesschulliste ändern nichts. Die Homepage steht nicht in der Landesschulliste.
+
+## Reiter „Teilstandorte“
+
+Teilstandorte legen Sie wie die [weiteren Kataloge](weitere-kataloge.md) an: Oben stehen die Teilstandorte in SVWS, darunter die zu importierenden. **„Datei laden“** liest eine CSV-Datei, z. B. `examples/schule-teilstandorte.csv`:
+
+```csv
+"adrMerkmal";"kuerzel";"strassenname";"hausNr";"hausNrZusatz";"plz";"ort";"bemerkung"
+"A";"Haupt";"Lindenallee";"12";"";"53840";"Troisdorf";"Hauptstandort"
+"B";"Sport";"Am Sportpark";"3";"";"53840";"Troisdorf";"Sporthalle und Fachräume"
+```
+
+| Spalte | Beschreibung |
+|--------|--------------|
+| `adrMerkmal` | Pflicht. Adressmerkmal `A` bis `H`, je Teilstandort ein anderes. Über das Merkmal ordnen Klassen sich einem Teilstandort zu (Spalte `teilstandort` in [Klassen anlegen](klassen-anlegen.md)). Statt `adrMerkmal` wird auch `merkmal` oder `teilstandort` erkannt. |
+| `kuerzel` | Höchstens 30 Zeichen |
+| `strassenname`, `hausNr`, `hausNrZusatz` | Höchstens 55, 10 bzw. 30 Zeichen |
+| `plz`, `ort` | Höchstens 10 bzw. 50 Zeichen |
+| `bemerkung` | Höchstens 50 Zeichen |
+
+**„Aus Schuldatei“** übernimmt die Standorte der eigenen Schulnummer aus der Schuldatei des Landes, gültig im Schuljahr des aktuellen Abschnitts. Der Hauptstandort kommt zuerst, die übrigen folgen nach Liegenschaft. Jeder Standort bekommt das erste freie Adressmerkmal, die Bemerkung „Hauptstandort“ bzw. „Liegenschaft …“ und eine in Straße und Hausnummer geteilte Anschrift. Standorte, deren Anschrift schon in SVWS oder in der Tabelle steht, werden übergangen. Prüfen Sie Merkmal und Kürzel vor dem Senden.
+
+**„Alles senden“** legt die fehlerfreien Teilstandorte an. Teilstandorte, deren Merkmal schon in SVWS vergeben ist, werden als „Vorhanden“ markiert und nicht gesendet. Vorhandene Teilstandorte ändert SVWS-Import nicht.
 
 ## Reiter „Merkmale“
 

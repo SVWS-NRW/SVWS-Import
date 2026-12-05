@@ -32,6 +32,7 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 
 ### Direktimport (Kacheln unter `/import`)
 
+- Schule: Adressdaten und Merkmale (`PATCH /schule/stammdaten`), Teilstandorte (`POST /schule/teilstandort/create`, auch aus der Schuldatei `GET /schuldatei/teilstandorte/{schulnummer}/{idSchuljahresabschnitt}`)
 - Schülerdaten und Lehrerdaten (Reiter siehe unten)
 - Klassen, Jahrgänge, Fächer, Schuljahresabschnitte (anlegen; den aktuellen Abschnitt der Schule auf den vorherigen oder nächsten umschalten, `PATCH /schule/stammdaten`)
 - Floskeln und Ankreuzkompetenzen
@@ -39,6 +40,8 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 - Orte und Ortsteile: Orte mit PLZ (CSV oder GeoNames-Datei `DE.txt`, daraus nur NRW) und Ortsteile, `POST /orte/create` bzw. `POST /ortsteile/create`
 - Unterricht (Klassen-, Kurs- und Schülerunterricht)
 - Teilleistungen: Katalog der Teilleistungsarten
+- Weitere Kataloge: Förderschwerpunkte, Fachklassen (BK, SB), Konfessionen, Erzieher- und Telefonarten, Haltestellen, Fahrschülerarten, Entlassgründe, Kindergärten (Schulformen mit Primarstufe), Schulen (auch aus der Landesschulliste)
+- Statistik: Platzhalter für fehlende Importe zur amtlichen Schulstatistik
 - Abiturdaten für die Statistik (nur GY, GE, BK, SB, WB): Prüfungsfächer, Note, Zulassung; CSV oder Delphi-Dateien `SchuelerAbitur.dat` + `SchuelerAbiFaecher.dat`, Beispiel `schueler-abitur.csv`. Senden erst mit dem neuen Server-Endpunkt (Entwurf: [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md)), bis dahin nur Prüfen
 
 Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und Betriebe nutzbar. Ein noch nicht fertiges Modul lässt sich mit `comingSoon: true` sichtbar, aber nicht wählbar machen.

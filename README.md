@@ -38,6 +38,7 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 - Betriebe (mit Ansprechpartnern) und Ortsteile
 - Unterricht (Klassen-, Kurs- und Schülerunterricht)
 - Teilleistungen: Katalog der Teilleistungsarten
+- Abiturdaten für die Statistik (nur GY, GE, BK, SB, WB): Prüfungsfächer, Note, Zulassung; CSV oder Delphi-Dateien `SchuelerAbitur.dat` + `SchuelerAbiFaecher.dat`, Beispiel `schueler-abitur.csv`. Senden erst mit dem neuen Server-Endpunkt (Entwurf: [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md)), bis dahin nur Prüfen
 
 Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und Betriebe nutzbar. Ein noch nicht fertiges Modul lässt sich mit `comingSoon: true` sichtbar, aber nicht wählbar machen.
 
@@ -88,6 +89,7 @@ Stand der Prüfung gegen 1.6.0-SNAPSHOT (November 2026). Bei neuen Serverversion
 | Vermerke | Datum und Verfasser setzt der Server (Tag des Imports, angemeldeter Benutzer). Eine Anfrage mit diesen Feldern lehnt er ab. |
 | Einwilligungen, Lernplattformen | Die Einträge je Schüler bzw. Lehrkraft legt der Server selbst an, die API ändert sie nur. Benutzername und Initialkennwort der Lernplattformen sind nicht änderbar. |
 | Schüler-Teilleistungen | Keine Endpunkte zum Anlegen. Ändern ist nur über die Notenmodul-Schnittstellen (ENM) möglich, was SVWS-Import nicht nutzt. Der Reiter ist ein Platzhalter. |
+| Abiturdaten | Kein Endpunkt zum Anlegen: `PATCH /gost/schueler/{id}/abiturdaten` ändert nur vorhandene Datensätze, `…/abiturdaten/uebertragen` rechnet aus GOSt-Leistungsdaten. Die Kachel prüft nur; Entwurf für `GET`/`PUT /schueler/{id}/abiturstatistik` in [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md). Freischalten über `ABITURSTATISTIK_ENDPUNKT_VORHANDEN` in `services/svwsService.ts`. |
 
 Nicht durch den Server bedingt: Von den Lernplattform-Einwilligungen bleiben Audio- und Videokonferenz bewusst unverändert.
 
@@ -302,8 +304,8 @@ Gemeinsame Bausteine der neueren Schüler-Reiter:
 | Baustein | Aufgabe | Genutzt von |
 |---|---|---|
 | `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen, KAoA, Telefone und Betriebe |
-| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone, Betriebe |
-| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA, Telefone, Betriebe |
+| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone, Betriebe, Abiturdaten |
+| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores; optional mehrere Dateien gemeinsam (`parseDateien`) und Senden gesperrt (`sendenGesperrt`) | Sprachen, KAoA, Telefone, Betriebe, Abiturdaten |
 | `utils/betriebAehnlichkeit.ts` | Ähnliche Betriebe vorschlagen (Telefonnummer, Adresse, Name) | Betriebe |
 | `stores/personImport.ts` mit `stores/personAbgleich.ts` | `definePersonImportStore`: Angaben zu vorhandenen Personen ändern; die Zuordnung von Schülern bzw. Lehrkräften ist austauschbar | Einwilligungen und Lernplattformen (Schüler und Lehrkräfte), Personaldaten |
 | `components/person/PersonImportTab.vue` | Werkzeugleiste und Tabelle zu diesen Stores | wie oben |

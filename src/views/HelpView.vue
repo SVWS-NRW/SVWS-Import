@@ -31,6 +31,7 @@
       <button @click="scrollTo('jahrgaenge')">Jahrgänge</button>
       <button @click="scrollTo('betriebe')">Betriebe</button>
       <button @click="scrollTo('teilleistungen')">Teilleistungsarten</button>
+      <button @click="scrollTo('abitur')">Abiturdaten</button>
       <button @click="scrollTo('unterricht')">Unterricht</button>
       <button @click="scrollTo('floskeln')">Floskeln</button>
       <button @click="scrollTo('ankreuz')">Ankreuzkompetenzen</button>
@@ -479,6 +480,36 @@
           <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Katalog</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
           <tr><td><code>sortierung</code></td><td>Katalog</td><td>Zahl</td><td>Leer = 32000</td></tr>
           <tr><td><code>sichtbar</code></td><td>Katalog</td><td>Boolean</td><td><code>J</code>/<code>N</code>; leer = sichtbar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Abiturdaten ────────────────────────────────────────────────────── -->
+    <div id="abitur" class="format-section">
+      <h3>
+        <i class="pi pi-graduation-cap section-icon" /> Abiturdaten
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Abiturdaten für die Statistik, wenn das Abitur nicht im SVWS-Client berechnet wird. Die Kachel gibt es nur
+        bei den Schulformen GY, GE, BK, WB und SB. Beispieldatei: <code>schueler-abitur.csv</code>. Alternativ die
+        Delphi-Dateien <code>SchuelerAbitur.dat</code> und <code>SchuelerAbiFaecher.dat</code> gemeinsam auswählen.
+        Senden ist erst möglich, wenn der SVWS-Server einen Endpunkt dafür anbietet.
+      </p>
+      <p class="section-desc">
+        Die Abiturdaten werden dem letzten Lernabschnitt des Schülers zugeordnet (Q2.2 bzw. letztes Semester).
+        Dort wertet die Statistik sie im Herbst aus, wenn die Abiturienten bereits Abgänger sind.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>ab1</code> bis <code>ab4</code> <span class="required-badge">Pflicht</span></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td>Auch <code>LK1</code>, <code>LK2</code>, <code>GKS</code>, <code>GKM</code>; ersatzweise Statistikkürzel</td></tr>
+          <tr><td><code>ab5</code></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td></td></tr>
+          <tr><td><code>note</code></td><td>Ergebnis</td><td>Text</td><td>1,0 bis 4,0; auch <code>Abiturnote</code></td></tr>
+          <tr><td><code>zugelassen</code>, <code>bestanden</code>, <code>zurueckgetreten</code></td><td>Ergebnis</td><td>Boolean</td><td><code>J</code>/<code>N</code>; <code>zugelassen</code> = <code>R</code> heißt zurückgetreten</td></tr>
         </tbody>
       </table>
     </div>

@@ -73,6 +73,20 @@ export const KAOA_SPALTEN: ImportSpalte[] = [
   { feld: 'bemerkung', titel: 'Bemerkung', breite: 240, langtext: true },
 ]
 
+export const ABITUR_SPALTEN: ImportSpalte[] = [
+  { feld: 'ab1', titel: '1. Abiturfach (LK)', breite: 100, immer: true },
+  { feld: 'ab2', titel: '2. Abiturfach (LK)', breite: 100, immer: true },
+  { feld: 'ab3', titel: '3. Abiturfach', breite: 100, immer: true },
+  { feld: 'ab4', titel: '4. Abiturfach', breite: 100, immer: true },
+  { feld: 'ab5', titel: '5. Abiturfach', breite: 100 },
+  { feld: '_statistik', titel: 'Statistikkürzel', breite: 170, immer: true, nurAnzeige: true },
+  { feld: 'note', titel: 'Abiturnote', breite: 110, immer: true },
+  { feld: 'zugelassen', titel: 'Zugelassen', breite: 115, immer: true },
+  { feld: 'bestanden', titel: 'Bestanden', breite: 110, immer: true },
+  { feld: 'zurueckgetreten', titel: 'Zurückgetreten', breite: 135 },
+  { feld: '_abschnitt', titel: 'Abiturabschnitt', breite: 140, immer: true, nurAnzeige: true },
+]
+
 export const BELEGUNG_SPALTEN: ImportSpalte[] = [
   { feld: 'sprache', titel: 'Sprache', breite: 130, immer: true },
   { feld: 'reihenfolge', titel: 'Reihenfolge', breite: 120, immer: true },

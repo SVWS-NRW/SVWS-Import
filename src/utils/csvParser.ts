@@ -10,6 +10,7 @@ import type { OrtsteilImportRow } from '@/models/Ortsteile'
 import { PERSONALDATEN_FELDER } from '@/models/PersonImport'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { generateId } from './idHelper'
+import { parseJaNein } from './jaNein'
 
 // Normalisiert Spaltennamen: Leerzeichen/Groß-Klein entfernen
 function normalizeKey(key: string): string {
@@ -1092,6 +1093,94 @@ export async function erkenneSprachDatei(file: File): Promise<'belegungen' | 'pr
   if (spalten.some(s => ['pruefungsart', 'prüfungsart'].includes(s))) return 'pruefungen'
   if (spalten.some(s => ['reihenfolge', 'jahrgangvon', 'abschnittvon', 'belegungvonjahrgang'].includes(s))) return 'belegungen'
   return null
+}
+
+// ── Abiturdaten ──────────────────────────────────────────────────────────────
+
+type AbiturZeile = import('@/models/SchuelerAbitur').AbiturImportRow
+
+/** Spaltennamen der Kopfzeile, normalisiert */
+async function kopfSpalten(file: File): Promise<string[]> {
+  const kopf = (await file.slice(0, 4096).text()).replace(/^﻿/, '').split(/\r?\n/)[0] ?? ''
+  return kopf.split(/[;|,\t]/).map(s => normalizeKey(s.replace(/"/g, '').trim()))
+}
+
+/** „2,3“ → „2.3“, „2“ → „2.0“; Unverständliches bleibt stehen und fällt in der Prüfung auf */
+export function normalisiereAbiturNote(raw: string): string {
+  const note = raw.trim().replace(',', '.')
+  return /^[1-4]$/.test(note) ? `${note}.0` : note
+}
+
+const abiturFelder = (t: Spaltenwerte) => {
+  // Schild kennzeichnet einen Rücktritt in der Spalte „Zugelassen“ mit R
+  const zugelassenRoh = t('zugelassen', 'zulassung')
+  const ruecktritt = zugelassenRoh.toUpperCase() === 'R'
+  return {
+    ab1:             t('ab1', 'abifach1', 'lk1'),
+    ab2:             t('ab2', 'abifach2', 'lk2'),
+    ab3:             t('ab3', 'abifach3', 'gks'),
+    ab4:             t('ab4', 'abifach4', 'gkm'),
+    ab5:             t('ab5', 'abifach5'),
+    note:            normalisiereAbiturNote(t('note', 'abiturnote', 'gesamtnote')),
+    zugelassen:      ruecktritt ? '' : zugelassenRoh,
+    bestanden:       t('bestanden'),
+    zurueckgetreten: ruecktritt ? 'J' : t('zurueckgetreten', 'zurückgetreten', 'ruecktritt', 'rücktritt'),
+    _statistik:      '',
+    _abschnitt:      '',
+  }
+}
+
+/**
+ * Abiturdaten — eine CSV mit einer Zeile je Schüler (Spalten ab1 … ab5 bzw. LK1, LK2, GKS, GKM)
+ * oder die Delphi-Dateien SchuelerAbitur.dat (Zulassung, Note) und SchuelerAbiFaecher.dat (je Fach eine
+ * Zeile, Spalte „Abifach“). Die Delphi-Dateien werden je Schüler zu einer Zeile zusammengeführt; Schüler
+ * ohne Prüfungsfächer, Note und Zulassung (in SchuelerAbitur.dat die meisten) entfallen. „Jahr“ und
+ * „Abschnitt“ aus SchuelerAbitur.dat sind der Abschnitt des Exports und werden nicht übernommen; der
+ * Abschnitt der Abiturdaten ergibt sich aus dem letzten Lernabschnitt des Schülers.
+ */
+export async function parseAbiturDateien(files: File[]): Promise<AbiturZeile[]> {
+  const zeilen: AbiturZeile[] = []
+  const delphi = new Map<string, AbiturZeile>()
+  const schluessel = (z: { schuelerId: string; nachname: string; vorname: string; geburtsdatum: string }) =>
+    z.schuelerId || [z.nachname, z.vorname].map(s => s.trim().toLowerCase()).join('|') + `|${z.geburtsdatum}`
+  const fachZeilen: { schluessel: string; nr: number; fach: string; vorlage: AbiturZeile }[] = []
+
+  for (const file of files) {
+    const spalten = await kopfSpalten(file)
+    if (spalten.includes('abifach') && spalten.includes('fach')) {
+      const rows = await parseSchuelerZeilen(file, (t) => ({ ...abiturFelder(t), fach: t('fach'), abifach: t('abifach') }))
+      for (const { fach, abifach, ...row } of rows) {
+        const nr = Number(abifach)
+        if (abifach && Number.isInteger(nr) && nr >= 1 && nr <= 5 && fach) {
+          fachZeilen.push({ schluessel: schluessel(row), nr, fach, vorlage: row })
+        }
+      }
+    } else if (spalten.some(s => ['ab1', 'abifach1', 'lk1'].includes(s))) {
+      zeilen.push(...await parseSchuelerZeilen(file, abiturFelder))
+    } else if (spalten.some(s => ['zugelassen', 'bestanden', 'gesamtnote', 'abiturnote'].includes(s))) {
+      for (const row of await parseSchuelerZeilen(file, abiturFelder)) delphi.set(schluessel(row), row)
+    } else {
+      throw new Error(`${file.name}: unbekanntes Format – erwartet werden Spalten ab1 … ab4 (bzw. LK1, LK2, GKS, GKM) oder die Delphi-Dateien SchuelerAbitur.dat und SchuelerAbiFaecher.dat`)
+    }
+  }
+
+  // Die Fächer gehören zu den Schülern aus SchuelerAbitur.dat; fehlt der Schüler dort, nur mit Fächern
+  for (const { schluessel: key, nr, fach, vorlage } of fachZeilen) {
+    let row = delphi.get(key)
+    if (!row) {
+      row = { ...vorlage, note: '', zugelassen: '', bestanden: '', zurueckgetreten: '' }
+      delphi.set(key, row)
+    }
+    const feld = `ab${nr}` as 'ab1'
+    // Mehrere Fächer mit derselben Nummer bleiben sichtbar und fallen in der Prüfung auf
+    row[feld] = row[feld] ? `${row[feld]}, ${fach}` : fach
+  }
+
+  const hatAngaben = (r: AbiturZeile) =>
+    !!(r.ab1 || r.ab2 || r.ab3 || r.ab4 || r.ab5 || r.note) ||
+    [r.zugelassen, r.bestanden, r.zurueckgetreten].some(v => parseJaNein(v) === true)
+  zeilen.push(...[...delphi.values()].filter(hatAngaben))
+  return zeilen
 }
 
 /** KAoA-Einträge — Schild-NRW hat dafür keinen Export, das Format ist eigens für SVWS-Import festgelegt */

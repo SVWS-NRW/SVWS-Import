@@ -63,16 +63,27 @@
         <i class="pi pi-percentage card-icon" />
         <strong>Teil-<br>leistungen</strong>
       </div>
+      <div v-if="mitAbitur" class="import-card" @click="router.push({ name: 'abitur' })" title="Prüfungsfächer, Note und Status zum Abitur für die Statistik importieren">
+        <i class="pi pi-graduation-cap card-icon" />
+        <strong>Abiturdaten</strong>
+      </div>
     </div>
 
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import { useSchuleStore } from '@/stores/schule'
 
 const router = useRouter()
+const schuleStore = useSchuleStore()
+
+/** Schulformen, an denen das Abitur abgelegt werden kann (Kürzel im SVWS; WB = Weiterbildungskolleg) */
+const SCHULFORMEN_MIT_ABITUR = ['GY', 'GE', 'BK', 'SB', 'WB']
+const mitAbitur = computed(() => SCHULFORMEN_MIT_ABITUR.includes(schuleStore.schulform ?? ''))
 </script>
 
 <style scoped>

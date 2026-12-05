@@ -17,6 +17,7 @@ import AnkreuzkompetenzView from '@/views/AnkreuzkompetenzView.vue'
 import OrtsteileView from '@/views/OrtsteileView.vue'
 import UnterrichtView from '@/views/UnterrichtView.vue'
 import TeilleistungenView from '@/views/TeilleistungenView.vue'
+import AbiturView from '@/views/AbiturView.vue'
 import HelpView from '@/views/HelpView.vue'
 
 declare module 'vue-router' {
@@ -128,6 +129,12 @@ const router = createRouter({
       path: '/teilleistungen',
       name: 'teilleistungen',
       component: TeilleistungenView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/abitur',
+      name: 'abitur',
+      component: AbiturView,
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {

@@ -1,0 +1,5 @@
+"schulnummer";"kuerzel";"kurzbezeichnung";"name";"schulform";"strassenname";"hausnummer";"plz";"ort";"telefon";"email"
+"199991";"GS-MU";"GS Musterstadt";"Städtische Grundschule Musterstadt";"G";"Schulstraße";"1";"53840";"Troisdorf";"02241 123450";"gs@musterstadt.example"
+"199992";"RS-MU";"RS Musterstadt";"Städtische Realschule Musterstadt";"R";"Am Rathaus";"7";"53840";"Troisdorf";"02241 123460";"rs@musterstadt.example"
+"199993";"GY-MU";"Gymnasium Musterstadt";"Städtisches Gymnasium Musterstadt";"GY";"Lindenallee";"12a";"53840";"Troisdorf";"02241 123470";"gy@musterstadt.example"
+"999991";"AUSL";"Schule im Ausland";"Deutsche Schule im Ausland (Beispiel)";"";"";"";"";"";"";""

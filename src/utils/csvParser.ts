@@ -1361,3 +1361,33 @@ export function parseTeilleistungsartenCsv(file: File): Promise<import('@/models
     })
   })
 }
+
+/**
+ * Liest eine Katalogdatei der Kachel „Weitere Kataloge“. Jede Spalte wird über ihren Feldnamen
+ * oder einen Alias erkannt; fehlt eine Pflichtspalte ganz, wird die Datei abgelehnt.
+ */
+export async function parseKatalogCsv(
+  file: File,
+  spalten: import('@/models/WeitereKataloge').KatalogSpalte[],
+): Promise<import('@/models/WeitereKataloge').KatalogImportRow[]> {
+  const text = (await file.text()).replace(/^﻿/, '')
+  const results = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+  })
+  if (results.errors.length > 0 && results.data.length === 0) {
+    throw new Error(`CSV-Fehler: ${results.errors[0].message}`)
+  }
+  const lookups = results.data.map(buildLookup)
+  const vorhanden = new Set((results.meta.fields ?? []).map(normalizeKey))
+  const namen = (s: import('@/models/WeitereKataloge').KatalogSpalte) => [s.feld, ...(s.aliase ?? [])]
+  const fehlend = spalten.filter(s => s.pflicht && !s.inDateiOptional && !namen(s).some(n => vorhanden.has(normalizeKey(n))))
+  if (fehlend.length > 0) {
+    throw new Error(`Spalte fehlt: ${fehlend.map(s => `„${s.feld}“`).join(', ')}`)
+  }
+  return lookups
+    .map(m => Object.fromEntries(spalten.map(s => [s.feld, get(m, ...namen(s)).trim()])))
+    .filter(werte => Object.values(werte).some(Boolean))
+    .map(werte => ({ _id: generateId(), _valid: false, _errors: [], _sent: false, _vorhanden: false, werte }))
+}

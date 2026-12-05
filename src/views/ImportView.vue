@@ -67,6 +67,10 @@
         <i class="pi pi-graduation-cap card-icon" />
         <strong>Abiturdaten</strong>
       </div>
+      <div class="import-card" @click="router.push({ name: 'kataloge' })" title="Förderschwerpunkte, Fachklassen, Konfessionen, Erzieher- und Telefonarten, Haltestellen, Fahrschülerarten, Entlassgründe, Kindergärten und Schulen anlegen">
+        <i class="pi pi-list card-icon" />
+        <strong>Weitere<br>Kataloge</strong>
+      </div>
     </div>
 
   </div>

@@ -337,6 +337,25 @@ Orte, die schon in der Datenbank stehen, werden als „Vorhanden“ markiert und
 
 ---
 
+## Weitere Kataloge
+
+Die Dateien in `examples/kataloge/` werden über die Kachel **Weitere Kataloge** importiert, siehe [Weitere Kataloge](weitere-kataloge.md).
+
+| Datei | Reiter | Inhalt |
+|-------|--------|--------|
+| `kataloge/foerderschwerpunkte.csv` | Förderschwerpunkte | Übliche Förderschwerpunkte; bei `GH` und `SH` wird die Bezeichnung aus dem Landeskatalog übernommen |
+| `kataloge/fachklassen.csv` | Fachklassen | Zwei Fachklassen mit Schlüssel `101-00` in den Gliederungen `A01` und `A12` (nur BK und SB) |
+| `kataloge/konfessionen.csv` | Konfessionen | Konfessionen mit Statistik-Kürzel und Zeugnisbezeichnung |
+| `kataloge/erzieherarten.csv` | Erzieherarten | Die Erzieherarten aus `schueler-erzieher.csv` und `Vormund` |
+| `kataloge/telefonarten.csv` | Telefonarten | Die Telefonarten aus `schueler-telefonnummern.csv` und `Notfall` |
+| `kataloge/haltestellen.csv` | Haltestellen | Erfundene Haltestellen mit Entfernung zur Schule |
+| `kataloge/fahrschuelerarten.csv` | Fahrschülerarten | Bus, Bahn, Schülerspezialverkehr, Taxi, Selbstfahrer |
+| `kataloge/entlassgruende.csv` | Entlassgründe | Übliche Entlassgründe |
+| `kataloge/kindergaerten.csv` | Kindergärten | Die Kindergärten aus `schueler-schulbesuch.csv` mit erfundener Anschrift und ein weiterer (nur Schulen mit Primarstufe) |
+| `kataloge/schulen.csv` | Schulen | Erfundene Schulen in NRW (`1…`) und eine sonstige Schule (`9…`) mit Anschrift |
+
+---
+
 ## Eigene Dateien vorbereiten
 
 Die Musterdateien können als Vorlage für Ihre eigenen Daten verwendet werden:

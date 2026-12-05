@@ -1202,7 +1202,7 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         const v = params.data.kindergartenBezeichnung?.trim()
         if (!v) return ''
         switch (params.data._kindergartenStatus) {
-          case 'invalid_schulform': return `${v} <span style='color:#94a3b8' title='Schulform der Schule ist keine Primarstufe (G/PS/S) – Feld wird ignoriert'>–</span>`
+          case 'invalid_schulform': return `${v} <span style='color:#94a3b8' title='Schulform der Schule hat keine Primarstufe – Feld wird ignoriert'>–</span>`
           case 'new':               return `${v} <span style='color:#f59e0b' title='Kindergarten wird neu angelegt'>+neu</span>`
           case 'found':             return `${v} <span style='color:#22c55e' title='Kindergarten gefunden'>✔</span>`
           default:                  return v

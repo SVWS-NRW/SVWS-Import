@@ -4,6 +4,7 @@ import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
 import type { HerkunftKataloge, HerkunftKatalogEintrag } from '@/models/Herkunft'
 import type { SprachKataloge, SprachEintrag } from '@/models/SchuelerSprache'
 import type { KAoAKataloge, KAoAEintrag } from '@/models/SchuelerKAoA'
+import { fachklasseSchluessel, type KatalogKontext, type CoreTypeEintrag, type GliederungEintrag, type FachklasseKatalogEintrag } from '@/models/WeitereKataloge'
 
 // ── allinone.json types ──────────────────────────────────────────────────────
 
@@ -697,4 +698,108 @@ export async function loadKataloge(): Promise<ImportKataloge> {
   if (orteResult.status === 'fulfilled')       kataloge.orte       = orteResult.value
 
   return kataloge
+}
+
+// ── Landeskataloge für „Weitere Kataloge“ ────────────────────────────────────
+
+type KatalogHistorie = AllinoneHistorie & {
+  istBK?: boolean
+  bkIndex?: number | null
+  fkSchluessel?: string
+  fkSchluessel2?: string
+  bezeichnungM?: string | null
+  bezeichnungW?: string | null
+  ebene1?: string | null
+  ebene2?: string | null
+  ebene3?: string | null
+  dqrNiveau?: string | null
+}
+
+function historien(data: AllinoneResponse, name: string): KatalogHistorie[] {
+  return (data[name]?.daten ?? []).flatMap(e => e.historie as KatalogHistorie[]).filter(h => typeof h.id === 'number')
+}
+
+function gueltigIn(h: AllinoneHistorie, schuljahr: number): boolean {
+  return (h.gueltigVon ?? -Infinity) <= schuljahr && schuljahr <= (h.gueltigBis ?? Infinity)
+}
+
+function coreTypeEintrag(h: AllinoneHistorie): CoreTypeEintrag {
+  return { id: h.id, schluessel: (h.schluessel ?? '').trim(), kuerzel: (h.kuerzel ?? '').trim(), text: h.text ?? '' }
+}
+
+/** Im Schuljahr gültige Einträge nach Kürzel und Schlüssel (groß) sowie alle Einträge nach ID */
+function katalogMaps(data: AllinoneResponse, name: string, schuljahr: number): {
+  gueltig: Map<string, CoreTypeEintrag>
+  byId: Map<number, CoreTypeEintrag>
+} {
+  const gueltig = new Map<string, CoreTypeEintrag>()
+  const byId = new Map<number, CoreTypeEintrag>()
+  for (const h of historien(data, name)) {
+    const e = coreTypeEintrag(h)
+    byId.set(e.id, e)
+    if (!gueltigIn(h, schuljahr)) continue
+    if (e.kuerzel) gueltig.set(e.kuerzel.toUpperCase(), e)
+    if (e.schluessel && !gueltig.has(e.schluessel.toUpperCase())) gueltig.set(e.schluessel.toUpperCase(), e)
+  }
+  return { gueltig, byId }
+}
+
+export async function fetchWeitereKatalogeKontext(schuljahr: number): Promise<KatalogKontext> {
+  const data = await fetchAllInOne()
+
+  const foerderschwerpunkte = katalogMaps(data, 'Foerderschwerpunkt', schuljahr)
+  const religionen = katalogMaps(data, 'Religion', schuljahr)
+  const schulformen = katalogMaps(data, 'Schulform', schuljahr)
+  const herkunftSchulformen = katalogMaps(data, 'HerkunftSchulform', schuljahr)
+
+  const gliederungen = new Map<string, GliederungEintrag>()
+  const gliederungenById = new Map<number, GliederungEintrag>()
+  for (const h of historien(data, 'Schulgliederung')) {
+    const e: GliederungEintrag = { ...coreTypeEintrag(h), istBK: h.istBK === true, bkIndex: h.bkIndex ?? null }
+    gliederungenById.set(e.id, e)
+    if (gueltigIn(h, schuljahr) && e.kuerzel) gliederungen.set(e.kuerzel.toUpperCase(), e)
+  }
+
+  const fachklassen = new Map<string, FachklasseKatalogEintrag>()
+  const fachklassenById = new Map<number, FachklasseKatalogEintrag>()
+  for (const h of historien(data, 'Fachklasse')) {
+    if (typeof h.bkIndex !== 'number' || !h.fkSchluessel) continue
+    const e: FachklasseKatalogEintrag = {
+      ...coreTypeEintrag(h),
+      bkIndex: h.bkIndex,
+      fkSchluessel: h.fkSchluessel.trim(),
+      fkSchluessel2: (h.fkSchluessel2 ?? '').trim(),
+      bezeichnungM: h.bezeichnungM ?? null,
+      bezeichnungW: h.bezeichnungW ?? null,
+      ebene1: h.ebene1 ?? null,
+      ebene2: h.ebene2 ?? null,
+      ebene3: h.ebene3 ?? null,
+      dqrNiveau: h.dqrNiveau ?? null,
+    }
+    fachklassenById.set(e.id, e)
+    if (gueltigIn(h, schuljahr)) {
+      fachklassen.set(fachklasseSchluessel(e.bkIndex, `${e.fkSchluessel}${e.fkSchluessel2}`.toUpperCase()), e)
+    }
+  }
+
+  const dqrNiveaus = new Map<string, number>()
+  for (const h of historien(data, 'DQRNiveau')) {
+    if (gueltigIn(h, schuljahr) && h.schluessel) dqrNiveaus.set(h.schluessel.trim(), h.id)
+  }
+
+  return {
+    schuljahr,
+    foerderschwerpunkte: foerderschwerpunkte.gueltig,
+    religionen: religionen.gueltig,
+    religionenById: religionen.byId,
+    gliederungen,
+    gliederungenById,
+    fachklassen,
+    fachklassenById,
+    dqrNiveaus,
+    schulformen: schulformen.gueltig,
+    schulformenById: schulformen.byId,
+    herkunftSchulformen: herkunftSchulformen.gueltig,
+    herkunftSchulformenById: herkunftSchulformen.byId,
+  }
 }

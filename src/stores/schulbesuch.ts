@@ -20,6 +20,7 @@ import { fetchAllinoneSchulenKataloge, type JahrgangKatalogEintrag } from '@/ser
 import { type SchuelerSchulbesuchImportRow, schulbesuchImportToApiPatch, parseAbschluss, loeseHerkunftAuf } from '@/models/SchuelerSchulbesuch'
 import { normalisiereDatum } from '@/utils/csvParser'
 import type { HerkunftKataloge } from '@/models/Herkunft'
+import { SCHULFORMEN_MIT_PRIMARSTUFE } from '@/models/WeitereKataloge'
 
 function lookupKey(nachname: string, vorname: string, geburtsdatum: string): string {
   return `${nachname.toLowerCase().trim()}||${vorname.toLowerCase().trim()}||${geburtsdatum.trim()}`
@@ -204,11 +205,10 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
             : 'invalid'
         }
 
-        const PRIMARSTUFE = new Set(['G', 'PS', 'S'])
         const kgBez = row.kindergartenBezeichnung?.trim()
         if (!kgBez) {
           row._kindergartenStatus = 'empty'
-        } else if (schulformSchule.value && !PRIMARSTUFE.has(schulformSchule.value)) {
+        } else if (schulformSchule.value && !SCHULFORMEN_MIT_PRIMARSTUFE.includes(schulformSchule.value)) {
           row._kindergartenStatus = 'invalid_schulform'
         } else {
           row._kindergartenStatus = kindergaertenMap.value.has(kgBez.toLowerCase()) ? 'found' : 'new'
@@ -356,9 +356,8 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
       }
 
       // Kindergarten — Bezeichnung → ID auflösen oder neu anlegen (nur für Primarstufen-Schulformen)
-      const PRIMARSTUFE_UPLOAD = new Set(['G', 'PS', 'S'])
       const kgBez = row.kindergartenBezeichnung?.trim()
-      if (kgBez && (!schulformSchule.value || PRIMARSTUFE_UPLOAD.has(schulformSchule.value))) {
+      if (kgBez && (!schulformSchule.value || SCHULFORMEN_MIT_PRIMARSTUFE.includes(schulformSchule.value))) {
         let kgId = kindergaertenMap.value.get(kgBez.toLowerCase())
         if (kgId === undefined) {
           const created = await createKindergarten(kgBez)

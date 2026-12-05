@@ -18,6 +18,7 @@ import OrteView from '@/views/OrteView.vue'
 import UnterrichtView from '@/views/UnterrichtView.vue'
 import TeilleistungenView from '@/views/TeilleistungenView.vue'
 import AbiturView from '@/views/AbiturView.vue'
+import WeitereKatalogeView from '@/views/WeitereKatalogeView.vue'
 import HelpView from '@/views/HelpView.vue'
 
 declare module 'vue-router' {
@@ -140,6 +141,12 @@ const router = createRouter({
       path: '/abitur',
       name: 'abitur',
       component: AbiturView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/kataloge',
+      name: 'kataloge',
+      component: WeitereKatalogeView,
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {

@@ -94,6 +94,18 @@ Stand der Prüfung gegen 1.6.0-SNAPSHOT (November 2026). Bei neuen Serverversion
 
 Nicht durch den Server bedingt: Von den Lernplattform-Einwilligungen bleiben Audio- und Videokonferenz bewusst unverändert.
 
+### Server-Beschreibung und Statistikkataloge
+
+`examples/openAPI/server.json` (OpenAPI-Beschreibung) und `examples/openAPI/allinone.json` (Statistikkataloge) sind Kopien vom SVWS-Server. Entwickelt und geprüft wird immer gegen die aktuelle Fassung: Ist ein SVWS-Server erreichbar, der eine neuere Version hat als die Kopie, werden die Kopien ersetzt.
+
+```bash
+npm run openapi:update
+```
+
+Das Skript lädt beide Dateien von den Adressen `SVWS_OPENAPI` und `SVWS_CATALOGS` aus der `.env` (Vorlage: `.env.example`). Es ersetzt die Kopien, wenn der Server eine neuere Version meldet (`info.version`; ein Release ist neuer als der SNAPSHOT derselben Version) oder bei gleicher Version einen anderen Stand liefert. Einen älteren Server übernimmt es nicht. Ausgegeben werden hinzugekommene und entfallene Endpunkte und Kataloge; danach prüfen, ob `src/` entfallene Endpunkte nutzt.
+
+Eine Version mit `-SNAPSHOT` ist der Entwicklungsstand des nächsten Releases und ändert sich ohne neue Versionsnummer. Änderungen darin (neue, umbenannte oder entfallene Endpunkte und Kataloge) sind für das nächste Release zu bedenken und, wo vorhanden, gleich umzusetzen, ohne Rückfall auf die ältere Version. Beispiel: In 1.6.0-SNAPSHOT heißt der Katalog „Leitungsfunktionen“ jetzt „Schulinterne Funktionen“ (`/schule/schulinterne-funktionen`).
+
 ## Tech-Stack
 
 - Vue 3
@@ -127,6 +139,7 @@ Die App läuft dann im Vite-Dev-Server (Standard: `http://localhost:5173`).
 - `npm run dev` startet den Entwicklungsserver
 - `npm run build` führt Typecheck (`vue-tsc`) und Production-Build aus
 - `npm run preview` startet eine lokale Vorschau des Build-Ergebnisses
+- `npm run openapi:update` ersetzt `examples/openAPI/server.json` und `allinone.json` durch die Fassungen des SVWS-Servers, wenn dieser neuer ist – siehe [Server-Beschreibung und Statistikkataloge](#server-beschreibung-und-statistikkataloge)
 - `npm run electron:dev` startet die App als Electron-Desktop-App im Entwicklungsmodus (nur Linux)
 - `npm run electron:build` baut die Electron-App für die aktuelle Plattform (Linux → AppImage)
 - `npm run electron:build:win` baut den Windows-Installer (`.exe` via NSIS) – erfordert `wine` auf Linux

@@ -4,6 +4,7 @@ import type { JahrgangAsdKataloge } from '@/models/Jahrgaenge'
 import type { HerkunftKataloge, HerkunftKatalogEintrag } from '@/models/Herkunft'
 import type { SprachKataloge, SprachEintrag } from '@/models/SchuelerSprache'
 import type { KAoAKataloge, KAoAEintrag } from '@/models/SchuelerKAoA'
+import type { SchulMerkmalKatalog, SchulMerkmalKataloge } from '@/models/SchulStammdatenImport'
 import { fachklasseSchluessel, type KatalogKontext, type CoreTypeEintrag, type GliederungEintrag, type FachklasseKatalogEintrag } from '@/models/WeitereKataloge'
 
 // ── allinone.json types ──────────────────────────────────────────────────────
@@ -802,4 +803,23 @@ export async function fetchWeitereKatalogeKontext(schuljahr: number): Promise<Ka
     herkunftSchulformen: herkunftSchulformen.gueltig,
     herkunftSchulformenById: herkunftSchulformen.byId,
   }
+}
+
+// ── Kataloge der Schulmerkmale ───────────────────────────────────────────────
+
+const SCHUL_MERKMAL_KATALOGE: SchulMerkmalKatalog[] = [
+  'FormGebundenerGanztag', 'FormOffenerGanztag', 'FormBilingualerUnterricht', 'Talentschule', 'Reformpaedagogik',
+]
+
+/** Im Schuljahr gültige Einträge der Merkmal-Kataloge; Kataloge, die der Server nicht kennt, fehlen */
+export async function fetchSchulMerkmalKataloge(schuljahr: number): Promise<SchulMerkmalKataloge> {
+  const data = await fetchAllInOne()
+  const kataloge: SchulMerkmalKataloge = {}
+  for (const name of SCHUL_MERKMAL_KATALOGE) {
+    if (!data[name]) continue
+    kataloge[name] = historien(data, name)
+      .filter(h => gueltigIn(h, schuljahr))
+      .map(h => ({ ...coreTypeEintrag(h), schulformen: (h as { schulformen?: string[] }).schulformen ?? null }))
+  }
+  return kataloge
 }

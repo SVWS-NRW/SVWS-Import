@@ -19,6 +19,8 @@ import UnterrichtView from '@/views/UnterrichtView.vue'
 import TeilleistungenView from '@/views/TeilleistungenView.vue'
 import AbiturView from '@/views/AbiturView.vue'
 import WeitereKatalogeView from '@/views/WeitereKatalogeView.vue'
+import SchuleView from '@/views/SchuleView.vue'
+import StatistikView from '@/views/StatistikView.vue'
 import HelpView from '@/views/HelpView.vue'
 
 declare module 'vue-router' {
@@ -147,6 +149,18 @@ const router = createRouter({
       path: '/kataloge',
       name: 'kataloge',
       component: WeitereKatalogeView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/schule',
+      name: 'schule',
+      component: SchuleView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/statistik',
+      name: 'statistik',
+      component: StatistikView,
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {

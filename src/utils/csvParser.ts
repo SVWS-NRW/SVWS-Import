@@ -1391,3 +1391,48 @@ export async function parseKatalogCsv(
     .filter(werte => Object.values(werte).some(Boolean))
     .map(werte => ({ _id: generateId(), _valid: false, _errors: [], _sent: false, _vorhanden: false, werte }))
 }
+
+/**
+ * Liest Stammdaten der Schule. Erkannt werden zwei Formen: eine Kopfzeile mit den Feldnamen und
+ * eine Datenzeile, oder zwei Spalten „feld“ und „wert“ mit einer Zeile je Feld.
+ * Leere Werte werden übergangen; unbekannte Spalten bzw. Felder werden gemeldet.
+ */
+export async function parseSchulStammdatenCsv(
+  file: File,
+  felder: import('@/models/SchulStammdatenImport').SchulFeld[],
+): Promise<{ werte: Record<string, string>; unbekannt: string[] }> {
+  const text = (await file.text()).replace(/^﻿/, '')
+  const results = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+  })
+  if (results.errors.length > 0 && results.data.length === 0) {
+    throw new Error(`CSV-Fehler: ${results.errors[0].message}`)
+  }
+  const namen = new Map<string, string>()
+  for (const f of felder) {
+    for (const n of [f.feld, ...(f.aliase ?? [])]) namen.set(normalizeKey(n), f.feld)
+  }
+  const spalten = (results.meta.fields ?? []).map(normalizeKey)
+  const werte: Record<string, string> = {}
+  const unbekannt: string[] = []
+  const setze = (name: string, wert: string) => {
+    const feld = namen.get(normalizeKey(name))
+    if (!feld) unbekannt.push(name)
+    else if (wert.trim()) werte[feld] = wert.trim()
+  }
+
+  if (spalten.length === 2 && spalten[0] === 'feld' && spalten[1] === 'wert') {
+    for (const zeile of results.data) {
+      const m = buildLookup(zeile)
+      if (get(m, 'feld').trim()) setze(get(m, 'feld'), get(m, 'wert'))
+    }
+  } else {
+    if (results.data.length !== 1) {
+      throw new Error(`Erwartet wird genau eine Datenzeile, die Datei hat ${results.data.length}`)
+    }
+    for (const [name, wert] of Object.entries(results.data[0])) setze(name, wert ?? '')
+  }
+  return { werte, unbekannt }
+}

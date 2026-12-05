@@ -15,6 +15,10 @@
     </div>
 
     <div class="import-cards">
+      <div class="import-card" @click="router.push({ name: 'schule' })" title="Adressdaten und Merkmale der eigenen Schule importieren">
+        <i class="pi pi-home card-icon" />
+        <strong>Schule</strong>
+      </div>
       <div class="import-card" @click="router.push({ name: 'schueler' })" title="Schülerinnen und Schüler anlegen">
         <i class="pi pi-users card-icon" />
         <strong>Schülerdaten</strong>
@@ -70,6 +74,10 @@
       <div class="import-card" @click="router.push({ name: 'kataloge' })" title="Förderschwerpunkte, Fachklassen, Konfessionen, Erzieher- und Telefonarten, Haltestellen, Fahrschülerarten, Entlassgründe, Kindergärten und Schulen anlegen">
         <i class="pi pi-list card-icon" />
         <strong>Weitere<br>Kataloge</strong>
+      </div>
+      <div class="import-card" @click="router.push({ name: 'statistik' })" title="Importe für fehlende Daten der amtlichen Schulstatistik">
+        <i class="pi pi-chart-bar card-icon" />
+        <strong>Statistik</strong>
       </div>
     </div>
 

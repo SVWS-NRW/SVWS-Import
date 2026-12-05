@@ -15,6 +15,7 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 
 - [Schnellstart](handbuch/schnellstart.md)
 - [Verbindung zum SVWS-Server herstellen](handbuch/verbindung-herstellen.md)
+- [Schule: Adressdaten und Merkmale](handbuch/schule.md)
 - [Schülerdaten anlegen](handbuch/schuelerdaten-anlegen.md)
 - [Lehrerdaten anlegen](handbuch/lehrerdaten-anlegen.md)
 - [Import-Assistent nutzen (Schritt für Schritt)](handbuch/import-assistent.md)

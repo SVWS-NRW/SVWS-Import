@@ -337,6 +337,17 @@ Orte, die schon in der Datenbank stehen, werden als „Vorhanden“ markiert und
 
 ---
 
+## Schule
+
+Beide Dateien werden über die Kachel **Schule** geladen, siehe [Schule: Adressdaten und Merkmale](schule.md).
+
+| Datei | Reiter | Inhalt |
+|-------|--------|--------|
+| `schule-stammdaten.csv` | Adressdaten | Erfundene Bezeichnung, Anschrift und Kontaktdaten; Format mit Kopfzeile und einer Datenzeile |
+| `schule-merkmale.csv` | Merkmale | Ganztag, bilingualer Unterricht, Talentschule u. a.; Format mit den Spalten `feld` und `wert`. Merkmale, die es an der Schulform nicht gibt, werden gemeldet und übergangen. |
+
+---
+
 ## Weitere Kataloge
 
 Die Dateien in `examples/kataloge/` werden über die Kachel **Weitere Kataloge** importiert, siehe [Weitere Kataloge](weitere-kataloge.md).

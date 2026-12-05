@@ -726,6 +726,16 @@ export async function fetchSchuleStammdaten(): Promise<SchuleStammdaten> {
   return response.data
 }
 
+/** Ändert die Stammdaten der Schule; der Patch enthält nur die geänderten Attribute */
+export async function patchSchuleStammdaten(patch: Record<string, unknown>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch('/schule/stammdaten', patch)
+    return { success: true }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
 /** Setzt den aktuellen Abschnitt der Schule. Der Server prüft die ID nicht, nur vorhandene übergeben. */
 export async function setzeAktuellenSchuljahresabschnitt(idSchuljahresabschnitt: number): Promise<void> {
   await getApiClient().patch('/schule/stammdaten', { idSchuljahresabschnitt })

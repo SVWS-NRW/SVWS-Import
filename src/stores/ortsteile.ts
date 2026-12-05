@@ -40,7 +40,10 @@ export const useOrtsteileStore = defineStore('ortsteile', () => {
     const errors: string[] = []
     if (!row.ortsteil.trim()) errors.push('Ortsteilname fehlt')
     else if (row.ortsteil.trim().length > 30) errors.push('Ortsteilname zu lang (max. 30 Zeichen)')
+    // Der Ort wird beim Senden über PLZ und Ortsname zusammen im Katalog gesucht
     if (!row.plz.trim() && !row.ort.trim()) errors.push('PLZ und Ort fehlen (Zuordnung zum Ort nicht möglich)')
+    else if (!row.plz.trim()) errors.push('PLZ fehlt (Zuordnung zum Ort nicht möglich)')
+    else if (!row.ort.trim()) errors.push('Ort fehlt (Zuordnung zum Ort nicht möglich)')
     rows.value[idx] = { ...row, _errors: errors, _valid: errors.length === 0 }
   }
 

@@ -14,7 +14,7 @@ import BetriebeView from '@/views/BetriebeView.vue'
 import SchuljahresabschnitteView from '@/views/SchuljahresabschnitteView.vue'
 import FloskelView from '@/views/FloskelView.vue'
 import AnkreuzkompetenzView from '@/views/AnkreuzkompetenzView.vue'
-import OrtsteileView from '@/views/OrtsteileView.vue'
+import OrteView from '@/views/OrteView.vue'
 import UnterrichtView from '@/views/UnterrichtView.vue'
 import TeilleistungenView from '@/views/TeilleistungenView.vue'
 import AbiturView from '@/views/AbiturView.vue'
@@ -114,10 +114,15 @@ const router = createRouter({
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {
-      path: '/ortsteile',
-      name: 'ortsteile',
-      component: OrtsteileView,
+      path: '/orte',
+      name: 'orte',
+      component: OrteView,
       meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      // frühere Adresse der Kachel „Ortsteile verwalten“
+      path: '/ortsteile',
+      redirect: { name: 'orte' },
     },
     {
       path: '/unterricht',

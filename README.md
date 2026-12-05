@@ -35,7 +35,8 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 - Schülerdaten und Lehrerdaten (Reiter siehe unten)
 - Klassen, Jahrgänge, Fächer, Schuljahresabschnitte (anlegen; den aktuellen Abschnitt der Schule auf den vorherigen oder nächsten umschalten, `PATCH /schule/stammdaten`)
 - Floskeln und Ankreuzkompetenzen
-- Betriebe (mit Ansprechpartnern) und Ortsteile
+- Betriebe (mit Ansprechpartnern)
+- Orte und Ortsteile: Orte mit PLZ (CSV oder GeoNames-Datei `DE.txt`, daraus nur NRW) und Ortsteile, `POST /orte/create` bzw. `POST /ortsteile/create`
 - Unterricht (Klassen-, Kurs- und Schülerunterricht)
 - Teilleistungen: Katalog der Teilleistungsarten
 - Abiturdaten für die Statistik (nur GY, GE, BK, SB, WB): Prüfungsfächer, Note, Zulassung; CSV oder Delphi-Dateien `SchuelerAbitur.dat` + `SchuelerAbiFaecher.dat`, Beispiel `schueler-abitur.csv`. Senden erst mit dem neuen Server-Endpunkt (Entwurf: [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md)), bis dahin nur Prüfen

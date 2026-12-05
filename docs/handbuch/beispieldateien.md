@@ -318,15 +318,22 @@ Textbausteine (Floskeln) für Zeugnisse, ggf. mit Genderplatzhaltern (`&Er%Sie&`
 
 ---
 
-## PLZ-Dateien (Postleitzahlen)
+## Orte und Ortsteile
 
-Die drei PLZ-Dateien sind Hilfsdateien für die Adresspflege und werden nicht direkt importiert. Sie enthalten Orte und Ortsteile für bestimmte Regionen:
+Beide Dateiarten werden über die Kachel **Orte und Ortsteile** importiert, siehe [Orte und Ortsteile](orte-ortsteile.md).
 
-| Datei | Inhalt |
-|-------|--------|
-| `plz-ort-ortsteil-bi.csv` | PLZ, Ort und Ortsteile für Bielefeld und Umgebung |
-| `plz-ort-ortsteil-w.csv` | PLZ, Ort und Ortsteile für Wuppertal und Umgebung |
-| `plz-ort-ortsteile-d.csv` | PLZ, Ort und Ortsteile für Düsseldorf und Umgebung |
+| Datei | Reiter | Inhalt |
+|-------|--------|--------|
+| `orte/orte.csv` | Orte | Muster mit den Spalten `plz`, `ort` und optional `kreis` (Kfz-Kennzeichen, höchstens 3 Zeichen) |
+| `orte/DE.zip` | Orte | Postleitzahlen ganz Deutschlands von GeoNames (Stand 04.12.2026); enthält `DE.txt` |
+| `ortsteile/plz-ort-ortsteil-*.csv` | Ortsteile | PLZ, Ort und Ortsteile für NRW-Großstädte (u. a. Bielefeld, Dortmund, Düsseldorf, Essen, Köln, Wuppertal) |
+
+Alle Postleitzahlen und Orte in Nordrhein-Westfalen liefert die frei nutzbare Postleitzahlendatei von GeoNames
+(Lizenz CC BY 4.0, Quelle: geonames.org): `orte/DE.zip` entpacken (aktuelle Fassung unter
+download.geonames.org/export/zip/) und die enthaltene `DE.txt` im Reiter **Orte** auswählen. Die Anwendung übernimmt
+daraus nur die Orte in NRW (rund 870 Kombinationen aus PLZ und Ort) und überspringt Großkunden-Postleitzahlen von
+Ämtern, Banken und Firmen. Als Kreis wird das Kfz-Kennzeichen des Kreises gesetzt (z. B. `SU` für den Rhein-Sieg-Kreis).
+Orte, die schon in der Datenbank stehen, werden als „Vorhanden“ markiert und nicht gesendet.
 
 ---
 

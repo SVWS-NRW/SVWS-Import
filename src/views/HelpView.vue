@@ -35,6 +35,7 @@
       <button @click="scrollTo('unterricht')">Unterricht</button>
       <button @click="scrollTo('floskeln')">Floskeln</button>
       <button @click="scrollTo('ankreuz')">Ankreuzkompetenzen</button>
+      <button @click="scrollTo('orte')">Orte</button>
       <button @click="scrollTo('ortsteile')">Ortsteile</button>
     </nav>
 
@@ -1219,6 +1220,39 @@
       </table>
     </div>
 
+    <!-- ── Orte ───────────────────────────────────────────────────────────── -->
+    <div id="orte" class="format-section">
+      <h3>
+        <i class="pi pi-map-marker section-icon" /> Orte (PLZ und Ortsname)
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Kachel „Orte und Ortsteile“, Reiter „Orte“. Legt Einträge im Ortskatalog an; Wohnorte von Schülern,
+        Lehrkräften, Erziehern und Betrieben sowie Ortsteile verweisen auf diesen Katalog. Neue Orte werden
+        dem Bundesland Nordrhein-Westfalen zugeordnet. Orte, die mit gleicher PLZ und gleichem Namen bereits
+        in der Datenbank stehen, werden nicht erneut gesendet.
+        Beispieldatei: <code>examples/orte/orte.csv</code>
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>plz</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Postleitzahl ohne Leerzeichen, z.&nbsp;B. <code>40210</code>. Alias: <code>postleitzahl</code></td></tr>
+          <tr><td><code>ort</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Ortsname, höchstens 50 Zeichen, z.&nbsp;B. <code>Düsseldorf</code>. Alias: <code>ortsname</code>, <code>gemeinde</code></td></tr>
+          <tr><td><code>kreis</code></td><td>Text</td><td>Kfz-Kennzeichen des Kreises, höchstens 3 Zeichen, z.&nbsp;B. <code>D</code>, <code>SU</code>, <code>HSK</code></td></tr>
+        </tbody>
+      </table>
+      <p class="section-desc" style="margin-top: 0.75rem;">
+        <i class="pi pi-info-circle" /> <strong>Alle Postleitzahlen in NRW:</strong> Entpacken Sie
+        <code>examples/orte/DE.zip</code> (aktuelle Fassung: download.geonames.org/export/zip/DE.zip) und wählen Sie
+        die enthaltene <code>DE.txt</code> direkt im Reiter „Orte“ aus. Die Anwendung erkennt das Format, übernimmt nur
+        Orte in Nordrhein-Westfalen und jede Kombination aus PLZ und Ort nur einmal. Großkunden-Postleitzahlen von
+        Ämtern, Banken und Firmen werden übersprungen. Die Daten stehen unter der Lizenz CC&nbsp;BY&nbsp;4.0
+        (Quelle: geonames.org). Den Kreis setzt die Anwendung als Kfz-Kennzeichen aus dem Kreisschlüssel der Datei.
+      </p>
+    </div>
+
     <!-- ── Ortsteile ─────────────────────────────────────────────────────── -->
     <div id="ortsteile" class="format-section">
       <h3>
@@ -1226,7 +1260,8 @@
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
-        Zuordnung von Postleitzahlen zu Ortsteilen. Wird beim Schüler- und Lehrkräfte-Import
+        Kachel „Orte und Ortsteile“, Reiter „Ortsteile“. Der Ort muss im Ortskatalog vorhanden sein
+        (siehe Orte). Zuordnung von Postleitzahlen zu Ortsteilen. Wird beim Schüler- und Lehrkräfte-Import
         genutzt, um die Ortsteilzuordnung automatisch zu befüllen.
         Beispieldateien: <code>plz-ort-ortsteil-do.csv</code> (Dortmund), <code>plz-ort-ortsteil-k.csv</code> (Köln), <code>plz-ort-ortsteile-d.csv</code> (Düsseldorf) u.&nbsp;a.
       </p>

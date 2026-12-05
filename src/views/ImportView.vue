@@ -51,9 +51,9 @@
         <i class="pi pi-building card-icon" />
         <strong>Betriebe</strong>
       </div>
-      <div class="import-card" @click="router.push({ name: 'ortsteile' })" title="Ortsteile anlegen und verwalten">
+      <div class="import-card" @click="router.push({ name: 'orte' })" title="Orte mit PLZ und Ortsteile anlegen">
         <i class="pi pi-map-marker card-icon" />
-        <strong>Ortsteile<br>verwalten</strong>
+        <strong>Orte und<br>Ortsteile</strong>
       </div>
       <div class="import-card" @click="router.push({ name: 'unterricht' })" title="Klassenunterricht und Kursunterricht importieren">
         <i class="pi pi-book card-icon" />

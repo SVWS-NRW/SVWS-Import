@@ -16,6 +16,7 @@ import { fachImportToApi } from '@/models/Faecher'
 import type { ImportModule, MappedRow, ImportContext, EntityType, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import { betriebImportToApi, ansprechpartnerImportToApi, type BetriebImportRow, type BetriebDetails, type AnsprechpartnerImportRow } from '@/models/Betriebe'
 import { ortsteilImportToApi, type OrtsteilImportRow, type OrtsteilDetails } from '@/models/Ortsteile'
+import { ortImportToApi, type OrtImportRow, type OrtDetails } from '@/models/Orte'
 import { loeseSchuelerZuordnung, ortsteilSchluessel, type SchuelerZuordnung, type SchuelerZuordnungKataloge } from '@/utils/schuelerZuordnung'
 import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge, fetchLernabschnittAsdKataloge } from './katalogService'
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
@@ -789,6 +790,20 @@ export async function createOrtsteil(
     }
     const payload = ortsteilImportToApi(row, ortId)
     const response = await getApiClient().post('/ortsteile/create', payload)
+    return { success: true, id: response.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export async function fetchOrteDetails(): Promise<OrtDetails[]> {
+  const response = await getApiClient().get('/orte')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export async function createOrt(row: OrtImportRow): Promise<UploadResult> {
+  try {
+    const response = await getApiClient().post('/orte/create', ortImportToApi(row))
     return { success: true, id: response.data?.id }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }

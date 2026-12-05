@@ -22,6 +22,7 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 - [Jahrgänge anlegen](handbuch/jahrgaenge-anlegen.md)
 - [Fächer anlegen](handbuch/faecher-anlegen.md)
 - [Betriebe anlegen](handbuch/betriebe-anlegen.md)
+- [Orte und Ortsteile anlegen](handbuch/orte-ortsteile.md)
 - [Teilleistungsarten verwalten](handbuch/teilleistungen.md)
 - [Abiturdaten für die Statistik](handbuch/abiturdaten.md)
 - [Bestehende Schuljahresabschnitte laden](handbuch/schuljahresabschnitte-laden.md)

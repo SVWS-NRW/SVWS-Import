@@ -7,6 +7,7 @@ import { type FachImportRow } from '@/models/Faecher'
 import { type FloskelImportRow } from '@/models/Floskel'
 import type { BetriebImportRow, AnsprechpartnerImportRow } from '@/models/Betriebe'
 import type { OrtsteilImportRow } from '@/models/Ortsteile'
+import { ortSchluessel, KFZ_KENNZEICHEN_NRW, type OrtImportRow } from '@/models/Orte'
 import { PERSONALDATEN_FELDER } from '@/models/PersonImport'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { generateId } from './idHelper'
@@ -525,6 +526,79 @@ export async function parseOrtsteileCsv(file: File): Promise<OrtsteilImportRow[]
       },
     })
   })
+}
+
+export interface OrteDateiErgebnis {
+  rows: OrtImportRow[]
+  /** Gesetzt, wenn die Datei als GeoNames-Postleitzahlen-Dump (z. B. DE.txt) erkannt wurde */
+  geonames?: { zeilenGesamt: number; zeilenNrw: number; grosskunden: number }
+}
+
+/** GeoNames-Dump: tabgetrennt ohne Kopfzeile, Spalten Land, PLZ, Ort, Land-Name, Land-Kürzel, … */
+function istGeonamesZeile(zeile: string): boolean {
+  const felder = zeile.split('\t')
+  return felder.length >= 9 && /^[A-Z]{2}$/.test(felder[0]) && /^\d{4,5}$/.test(felder[1].trim())
+}
+
+function leereOrtZeile(plz: string, ort: string, kreis: string): OrtImportRow {
+  return { _id: generateId(), _valid: true, _errors: [], _sent: false, _vorhanden: false, plz, ort, kreis }
+}
+
+/**
+ * Liest Orte aus einer CSV-Datei mit Kopfzeile (plz, ort, optional kreis) oder direkt
+ * aus dem GeoNames-Postleitzahlen-Dump für Deutschland (DE.txt). Aus GeoNames werden
+ * nur die Orte in Nordrhein-Westfalen übernommen, je PLZ und Ort einmal.
+ *
+ * GeoNames führt auch Großkunden-Postleitzahlen (Ämter, Banken, Firmen) mit deren Namen
+ * statt eines Ortsnamens. Diese haben keine Koordinatengenauigkeit (Spalte 12 leer) und
+ * werden übersprungen. Der Kreis wird aus dem Kreisschlüssel als Kfz-Kennzeichen gesetzt.
+ */
+export async function parseOrteDatei(file: File): Promise<OrteDateiErgebnis> {
+  const text = (await file.text()).replace(/^﻿/, '')
+  const ersteZeile = text.split(/\r?\n/, 1)[0] ?? ''
+
+  if (istGeonamesZeile(ersteZeile)) {
+    const rows: OrtImportRow[] = []
+    const gesehen = new Set<string>()
+    let zeilenGesamt = 0
+    let grosskunden = 0
+    for (const zeile of text.split(/\r?\n/)) {
+      if (!zeile.trim()) continue
+      zeilenGesamt++
+      const f = zeile.split('\t')
+      if (f[0] !== 'DE' || (f[4] !== 'NW' && f[3] !== 'Nordrhein-Westfalen')) continue
+      if (!f[11]?.trim()) {
+        grosskunden++
+        continue
+      }
+      const plz = f[1].trim()
+      const ort = f[2].trim()
+      const schluessel = ortSchluessel(plz, ort)
+      if (gesehen.has(schluessel)) continue
+      gesehen.add(schluessel)
+      // Spalte 9 (admin code3) ist der Kreisschlüssel; daraus wird das Kfz-Kennzeichen
+      rows.push(leereOrtZeile(plz, ort, KFZ_KENNZEICHEN_NRW.get(f[8]?.trim() ?? '') ?? ''))
+    }
+    return { rows, geonames: { zeilenGesamt, zeilenNrw: rows.length, grosskunden } }
+  }
+
+  const results = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+  })
+  if (results.errors.length > 0 && results.data.length === 0) {
+    throw new Error(`CSV-Fehler: ${results.errors[0].message}`)
+  }
+  const rows = results.data.map(record => {
+    const m = buildLookup(record)
+    return leereOrtZeile(
+      get(m, 'plz', 'postleitzahl', 'postalcode', 'zip'),
+      get(m, 'ort', 'ortsname', 'stadt', 'city', 'gemeinde'),
+      get(m, 'kreis', 'kreiskuerzel', 'kreiskürzel'),
+    )
+  })
+  return { rows }
 }
 
 export async function parseAnkreuzkompetenzCsv(file: File): Promise<AnkreuzkompetenzImportRow[]> {

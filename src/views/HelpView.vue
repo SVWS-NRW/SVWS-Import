@@ -1123,7 +1123,7 @@
           <tr><td><code>abschnitt</code></td><td>Zahl</td><td><code>1</code> oder <code>2</code></td></tr>
           <tr><td><code>kuerzel</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Kursbezeichnung, z.&nbsp;B. <code>ER-05</code></td></tr>
           <tr><td><code>lehrerkuerzel</code></td><td>Text</td><td>Kürzel der Kurslehrkraft</td></tr>
-          <tr><td><code>kursart</code></td><td>Text</td><td>z.&nbsp;B. <code>PUT</code> (Pflichtunterricht)</td></tr>
+          <tr><td><code>kursart</code></td><td>Text</td><td>z.&nbsp;B. <code>PUT</code> (Pflichtunterricht für Teile von Klassen); <code>PUK</code> (Klassenverband) ist für Kurse nicht zulässig</td></tr>
           <tr><td><code>fach</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Fachkürzel</td></tr>
           <tr><td><code>jahrgaenge</code></td><td>Text</td><td>Kommagetrennte Jahrgangskürzel, z.&nbsp;B. <code>05,06</code></td></tr>
           <tr><td><code>zeugnisbezeichnung</code></td><td>Text</td><td>Bezeichnung auf dem Zeugnis</td></tr>
@@ -1150,7 +1150,7 @@
           <tr><td><code>fach</code></td><td>Text</td><td>Fachkürzel</td></tr>
           <tr><td><code>fachlehrer</code></td><td>Text</td><td>Kürzel der Lehrkraft</td></tr>
           <tr><td><code>kurs</code></td><td>Text</td><td>Kurskürzel (leer bei Klassenunterricht)</td></tr>
-          <tr><td><code>kursart</code></td><td>Text</td><td></td></tr>
+          <tr><td><code>kursart</code></td><td>Text</td><td>Mit Kurs die Kursart des Kurses, z.&nbsp;B. <code>PUT</code></td></tr>
           <tr><td><code>jahrgaenge</code></td><td>Text</td><td></td></tr>
           <tr><td><code>note</code></td><td>Text</td><td>Note als Zahl oder Kürzel</td></tr>
           <tr><td><code>abiturfach</code></td><td>Text</td><td>Abiturfachnummer (1–4)</td></tr>

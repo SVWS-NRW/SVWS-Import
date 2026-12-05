@@ -4,7 +4,10 @@
 
 Der Tab **Schülerunterricht** importiert individuelle Leistungsdaten für einzelne Schüler. Jede Zeile steht für einen Schüler und ein Fach. Neben der reinen Fachzuweisung können gleichzeitig Note, Fehlstunden, Mahnung, Abiturfach-Nummer und weitere Angaben übertragen werden.
 
-**Typisches Anwendungsbeispiel:** Sie erhalten aus einem Vorsystem eine Exportdatei mit Noten und möchten diese direkt in SVWS übernehmen.
+**Typische Anwendungsbeispiele:**
+
+- Sie erhalten aus einem Vorsystem eine Exportdatei mit Noten und möchten diese direkt in SVWS übernehmen.
+- Sie weisen Schüler den Kursen zu, die vorher im Tab [Kursunterricht](unterricht-kursunterricht.md) angelegt wurden (siehe [Schüler Kursen zuweisen](#schuler-kursen-zuweisen)).
 
 ---
 
@@ -87,7 +90,7 @@ Hat ein Schüler im selben Abschnitt bereits Leistungsdaten für das Fach – zu
 |-------------|-------------|---------|
 | `fachlehrer` | Kürzel der Fachlehrkraft | `BIES` |
 | `kurs` | Kürzel des Kurses – muss im Abschnitt bereits angelegt sein (Tab „Kursunterricht") | `AG-Sport` |
-| `kursart` | Kursart-Kürzel | `PUK` |
+| `kursart` | Kursart-Kürzel; mit Kurs die Kursart des Kurses, ohne Kurs z. B. `PUK` | `PUT` |
 | `jahrgaenge` | Jahrgangskürzel (kommagetrennt) | `05,06,07` |
 | `wochenstd` | Wochenstunden | `4` |
 
@@ -131,6 +134,30 @@ Nicht benötigte Felder können leer bleiben – einfach den Wert weglassen, das
 
 ---
 
+## Schüler Kursen zuweisen
+
+Für Kursunterricht gilt diese Reihenfolge:
+
+1. **Kurse anlegen** im Tab [Kursunterricht](unterricht-kursunterricht.md).
+2. **Schüler zuweisen** mit einer Datei in diesem Tab: je Schüler und Kurs eine Zeile mit `fach`, `kurs` und der Kursart des Kurses, dazu `fachlehrer` und `wochenstd`.
+
+Der Schüler erhält dann das Fach mit dem Kurs als Leistungsdaten. Ein Fach gehört entweder in den Klassenunterricht oder in einen Kurs: Hat der Schüler das Fach schon aus dem Klassenunterricht, wird die Zeile im Modus „überspringen“ nicht übernommen und der Schüler nicht dem Kurs zugeordnet. Mit „überschreiben“ wird der Kurs in den vorhandenen Datensatz eingetragen.
+
+Beispiel aus den Musterdaten (`examples/statistikdb/unterricht-schueler.csv`), eine Schülerin im Kurs Evangelische Religionslehre der Fachschule:
+
+```csv
+"nachname";"vorname";"geburtsdatum";"schuljahr";"abschnitt";"fach";"fachlehrer";"kurs";"kursart";"jahrgaenge";"note";"abiturfach";"wochenstd";"externeschulnr";"zusatzkraft";"wochenstdzusatzkraft";"fehlstd";"unentschfehlstd";"mahnung";"mahndatum"
+"Wagner";"Amira";"17.11.2003";"2026";"1";"ER";"KLEJ";"ER-FS";"PUT";"";"";"";"2";"";"";"";"";"";"";""
+```
+
+Einzelne Zuweisungen lassen sich auch ohne Datei im Tab [Kurszuweisung](unterricht-kurszuweisung.md) ändern.
+
+### Im Statistik-Import
+
+Im [Statistik-Import](statistik-import.md) heißt die Datei `unterricht-schueler.csv` und wird nach `unterricht-kurse.csv` übernommen. Vorhandene Fächer werden dort übersprungen und zählen als „Vorhanden“. Wurde ein Kurs nicht angelegt, z. B. wegen einer unzulässigen Kursart, melden seine Schüler „Kurs nicht gefunden“.
+
+---
+
 ## Häufige Fehler und Lösungen
 
 | Fehlermeldung | Ursache | Lösung |
@@ -138,7 +165,7 @@ Nicht benötigte Felder können leer bleiben – einfach den Wert weglassen, das
 | `Schüler „Schneider, Uwe" nicht gefunden` | Name stimmt nicht überein oder Schüler ist nicht aktiv | Namen prüfen; inaktive Schüler werden nicht berücksichtigt |
 | `Fach „M" nicht gefunden` | Fachkürzel unbekannt | Fächer-Katalog im SVWS-Server prüfen |
 | `Lehrer „BIES" nicht gefunden` | Lehrerkürzel unbekannt | Lehrkräfte prüfen |
-| `Kurs „AG-Sport" in diesem Abschnitt nicht gefunden` | Kurs nicht angelegt | Zuerst Kurse über Tab „Kursunterricht" anlegen |
+| `Kurs „AG-Sport" in diesem Abschnitt nicht gefunden` | Kurs nicht angelegt, auch wenn er beim Kursimport abgelehnt wurde | Zuerst Kurse über Tab „Kursunterricht" anlegen; dort Fehler des Kurses beheben |
 | `Abschnitt 2025/2 nicht gefunden` | Schuljahresabschnitt nicht vorhanden | Korrekte Werte in `schuljahr` und `abschnitt` prüfen |
 | `Leistungsdaten für Fach „M" bereits vorhanden — übersprungen` | Datensatz existiert bereits, Modus „überspringen" | Kein erneuter Import nötig – oder Modus „überschreiben" wählen, um die CSV-Werte zu übernehmen |
 

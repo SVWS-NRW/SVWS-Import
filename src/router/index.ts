@@ -21,6 +21,7 @@ import AbiturView from '@/views/AbiturView.vue'
 import WeitereKatalogeView from '@/views/WeitereKatalogeView.vue'
 import SchuleView from '@/views/SchuleView.vue'
 import StatistikView from '@/views/StatistikView.vue'
+import StatistikImportView from '@/views/StatistikImportView.vue'
 import HelpView from '@/views/HelpView.vue'
 
 declare module 'vue-router' {
@@ -28,6 +29,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Benötigter Bereich; ohne Angabe reicht die Anmeldung */
     bereich?: AppBereich
+    /** Eigene Ansicht ohne Navigationsleiste */
+    ohneNavigation?: boolean
   }
 }
 
@@ -54,6 +57,13 @@ const router = createRouter({
       name: 'wizard',
       component: ImportWizardView,
       meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      // vom Anmeldeformular aus, noch ohne Anmeldung: legt erst das Schema an, an dem man sich anmeldet
+      path: '/statistik-import',
+      name: 'statistikImport',
+      component: StatistikImportView,
+      meta: { ohneNavigation: true },
     },
     {
       // ohne Parameter: Kachelübersicht, mit Parameter: Exportseite der Kachel (z. B. /export/schueler)

@@ -241,6 +241,12 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
       if (row[feld].trim() && !/^\d{4}-\d{2}-\d{2}$/.test(row[feld].trim())) fehler.push({ feld, text: `${label}: „${row[feld]}" ist kein gültiges Datum` })
     }
     if (row.zeugnisart.trim().length > 5) fehler.push({ feld: 'zeugnisart', text: 'Zeugnisart: höchstens 5 Zeichen' })
+    // Regel des Servers: unentschuldigte Fehlstunden höchstens so viele wie Fehlstunden insgesamt
+    const gesamt = parseGanzzahl(row.fehlstundenGesamt)
+    const unentschuldigt = parseGanzzahl(row.fehlstundenUnentschuldigt)
+    if (gesamt !== null && unentschuldigt !== null && unentschuldigt > gesamt) {
+      fehler.push({ feld: 'fehlstundenUnentschuldigt', text: `Unentschuldigte Fehlstunden (${unentschuldigt}) sind mehr als die Fehlstunden insgesamt (${gesamt})` })
+    }
   }
 
   function resolveAndValidate(): void {

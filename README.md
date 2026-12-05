@@ -44,6 +44,15 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 - Statistik: Platzhalter für fehlende Importe zur amtlichen Schulstatistik
 - Abiturdaten für die Statistik (nur GY, GE, BK, SB, WB): Prüfungsfächer, Note, Zulassung; CSV oder Delphi-Dateien `SchuelerAbitur.dat` + `SchuelerAbiFaecher.dat`, Beispiel `schueler-abitur.csv`. Senden erst mit dem neuen Server-Endpunkt (Entwurf: [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md)), bis dahin nur Prüfen
 
+### Statistik-Import (`/statistik-import`)
+
+Für Schulen, die alle Daten aus einem Fremdprogramm als CSV-Dateien in einem Ordner liefern. Aufruf in der Anmeldung über **Neue Statistik-Datenbank aufbauen** (braucht nur die Server-URL); eigene View ohne Navigation. Handbuch: [docs/handbuch/statistik-import.md](docs/handbuch/statistik-import.md).
+
+1. **Schema anlegen:** prüft den Namen (`GET /api/schema/root/exists/{schema}`), legt das Schema an (`POST /api/schema/root/create/{schema}`, mit root-Zugang der MariaDB), initialisiert es mit der Schulnummer (`POST /db/{schema}/schule/init/{schulnummer}` als `Admin` ohne Kennwort), setzt optional das Kennwort von `Admin` und meldet sich als `Admin` am neuen Schema an.
+2. **Ordner importieren:** ordnet die Dateien des Ordners den 28 erwarteten Dateien zu (`STATISTIK_DATEIEN` in `models/StatistikImport.ts`) und übernimmt sie in einem Schritt. Jede Datei läuft über den Store ihres Import-Bereichs (`composables/gesamtimportSchritte.ts`); der Schuljahresabschnitt kommt aus `klassen.csv`. Ergebnis je Datei: neu, geändert, vorhanden, Fehler mit den häufigsten Ursachen.
+
+Der Import lässt sich nach Korrektur der Dateien wiederholen: Vorhandene Einträge werden erkannt und nicht doppelt angelegt. Muster für ein Berufskolleg: `examples/statistikdb/`. Der root-Zugang wird nur für den Vorgang abgefragt und nie gespeichert ([ADR 0017](docs/adr/0017-statistik-import-root-zugang.md)).
+
 Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und Betriebe nutzbar. Ein noch nicht fertiges Modul lässt sich mit `comingSoon: true` sichtbar, aber nicht wählbar machen.
 
 ### Reiter der Schülerdaten
@@ -261,6 +270,7 @@ Wichtige Build-Eigenschaften:
 
 - Einstieg über `/#/connect`
 - geschützte Routen mit `meta.requiresAuth`
+- `/statistik-import` kommt ohne Anmeldung aus (Server-URL aus dem Anmeldeformular) und zeigt mit `meta.ohneNavigation` keine Navigation
 - Guard leitet ohne aktive Verbindung auf `connect` zurück
 - `meta.bereich` (`import`/`export`) legt den benötigten Bereich fest; wer welche Bereiche nutzen darf, bestimmt `ermittleBereiche()` in `src/models/Berechtigungen.ts` (derzeit nur Administratoren)
 
@@ -269,6 +279,7 @@ Wichtige Build-Eigenschaften:
 - API-Client wird zur Laufzeit erzeugt (`createApiClient`)
 - Basic-Auth-Header wird aus den eingegebenen Credentials gesetzt
 - Credentials werden nicht persistent gespeichert (nur im Laufzeitkontext)
+- Der root-Zugang der Datenbank für den Statistik-Import gilt nur für einen Vorgang: `createEinmalClient` in `services/apiClient.ts`, Aufrufe in `services/schemaService.ts` (ADR 0017)
 
 ## Verzeichnisstruktur (relevant für Entwicklung)
 

@@ -19,6 +19,7 @@ Die Struktur orientiert sich an den Kacheln der Import-Startseite.
 - [Schülerdaten anlegen](handbuch/schuelerdaten-anlegen.md)
 - [Lehrerdaten anlegen](handbuch/lehrerdaten-anlegen.md)
 - [Import-Assistent nutzen (Schritt für Schritt)](handbuch/import-assistent.md)
+- [Statistik-Import: komplette Schule aus einem Fremdprogramm](handbuch/statistik-import.md)
 - [Klassen anlegen](handbuch/klassen-anlegen.md)
 - [Jahrgänge anlegen](handbuch/jahrgaenge-anlegen.md)
 - [Fächer anlegen](handbuch/faecher-anlegen.md)

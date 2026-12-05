@@ -95,6 +95,8 @@
               {{ parseError }}
             </Message>
 
+            <FehlendeOrteHinweis v-if="store.totalCount > 0" :pruefung="ortPruefung" />
+
             <Message v-if="uploadResult" :severity="uploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="uploadResult = null">
               {{ uploadResult.sent }} Datensätze übertragen
               <span v-if="uploadResult.failed > 0">, {{ uploadResult.failed }} fehlgeschlagen</span>
@@ -177,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AgGridVue } from '@ag-grid-community/vue3'
 import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
@@ -207,6 +209,8 @@ import { useLehrerStore } from '@/stores/lehrer'
 import { type LehrerImportRow } from '@/models/Lehrer'
 import ImportStats from '@/components/ImportStats.vue'
 import LehrerColumnMappingDialog from '@/components/LehrerColumnMappingDialog.vue'
+import FehlendeOrteHinweis from '@/components/orte/FehlendeOrteHinweis.vue'
+import { useFehlendeOrte } from '@/composables/useFehlendeOrte'
 import { useDarkMode } from '@/composables/useDarkMode'
 import { parseLehrerCsv } from '@/utils/csvParser'
 import { parseLehrerXlsx } from '@/utils/xlsxParser'
@@ -253,11 +257,28 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
     store.setRows(rows, unmappedHeaders)
     store.validateAll()
     if (unmappedHeaders.length > 0) showMappingDialog.value = true
+    // Neu laden, damit inzwischen angelegte Orte berücksichtigt werden
+    ortPruefung.laden()
   } catch (e) {
     parseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen der Datei'
   } finally {
     parsing.value = false
   }
+}
+
+// ── Vorabprüfung Wohnorte ─────────────────────────────────────────────────────
+const ortPruefung = useFehlendeOrte(
+  computed(() => store.rows),
+  (id, plz, ort) => store.updateRow(id, { plz, ort }),
+)
+
+// Zellfarben hängen vom Ortskatalog ab, den AG Grid nicht beobachtet
+watch(ortPruefung.fehlende, () => {
+  gridApi.value?.refreshCells({ columns: ['plz', 'ort'], force: true })
+})
+
+function ortZellStil(p: { data?: LehrerImportRow }) {
+  return ortPruefung.ortFehlt(p.data) ? { background: isDark.value ? '#78350f' : '#fef3c7' } : null
 }
 
 const defaultColDef: ColDef = {
@@ -290,8 +311,8 @@ const columnDefs = computed<ColDef<LehrerImportRow>[]>(() => [
   { field: 'strassenname', headerName: 'Straße', flex: 1.5 },
   { field: 'hausnummer', headerName: 'Haus-Nr.', width: 90 },
   { field: 'hausnummerZusatz', headerName: 'Zusatz', width: 80 },
-  { field: 'plz', headerName: 'PLZ', width: 80 },
-  { field: 'ort', headerName: 'Ort', flex: 1 },
+  { field: 'plz', headerName: 'PLZ', width: 80, cellStyle: ortZellStil },
+  { field: 'ort', headerName: 'Ort', flex: 1, cellStyle: ortZellStil },
   { field: 'telefon', headerName: 'Telefon', width: 140 },
   { field: 'telefonMobil', headerName: 'Mobil', width: 140 },
   { field: 'istSichtbar', headerName: 'Sichtbar', width: 100 },

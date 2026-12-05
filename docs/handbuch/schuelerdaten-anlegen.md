@@ -88,13 +88,17 @@ Ein Schüler gilt als vorhanden, wenn **Nachname, Vorname und Geburtsdatum** üb
 | `masernimpfnachweis` | Nachweis vorhanden? (`ja`/`nein`) | `ja` |
 | `keine auskunft an dritte` | Auskunftssperre? (`ja`/`nein`) | `nein` |
 
+### Wohnort prüfen
+
+Nach dem Laden der Datei prüft die Anwendung PLZ und Ort gegen den Ortskatalog. Steht eine Kombination dort nicht, erscheint eine Warnung und die Zellen PLZ und Ort sind gelb markiert. Ohne Eintrag im Katalog würde der Schüler **ohne Wohnort** gespeichert. Mit **„Fehlende Orte prüfen“** entscheiden Sie je Ort, ob er angelegt, durch einen vorhandenen Ort ersetzt oder ohne Wohnort importiert wird; siehe [Orte und Ortsteile](orte-ortsteile.md#fehlende-orte-beim-import-von-personen-und-betrieben).
+
 ### Prüfung beim Senden
 
 Klasse, Jahrgang, Ortsteil und Schulgliederung werden beim Senden vor dem ersten Schreiben geprüft. Passt ein Wert nicht, wird die Zeile **nicht** importiert; die Meldung steht beim Importstatus. Leere Zellen sind erlaubt.
 
 - **Klasse:** Das Kürzel muss im gewählten Schuljahresabschnitt vorhanden sein.
 - **Jahrgang:** Das Kürzel (schulintern oder Statistik-Kürzel) muss in SVWS vorhanden sein.
-- **Ortsteil:** Er muss zum Wohnort (PLZ und Ort) im Ortsteilkatalog der Schule stehen. Fehlende Ortsteile legen Sie vorher über die Kachel **Ortsteile verwalten** an.
+- **Ortsteil:** Er muss zum Wohnort (PLZ und Ort) im Ortsteilkatalog der Schule stehen. Fehlende Ortsteile legen Sie vorher über die Kachel **Orte und Ortsteile** an.
 - **Ortsteil beim Überschreiben:** Eine Zeile nur mit `ortsteil` (ohne PLZ und Ort) bezieht sich auf den bisherigen Wohnort. Ist `ortsteil` leer, bleibt der vorhandene Ortsteil erhalten, solange sich der Wohnort nicht ändert. Bei einem neuen Wohnort wird er entfernt.
 - **Schulgliederung:** Das Kürzel muss im Schuljahr des gewählten Abschnitts gültig sein. Sie wird im Lernabschnitt dieses Abschnitts gespeichert.
 
@@ -157,7 +161,7 @@ Hinweise:
 
 - **Staatsangehörigkeit**: Angegeben werden kann der ISO-3-Code (`DEU`), der DEStatis-Schlüssel (`000`), die Bezeichnung (`deutsch`) oder direkt die Katalog-ID aus `allinone.json`. Gesendet wird immer die Katalog-ID; unbekannte Werte werden rot markiert.
 - **Unbekannte Erzieherarten** werden in der Tabelle mit ✚ markiert und beim Senden im Katalog der Schule angelegt.
-- **PLZ/Ort**, die nicht im Ortskatalog stehen, werden mit ⚠ markiert; der Eintrag wird dann ohne Wohnort gespeichert.
+- **PLZ/Ort**, die nicht im Ortskatalog stehen, werden mit ⚠ markiert; der Eintrag wird dann ohne Wohnort gespeichert. Über **„Fehlende Orte prüfen“** können Sie die Orte vorher anlegen oder durch vorhandene ersetzen; siehe [Orte und Ortsteile](orte-ortsteile.md#fehlende-orte-beim-import-von-personen-und-betrieben).
 - **Bereits vorhandene Erzieher**: Ist die 1. Person (gleicher Nach- und Vorname) beim selben Schüler schon eingetragen, entscheidet die Auswahl neben „Datei laden":
 
 | Auswahl | Verhalten | Status |

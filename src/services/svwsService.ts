@@ -801,7 +801,7 @@ export async function fetchOrteDetails(): Promise<OrtDetails[]> {
   return Array.isArray(response.data) ? response.data : []
 }
 
-export async function createOrt(row: OrtImportRow): Promise<UploadResult> {
+export async function createOrt(row: Pick<OrtImportRow, 'plz' | 'ort' | 'kreis'>): Promise<UploadResult> {
   try {
     const response = await getApiClient().post('/orte/create', ortImportToApi(row))
     return { success: true, id: response.data?.id }

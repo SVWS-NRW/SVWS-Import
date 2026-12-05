@@ -402,7 +402,7 @@
           <tr class="cat-row"><td colspan="4">Gemeinsame Adresse</td></tr>
           <tr><td><code>strasse</code></td><td>Adresse</td><td>Text</td><td>Ohne Spalte <code>hausnummer</code> wird die Hausnummer automatisch abgetrennt</td></tr>
           <tr><td><code>hausnummer</code>, <code>hausnummerzusatz</code></td><td>Adresse</td><td>Text</td><td></td></tr>
-          <tr><td><code>plz</code>, <code>ort</code></td><td>Adresse</td><td>Text</td><td>Muss im Ortskatalog vorhanden sein, sonst ohne Wohnort gespeichert</td></tr>
+          <tr><td><code>plz</code>, <code>ort</code></td><td>Adresse</td><td>Text</td><td>Muss im Ortskatalog vorhanden sein, sonst ohne Wohnort gespeichert. Fehlende Orte werden nach dem Laden gemeldet und können über „Fehlende Orte prüfen“ angelegt werden</td></tr>
           <tr><td><code>ortsteil</code></td><td>Adresse</td><td>Text</td><td>Ortsteil des Wohnorts aus dem Ortsteil-Katalog</td></tr>
           <tr><td><code>anschreiben</code></td><td>Eintrag</td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
           <tr><td><code>bemerkungen</code></td><td>Eintrag</td><td>Text</td><td></td></tr>

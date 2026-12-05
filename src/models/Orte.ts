@@ -110,7 +110,30 @@ export function ortSchluessel(plz: string, ortsname: string): string {
   return `${plz.trim()}|${ortsname.trim().toLowerCase()}`
 }
 
-export function ortImportToApi(row: OrtImportRow): OrtApiPayload {
+/** Kombination aus PLZ und Ort aus einer Importdatei, die nicht im Ortskatalog steht */
+export interface FehlenderOrt {
+  /** ortSchluessel(plz, ort) */
+  schluessel: string
+  plz: string
+  ort: string
+  /** Anzahl der Zeilen mit dieser Kombination */
+  anzahl: number
+  /** Katalogeinträge mit gleicher PLZ oder gleich geschriebenem Namen, z. B. bei Tippfehlern */
+  vorschlaege: OrtDetails[]
+  /** Vorschlag, der bis auf Schreibweise (Umlaute, Groß-/Kleinschreibung, Satzzeichen) gleich ist */
+  gleicherName?: OrtDetails
+  /** Kreis eines Katalogeintrags mit gleicher PLZ als Vorbelegung */
+  kreisVorschlag: string
+  /** Grund, warum der Ort so nicht angelegt werden kann */
+  nichtAnlegbar?: string
+}
+
+export type FehlenderOrtEntscheidung =
+  | { typ: 'anlegen'; kreis: string }
+  | { typ: 'ersetzen'; ort: OrtDetails }
+  | { typ: 'ignorieren' }
+
+export function ortImportToApi(row: Pick<OrtImportRow, 'plz' | 'ort' | 'kreis'>): OrtApiPayload {
   const kreis = row.kreis.trim()
   return {
     plz: row.plz.trim(),

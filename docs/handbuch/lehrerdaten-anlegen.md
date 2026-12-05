@@ -63,6 +63,8 @@ Lehrkräfte mit persönlichen Daten und Kürzel über eine CSV- oder XLSX-Datei 
 | `emailPrivat` | Private E-Mail | `s.ammon@privat.de` |
 | `emailDienstlich` | Dienstliche E-Mail | `s.ammon@schule.de` |
 
+PLZ und Wohnort werden nach dem Laden gegen den Ortskatalog geprüft. Fehlt eine Kombination dort, erscheint eine Warnung, und Sie können den Ort über **„Fehlende Orte prüfen“** anlegen oder durch einen vorhandenen ersetzen; siehe [Orte und Ortsteile](orte-ortsteile.md#fehlende-orte-beim-import-von-personen-und-betrieben). Andernfalls wird die Lehrkraft ohne Wohnort gespeichert.
+
 ### Sonstige Felder (optional)
 
 | Spaltenname | Beschreibung | Beispiel |

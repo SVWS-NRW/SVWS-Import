@@ -71,10 +71,28 @@ Statt `ortsteil` wird auch `stadtteil` erkannt. Es werden CSV-Dateien und `.dat`
 
 Fertige Ortsteil-Dateien für NRW-Großstädte (u. a. Bielefeld, Dortmund, Düsseldorf, Essen, Köln, Wuppertal) liegen in `examples/ortsteile/`.
 
+## Fehlende Orte beim Import von Personen und Betrieben
+
+Beim Import von **Schülerdaten** (Reiter „Stammdaten“ und „Erzieherdaten“), **Lehrerdaten** (Reiter „Stammdaten“) in der Kachel **[Betriebe](betriebe-anlegen.md)** (Reiter „Betriebe“) und im **[Import-Assistenten](import-assistent.md)** (Schritt „Prüfen“ für Schüler, Lehrkräfte und Betriebe) prüft die Anwendung nach dem Laden der Datei, ob PLZ und Ort im Ortskatalog stehen. Fehlt eine Kombination, erscheint eine Warnung, und die Zellen PLZ und Ort sind gelb markiert. Ohne Eintrag im Katalog wird die Person **ohne Wohnort** gespeichert; ein Betrieb wird in der Kachel ohne Ort angelegt und im Import-Assistenten gar nicht importiert.
+
+Mit **„Fehlende Orte prüfen“** öffnet sich eine Liste aller fehlenden Kombinationen mit der Anzahl der betroffenen Zeilen. Wählen Sie je Ort:
+
+| Auswahl | Wirkung |
+|---------|---------|
+| **Im Ortskatalog anlegen** | Der Ort wird sofort angelegt (Bundesland NRW). Optional tragen Sie das Kfz-Kennzeichen des Kreises ein; ist ein Ort mit gleicher PLZ bekannt, ist dessen Kreis vorbelegt. |
+| **Vorhandenen Ort verwenden** | PLZ und Ort der betroffenen Zeilen werden durch einen Ort aus dem Katalog ersetzt. Angeboten werden Orte mit gleicher PLZ und gleich geschriebene Orte mit anderer PLZ. |
+| **Ohne Wohnort importieren** (Kachel Betriebe: **Ohne Ort importieren**, Assistent bei Betrieben: **Nicht ändern**) | Nichts wird geändert; Personen und Betriebe der Kachel werden ohne Ort gespeichert, Betriebe im Assistenten bleiben fehlerhaft. |
+
+- Unterscheidet sich ein Ort nur in der Schreibweise von einem Katalogeintrag mit gleicher PLZ (z. B. „Koeln“ statt „Köln“), ist **„Vorhandenen Ort verwenden“** mit diesem Eintrag vorausgewählt. Sonst ist **„Im Ortskatalog anlegen“** vorausgewählt.
+- Prüfen Sie Orte mit gleicher PLZ genau: Mehrere Gemeinden oder Ortsteile können sich eine PLZ teilen.
+- Zeilen, in denen nur PLZ oder nur Ort angegeben ist, werden in der Warnung gezählt. Ihr Wohnort kann nicht zugeordnet werden; ergänzen Sie die fehlende Angabe in der Tabelle.
+- Mit **„Erneut prüfen“** laden Sie den Ortskatalog neu, z. B. nachdem Orte im Reiter „Orte“ angelegt wurden.
+
 ## Siehe auch
 
 - [Beispieldateien](beispieldateien.md#orte-und-ortsteile)
 - [Schülerdaten anlegen](schuelerdaten-anlegen.md) – nutzt Ort und Ortsteil der Wohnadresse
+- [Lehrerdaten anlegen](lehrerdaten-anlegen.md)
 - [Betriebe anlegen](betriebe-anlegen.md)
 
 <nav style="display:flex;justify-content:space-between;margin-top:2rem;padding-top:1rem;border-top:1px solid var(--vp-c-divider)">

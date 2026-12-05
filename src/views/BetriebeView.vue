@@ -86,6 +86,13 @@
             <Message v-if="betriebeParseError" severity="error" :closable="true" @close="betriebeParseError = ''">
               {{ betriebeParseError }}
             </Message>
+            <FehlendeOrteHinweis
+              v-if="store.betriebeTotalCount > 0"
+              :pruefung="ortPruefung"
+              folgeHinweis="Diese Betriebe werden ohne Ort gespeichert."
+              dialogFolgeHinweis="Ohne Eintrag im Katalog wird der Betrieb ohne Ort gespeichert."
+              ignorierenLabel="Ohne Ort importieren"
+            />
             <Message v-if="betriebeUploadResult" :severity="betriebeUploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="betriebeUploadResult = null">
               {{ betriebeUploadResult.sent }} Betriebe übertragen
               <span v-if="betriebeUploadResult.failed > 0">, {{ betriebeUploadResult.failed }} fehlgeschlagen</span>
@@ -236,7 +243,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AgGridVue } from '@ag-grid-community/vue3'
 import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
@@ -255,6 +262,8 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from 'primevue/useconfirm'
 import { useBetriebeStore } from '@/stores/betriebe'
 import type { BetriebImportRow, AnsprechpartnerImportRow, BetriebDetails } from '@/models/Betriebe'
+import FehlendeOrteHinweis from '@/components/orte/FehlendeOrteHinweis.vue'
+import { useFehlendeOrte } from '@/composables/useFehlendeOrte'
 import ImportStats from '@/components/ImportStats.vue'
 import { useDarkMode } from '@/composables/useDarkMode'
 import { parseBetriebeCsv, parseAnsprechpartnerCsv } from '@/utils/csvParser'
@@ -319,6 +328,23 @@ function onApSelectionChanged(): void {
   apSelectedCount.value = apGridApi.value?.getSelectedRows().length ?? 0
 }
 
+// ── Vorabprüfung Orte ────────────────────────────────────────────────────────
+const ortPruefung = useFehlendeOrte(
+  computed(() => store.betriebeRows),
+  (id, plz, ort) => store.updateBetriebeRow(id, { plz, ort }),
+  // Der Store sendet mit seinem eigenen Ortskatalog
+  () => store.ladeOrte(),
+)
+
+function ortZellStil(p: { data?: BetriebImportRow }) {
+  return ortPruefung.ortFehlt(p.data) ? { background: isDark.value ? '#78350f' : '#fef3c7' } : null
+}
+
+// Zellfarben hängen vom Ortskatalog ab, den AG Grid nicht beobachtet
+watch(ortPruefung.fehlende, () => {
+  betriebeGridApi.value?.refreshCells({ columns: ['plz', 'ort'], force: true })
+})
+
 // ── Datei-Import ─────────────────────────────────────────────────────────────
 
 async function onBetriebeFileSelect(event: { files: File[] }): Promise<void> {
@@ -331,6 +357,8 @@ async function onBetriebeFileSelect(event: { files: File[] }): Promise<void> {
     if (rows.length === 0) throw new Error('Keine Datensätze gefunden')
     store.setBetriebeRows(rows)
     store.validateAllBetriebe()
+    // Neu laden, damit inzwischen angelegte Orte berücksichtigt werden
+    ortPruefung.laden()
   } catch (e) {
     betriebeParseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen der Datei'
   } finally {
@@ -522,8 +550,8 @@ const betriebeImportStaticColDefs: ColDef<BetriebImportRow>[] = [
     cellStyle: (p) => p.data?._errors.some(e => e.includes('Name')) ? { background: isDark.value ? '#7f1d1d' : '#fee2e2' } : null },
   { field: 'nameZusatz',    headerName: 'Zusatz',     width: 140 },
   { field: 'branche',       headerName: 'Branche',    width: 130 },
-  { field: 'plz',           headerName: 'PLZ',         width: 80 },
-  { field: 'ort',           headerName: 'Ort',         width: 120 },
+  { field: 'plz',           headerName: 'PLZ',         width: 80,  cellStyle: ortZellStil },
+  { field: 'ort',           headerName: 'Ort',         width: 120, cellStyle: ortZellStil },
   { field: 'strasse',       headerName: 'Straße',     width: 160 },
   { field: 'hausnummer',    headerName: 'Hnr.',        width: 70 },
   { field: 'telefon1',      headerName: 'Telefon 1',  width: 130 },

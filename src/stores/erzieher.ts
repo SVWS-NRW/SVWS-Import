@@ -13,7 +13,7 @@ import {
   type ErzieherVorhanden,
   type SchuelerListeEintrag,
 } from '@/services/svwsService'
-import { loadKataloge, resolveWohnortId, resolveNationalitaetId } from '@/services/katalogService'
+import { loadKataloge, fetchOrteKatalog, resolveWohnortId, resolveNationalitaetId } from '@/services/katalogService'
 import type { OrtKatalogEintrag } from '@/models/ImportSchema'
 import {
   type SchuelerErzieherImportRow,
@@ -112,6 +112,12 @@ export const useErzieherStore = defineStore('erzieher', () => {
     } finally {
       lookupLoading.value = false
     }
+  }
+
+  /** Ortskatalog neu laden, z. B. nachdem fehlende Orte angelegt wurden */
+  async function ladeOrte(): Promise<void> {
+    orteKatalog.value = await fetchOrteKatalog()
+    resolveAndValidate()
   }
 
   function resolveWohnort(row: SchuelerErzieherImportRow): number | null {
@@ -361,6 +367,7 @@ export const useErzieherStore = defineStore('erzieher', () => {
 
   return {
     rows,
+    ladeOrte,
     uploading,
     uploadProgress,
     uploadTotal,

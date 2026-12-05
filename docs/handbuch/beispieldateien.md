@@ -248,6 +248,16 @@ KAoA-Einträge für Schüler der Jahrgänge 8 bis EF aus `schueler-stammdaten.cs
 
 ---
 
+### `schueler-abitur.csv`
+
+**Verwendung:** Import-Bereich → Kachel „Abiturdaten" (nur GY, GE, BK, WB, SB)
+
+Abiturdaten für die Statistik zu Schülern der Q2 aus `schueler-stammdaten.csv` mit Fächern aus `faecher.csv`: bestanden (einmal mit 5. Abiturfach), zurückgetreten, nicht zugelassen. Die Delphi-Dateien `examples/export/SchuelerAbitur.dat` und `SchuelerAbiFaecher.dat` zeigen das zweite Format; ihre Schüler gehören zu einem anderen Datenbestand.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `ab1` bis `ab4`, `note`, `zugelassen`, `bestanden`
+
+---
+
 ### `schueler-sprachenfolge.csv` und `schueler-sprachpruefungen.csv`
 
 **Verwendung:** Import-Bereich → Schülerdaten → Tab „Sprachen" → Ansicht „Sprachenfolge" bzw. „Sprachprüfungen"
@@ -308,15 +318,53 @@ Textbausteine (Floskeln) für Zeugnisse, ggf. mit Genderplatzhaltern (`&Er%Sie&`
 
 ---
 
-## PLZ-Dateien (Postleitzahlen)
+## Orte und Ortsteile
 
-Die drei PLZ-Dateien sind Hilfsdateien für die Adresspflege und werden nicht direkt importiert. Sie enthalten Orte und Ortsteile für bestimmte Regionen:
+Beide Dateiarten werden über die Kachel **Orte und Ortsteile** importiert, siehe [Orte und Ortsteile](orte-ortsteile.md).
 
-| Datei | Inhalt |
-|-------|--------|
-| `plz-ort-ortsteil-bi.csv` | PLZ, Ort und Ortsteile für Bielefeld und Umgebung |
-| `plz-ort-ortsteil-w.csv` | PLZ, Ort und Ortsteile für Wuppertal und Umgebung |
-| `plz-ort-ortsteile-d.csv` | PLZ, Ort und Ortsteile für Düsseldorf und Umgebung |
+| Datei | Reiter | Inhalt |
+|-------|--------|--------|
+| `orte/orte.csv` | Orte | Muster mit den Spalten `plz`, `ort` und optional `kreis` (Kfz-Kennzeichen, höchstens 3 Zeichen) |
+| `orte/DE.zip` | Orte | Postleitzahlen ganz Deutschlands von GeoNames (Stand 04.12.2026); enthält `DE.txt` |
+| `ortsteile/plz-ort-ortsteil-*.csv` | Ortsteile | PLZ, Ort und Ortsteile für NRW-Großstädte (u. a. Bielefeld, Dortmund, Düsseldorf, Essen, Köln, Wuppertal) |
+
+Alle Postleitzahlen und Orte in Nordrhein-Westfalen liefert die frei nutzbare Postleitzahlendatei von GeoNames
+(Lizenz CC BY 4.0, Quelle: geonames.org): `orte/DE.zip` entpacken (aktuelle Fassung unter
+download.geonames.org/export/zip/) und die enthaltene `DE.txt` im Reiter **Orte** auswählen. Die Anwendung übernimmt
+daraus nur die Orte in NRW (rund 870 Kombinationen aus PLZ und Ort) und überspringt Großkunden-Postleitzahlen von
+Ämtern, Banken und Firmen. Als Kreis wird das Kfz-Kennzeichen des Kreises gesetzt (z. B. `SU` für den Rhein-Sieg-Kreis).
+Orte, die schon in der Datenbank stehen, werden als „Vorhanden“ markiert und nicht gesendet.
+
+---
+
+## Schule
+
+Die Dateien werden über die Kachel **Schule** geladen, siehe [Schule: Adressdaten, Teilstandorte und Merkmale](schule.md).
+
+| Datei | Reiter | Inhalt |
+|-------|--------|--------|
+| `schule-stammdaten.csv` | Adressdaten | Erfundene Bezeichnung, Anschrift und Kontaktdaten; Format mit Kopfzeile und einer Datenzeile |
+| `schule-teilstandorte.csv` | Teilstandorte | Drei erfundene Standorte mit den Adressmerkmalen A bis C |
+| `schule-merkmale.csv` | Merkmale | Ganztag, bilingualer Unterricht, Talentschule u. a.; Format mit den Spalten `feld` und `wert`. Merkmale, die es an der Schulform nicht gibt, werden gemeldet und übergangen. |
+
+---
+
+## Weitere Kataloge
+
+Die Dateien in `examples/kataloge/` werden über die Kachel **Weitere Kataloge** importiert, siehe [Weitere Kataloge](weitere-kataloge.md).
+
+| Datei | Reiter | Inhalt |
+|-------|--------|--------|
+| `kataloge/foerderschwerpunkte.csv` | Förderschwerpunkte | Übliche Förderschwerpunkte; bei `GH` und `SH` wird die Bezeichnung aus dem Landeskatalog übernommen |
+| `kataloge/fachklassen.csv` | Fachklassen | Zwei Fachklassen mit Schlüssel `101-00` in den Gliederungen `A01` und `A12` (nur BK und SB) |
+| `kataloge/konfessionen.csv` | Konfessionen | Konfessionen mit Statistik-Kürzel und Zeugnisbezeichnung |
+| `kataloge/erzieherarten.csv` | Erzieherarten | Die Erzieherarten aus `schueler-erzieher.csv` und `Vormund` |
+| `kataloge/telefonarten.csv` | Telefonarten | Die Telefonarten aus `schueler-telefonnummern.csv` und `Notfall` |
+| `kataloge/haltestellen.csv` | Haltestellen | Erfundene Haltestellen mit Entfernung zur Schule |
+| `kataloge/fahrschuelerarten.csv` | Fahrschülerarten | Bus, Bahn, Schülerspezialverkehr, Taxi, Selbstfahrer |
+| `kataloge/entlassgruende.csv` | Entlassgründe | Übliche Entlassgründe |
+| `kataloge/kindergaerten.csv` | Kindergärten | Die Kindergärten aus `schueler-schulbesuch.csv` mit erfundener Anschrift und ein weiterer (nur Schulen mit Primarstufe) |
+| `kataloge/schulen.csv` | Schulen | Erfundene Schulen in NRW (`1…`) und eine sonstige Schule (`9…`) mit Anschrift |
 
 ---
 

@@ -33,6 +33,13 @@
       </div>
     </div>
 
+    <!-- ── Wohnorte gegen den Ortskatalog ───────────────────────────────── -->
+    <FehlendeOrteHinweis
+      v-if="ortPruefung"
+      :pruefung="ortPruefung"
+      v-bind="ortTexte"
+    />
+
     <!-- ── Datentabelle ─────────────────────────────────────────────────── -->
     <ag-grid-vue
       :class="[isDark ? 'ag-theme-quartz-dark' : 'ag-theme-quartz', 'data-grid']"
@@ -54,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onUnmounted, nextTick } from 'vue'
 import { AgGridVue } from '@ag-grid-community/vue3'
 import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
 import {
@@ -70,6 +77,9 @@ import Button from 'primevue/button'
 import { useWizardStore } from '@/stores/wizardStore'
 import { useDarkMode } from '@/composables/useDarkMode'
 import type { ImportModule, MappedRow, FieldDefinition } from '@/models/ImportSchema'
+import FehlendeOrteHinweis from '@/components/orte/FehlendeOrteHinweis.vue'
+import { useFehlendeOrte } from '@/composables/useFehlendeOrte'
+import { orteAlsKatalogMap, type ZeileMitOrt } from '@/utils/fehlendeOrte'
 
 ModuleRegistry.registerModules([ClientSideRowModelModule])
 
@@ -89,6 +99,74 @@ function fieldError(field: FieldDefinition, value: unknown, row?: Partial<Mapped
   return null
 }
 
+/** Fehler aller Felder einer Zeile, im selben Format wie beim Anwenden der Zuordnung */
+function zeilenFehler(row: Partial<MappedRow>): string[] {
+  const errors: string[] = []
+  for (const field of props.module.fields) {
+    const v = String(row[field.key] ?? '').trim()
+    if (field.required && !v) {
+      errors.push(`${field.label}: Pflichtfeld fehlt`)
+    } else if (field.validate && v) {
+      const err = field.validate(v, wizardStore.context, row)
+      if (err) errors.push(`${field.label}: ${err}`)
+    }
+  }
+  return errors
+}
+
+/** Ändert Werte einer Zeile und prüft sie neu */
+function aktualisiereZeile(id: string, patch: Record<string, unknown>): void {
+  const row = wizardStore.mappedRows.find(r => r._id === id)
+  if (!row) return
+  const errors = zeilenFehler({ ...row, ...patch })
+  wizardStore.updateRow(id, { ...patch, _valid: errors.length === 0, _errors: errors })
+}
+
+/** Alle ungesendeten Zeilen neu prüfen, z. B. wenn sich ein Katalog geändert hat */
+function pruefeAlleNeu(): void {
+  wizardStore.setMappedRows(wizardStore.mappedRows.map(row => {
+    if (row._sent) return row
+    const errors = zeilenFehler(row)
+    // Die Meldung eines fehlgeschlagenen Sendeversuchs bleibt sichtbar; erneut senden bleibt möglich
+    return { ...row, _valid: errors.length === 0, _errors: row._serverError ? [...errors, row._serverError] : errors }
+  }))
+  nextTick(() => gridApi.value?.refreshCells({ force: true }))
+}
+
+// ── Wohnorte gegen den Ortskatalog ─────────────────────────────────────────
+
+const ORTS_FELDER = ['plz', 'ort']
+const hatOrtsfelder = ORTS_FELDER.every(key => props.module.fields.some(f => f.key === key))
+
+function alsZeileMitOrt(row: Partial<MappedRow>): ZeileMitOrt {
+  return { plz: String(row.plz ?? ''), ort: String(row.ort ?? ''), _sent: !!row._sent }
+}
+
+const ortPruefung = hatOrtsfelder
+  ? useFehlendeOrte(
+      computed(() => wizardStore.mappedRows.map(r => ({ ...alsZeileMitOrt(r), _id: r._id }))),
+      (id, plz, ort) => aktualisiereZeile(id, { plz, ort }),
+    )
+  : null
+
+// Bei Betrieben ist ein unbekannter Ort ein Fehler, bei Personen fehlt sonst nur der Wohnort
+const ortTexte = props.module.entityType === 'betriebe'
+  ? {
+      folgeHinweis: 'Diese Zeilen können so nicht importiert werden.',
+      dialogFolgeHinweis: 'Ohne Eintrag im Katalog kann die Zeile nicht importiert werden.',
+      ignorierenLabel: 'Nicht ändern',
+    }
+  : {}
+
+if (ortPruefung) {
+  // Den hier geladenen Katalog auch zum Prüfen und Senden verwenden, damit beides denselben Stand hat
+  watch(ortPruefung.katalog, (katalog) => {
+    if (!katalog) return
+    wizardStore.setContext({ kataloge: { ...wizardStore.context.kataloge, orte: orteAlsKatalogMap(katalog) } })
+    pruefeAlleNeu()
+  })
+}
+
 function colWidth(field: FieldDefinition): Partial<ColDef> {
   if (field.type === 'date')   return { width: 140 }
   if (field.type === 'enum')   return { width: 120 }
@@ -105,9 +183,13 @@ const columnDefs: ColDef<MappedRow>[] = [
     ...colWidth(field),
     cellStyle: params => {
       const err = fieldError(field, params.value, params.data)
+      if (err) return isDark.value ? { background: '#7f1d1d', color: '#fecaca' } : { background: '#fee2e2', color: '#991b1b' }
+      // PLZ und Ort, die nicht im Ortskatalog stehen: Warnung
+      if (ortPruefung && ORTS_FELDER.includes(field.key) && params.data && ortPruefung.ortFehlt(alsZeileMitOrt(params.data))) {
+        return isDark.value ? { background: '#78350f', color: '' } : { background: '#fef3c7', color: '' }
+      }
       // Leere Werte statt null, damit AG Grid die Markierung nach einer Korrektur wieder entfernt
-      if (!err) return { background: '', color: '' }
-      return isDark.value ? { background: '#7f1d1d', color: '#fecaca' } : { background: '#fee2e2', color: '#991b1b' }
+      return { background: '', color: '' }
     },
     tooltipValueGetter: params => fieldError(field, params.value, params.data) ?? undefined,
   })),
@@ -190,19 +272,7 @@ function toggleErrorFilter() {
 function onCellChanged(event: CellValueChangedEvent<MappedRow>): void {
   if (!event.data || !event.colDef.field) return
 
-  const updated = { ...event.data, [event.colDef.field]: event.newValue }
-  const errors: string[] = []
-
-  for (const field of props.module.fields) {
-    const err = fieldError(field, updated[field.key], updated)
-    if (err) errors.push(err)
-  }
-
-  wizardStore.updateRow(event.data._id, {
-    [event.colDef.field]: event.newValue,
-    _valid: errors.length === 0,
-    _errors: errors,
-  })
+  aktualisiereZeile(event.data._id, { [event.colDef.field]: event.newValue })
   // Prüfungen über mehrere Felder: Auch die anderen Zellen der Zeile neu bewerten
   const api = event.api
   const id = event.data._id

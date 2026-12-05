@@ -25,6 +25,8 @@ Nutzbar sind **Schüler-** und **Lehrerstammdaten**, **[Fächer](faecher-anlegen
 
 - **Ja/Nein-Angaben** werden in allen Importen gleich gelesen: `J`, `ja`, `true`, `1`, `x` bedeuten Ja, `N`, `nein`, `false`, `0` bedeuten Nein (Groß- und Kleinschreibung egal). Andere Werte werden als Fehler gemeldet.
 
+- **PLZ und Ort** (Schüler, Lehrkräfte, Betriebe) werden im Schritt „Prüfen“ gegen den Ortskatalog abgeglichen. Fehlende Orte werden gelb markiert und gemeldet; über **„Fehlende Orte prüfen“** legen Sie sie an oder ersetzen sie durch vorhandene Orte, siehe [Orte und Ortsteile](orte-ortsteile.md#fehlende-orte-beim-import-von-personen-und-betrieben). Schüler und Lehrkräfte würden sonst ohne Wohnort gespeichert, Betriebe mit unbekanntem Ort werden nicht importiert.
+
 - Bei unklaren Fehlern zuerst die Quelldatei prüfen.
 - Kritische Felder immer manuell kontrollieren.
 - Bei großen Datenmengen mit Testausschnitt starten.

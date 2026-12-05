@@ -6,6 +6,8 @@ Der Tab **Kursunterricht** legt neue Kurse in der SVWS-Datenbank an. Kurse sind 
 
 **Wichtig:** Dieser Tab legt nur die Kurs-Stammdaten an (Kürzel, Fach, Lehrkraft, Jahrgänge usw.). Die eigentliche Zuweisung von Schülern zu Kursen erfolgt im Tab [Kurszuweisung](unterricht-kurszuweisung.md) oder im Tab [Schülerunterricht](unterricht-schuelerunterricht.md).
 
+**Reihenfolge:** Erst die Kurse anlegen, dann die Schüler zuweisen. Die Zuweisung über eine CSV-Datei findet einen Kurs nur, wenn er im Abschnitt schon existiert.
+
 ---
 
 ## Voraussetzungen
@@ -29,18 +31,21 @@ Klicken Sie auf **„Datei laden"** und wählen Sie Ihre CSV-Datei. Die Anwendun
 - ob Fach, Lehrkraft und Jahrgänge in der Datenbank vorhanden sind
 - ob ein Kurs mit demselben Kürzel, Fach, Kursart und denselben Jahrgängen **bereits existiert** (Duplikat-Prüfung)
 - ob in der CSV selbst ein Kürzel mehrfach im selben Abschnitt vorkommt
+- ob die Kursart für einen Kurs zulässig ist: `PUK` (Unterricht im Klassenverband) gehört in den [Klassenunterricht](unterricht-klassenunterricht.md), nicht in einen Kurs
 
 ### 3. Tabelle prüfen
 
 | Symbol | Bedeutung |
 |--------|-----------|
 | ● gelb | Bereit – alle Referenzen aufgelöst |
-| ✖ rot | Fehler – Fach, Lehrer oder Jahrgang nicht gefunden |
+| ✖ rot | Fehler – Fach, Lehrer oder Jahrgang nicht gefunden, Kursart nicht zulässig |
 | ⊗ rot | Doppelt – Kurs mit diesen Eigenschaften existiert bereits |
 
 ### 4. Kurse anlegen
 
 Klicken Sie auf **„Kurse anlegen"**. Jede gültige Zeile erzeugt einen neuen Kurs in der Datenbank. Die Fortschrittsanzeige zeigt `X / Y Kurse…`.
+
+Lehnt der Server einen Kurs ab, wird die Zeile rot und zeigt die Meldung des Servers.
 
 ---
 
@@ -54,7 +59,7 @@ Klicken Sie auf **„Kurse anlegen"**. Jede gültige Zeile erzeugt einen neuen K
 | `abschnitt` | Halbjahr (1 oder 2) | `2` |
 | `kuerzel` | Eindeutiges Kurskürzel für diesen Abschnitt | `ER-05` |
 | `fach` | Kürzel des Unterrichtsfachs | `ER` |
-| `kursart` | Kursart-Kürzel gemäß Schulform-Katalog | `PUT` |
+| `kursart` | Kursart-Kürzel gemäß Schulform-Katalog; nicht `PUK` (Klassenverband) | `PUT` |
 
 ### Optionale Felder
 
@@ -115,6 +120,15 @@ Die Anwendung erkennt Duplikate auf zwei Ebenen:
 | `Jahrgang „05" nicht gefunden` | Jahrgang nicht angelegt | Jahrgänge zuerst anlegen |
 | `Kurs mit Kürzel … existiert bereits` | Kurs bereits vorhanden (Duplikat) | Zeile aus der CSV entfernen oder Kürzel ändern |
 | `Kürzel „ER-05" kommt in der Datei mehrfach vor` | Innerhalb der CSV-Datei doppelt | Kürzel eindeutig machen |
+| `Kursart „PUK" (Unterricht im Klassenverband) ist für Kurse nicht zulässig` | Kursart des Klassenunterrichts in der Kursdatei | Kursart für Kurse verwenden, z. B. `PUT`; Unterricht der ganzen Klasse über den Klassenunterricht importieren |
+
+---
+
+## Im Statistik-Import
+
+Im [Statistik-Import](statistik-import.md) heißt die Datei `unterricht-kurse.csv`. Sie wird nach dem Klassenunterricht und vor `unterricht-schueler.csv` übernommen, sodass die Zuweisung die neuen Kurse schon findet. Kurse, die es mit gleichem Kürzel, Fach, Kursart und gleichen Jahrgängen schon gibt, zählen dort als „Vorhanden“ und nicht als Fehler.
+
+Die Musterdaten in `examples/statistikdb` enthalten Religionskurse je Bildungsgang (`KR-…`, `ER-…`, `PP-…`) und einen Stützkurs. Zwei Kurse, `ER-SA` und `PP-MF`, haben absichtlich die Kursart `PUK` und zeigen den Fehler oben.
 
 ---
 

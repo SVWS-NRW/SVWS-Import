@@ -1,16 +1,6 @@
 <template>
-  <div class="table-view">
+  <div class="tab-view">
     <div class="table-header">
-      <div class="header-left">
-        <Button
-          icon="pi pi-arrow-left"
-          text
-          rounded
-          @click="router.push({ name: 'import' })"
-          aria-label="Zurück"
-        />
-        <h2>Ortsteile verwalten</h2>
-      </div>
       <ImportStats
         :total="store.totalCount"
         :valid="store.validCount"
@@ -73,7 +63,7 @@
 
     <Message severity="info" :closable="false">
       Die Spalten <strong>plz</strong> und <strong>ort</strong> werden genutzt, um den zugehörigen Ort aus dem Katalog zu ermitteln.
-      Werden beide Felder befüllt, wird die passende Orts-ID automatisch gesetzt.
+      Werden beide Felder befüllt, wird die passende Orts-ID automatisch gesetzt. Fehlt der Ort noch, legen Sie ihn zuerst im Reiter „Orte“ an.
     </Message>
 
     <div class="section">
@@ -106,20 +96,17 @@
       />
     </div>
 
-    <ConfirmDialog />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
 import { AgGridVue } from '@ag-grid-community/vue3'
 import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
 import { ModuleRegistry, type ColDef, type GetRowIdParams, type CellValueChangedEvent, type GridApi, type GridReadyEvent } from '@ag-grid-community/core'
 import Button from 'primevue/button'
 import FileUpload from 'primevue/fileupload'
 import Message from 'primevue/message'
-import ConfirmDialog from 'primevue/confirmdialog'
 import { useConfirm } from 'primevue/useconfirm'
 import { useOrtsteileStore } from '@/stores/ortsteile'
 import type { OrtsteilImportRow } from '@/models/Ortsteile'
@@ -129,7 +116,6 @@ import { parseOrtsteileCsv } from '@/utils/csvParser'
 
 ModuleRegistry.registerModules([ClientSideRowModelModule])
 
-const router = useRouter()
 const store = useOrtsteileStore()
 const confirm = useConfirm()
 const { isDark } = useDarkMode()
@@ -305,12 +291,11 @@ function confirmClear(): void {
 </style>
 
 <style scoped>
-.table-view {
+.tab-view {
   display: flex;
   flex-direction: column;
-  height: 100%;
   gap: 0.75rem;
-  padding: 0.75rem 1.5rem;
+  padding-top: 0.75rem;
 }
 
 .table-header {
@@ -318,17 +303,6 @@ function confirmClear(): void {
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-h2 {
-  margin: 0;
-  font-size: 1.6rem;
 }
 
 .header-actions {
@@ -380,7 +354,6 @@ h2 {
 }
 
 .data-table {
-  flex: 1;
-  min-height: 300px;
+  height: 420px;
 }
 </style>

@@ -74,6 +74,17 @@
           :disabled="!isFormValid"
           class="w-full connect-btn"
         />
+        <Button
+          type="button"
+          label="Neue Statistik-Datenbank aufbauen"
+          icon="pi pi-database"
+          severity="secondary"
+          outlined
+          class="w-full"
+          title="Neues Schema für eine Schule anlegen und alle CSV-Dateien eines Fremdprogramms in einem Schritt importieren"
+          :disabled="auth.connecting || !form.baseUrl.trim()"
+          @click="statistikDatenbankAufbauen"
+        />
       </form>
     </div>
 
@@ -118,6 +129,7 @@ import { version } from '../../package.json'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useSchuleStore } from '@/stores/schule'
+import { useStatistikImportStore } from '@/stores/statistikImport'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Button from 'primevue/button'
@@ -205,6 +217,12 @@ const form = reactive({
 const isFormValid = computed(() =>
   form.baseUrl.trim() && form.schema.trim() && form.username.trim()
 )
+
+/** Öffnet den Aufbau einer Statistik-Datenbank auf dem eingetragenen Server */
+function statistikDatenbankAufbauen(): void {
+  useStatistikImportStore().setzeServer(form.baseUrl.trim().replace(/\/$/, ''))
+  router.push({ name: 'statistikImport' })
+}
 
 async function handleConnect(): Promise<void> {
   schuleStore.reset()

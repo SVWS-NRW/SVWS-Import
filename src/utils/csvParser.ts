@@ -7,9 +7,11 @@ import { type FachImportRow } from '@/models/Faecher'
 import { type FloskelImportRow } from '@/models/Floskel'
 import type { BetriebImportRow, AnsprechpartnerImportRow } from '@/models/Betriebe'
 import type { OrtsteilImportRow } from '@/models/Ortsteile'
+import { ortSchluessel, KFZ_KENNZEICHEN_NRW, type OrtImportRow } from '@/models/Orte'
 import { PERSONALDATEN_FELDER } from '@/models/PersonImport'
 import type { AnkreuzkompetenzImportRow } from '@/models/Ankreuzkompetenz'
 import { generateId } from './idHelper'
+import { parseJaNein } from './jaNein'
 
 // Normalisiert Spaltennamen: Leerzeichen/Groß-Klein entfernen
 function normalizeKey(key: string): string {
@@ -524,6 +526,79 @@ export async function parseOrtsteileCsv(file: File): Promise<OrtsteilImportRow[]
       },
     })
   })
+}
+
+export interface OrteDateiErgebnis {
+  rows: OrtImportRow[]
+  /** Gesetzt, wenn die Datei als GeoNames-Postleitzahlen-Dump (z. B. DE.txt) erkannt wurde */
+  geonames?: { zeilenGesamt: number; zeilenNrw: number; grosskunden: number }
+}
+
+/** GeoNames-Dump: tabgetrennt ohne Kopfzeile, Spalten Land, PLZ, Ort, Land-Name, Land-Kürzel, … */
+function istGeonamesZeile(zeile: string): boolean {
+  const felder = zeile.split('\t')
+  return felder.length >= 9 && /^[A-Z]{2}$/.test(felder[0]) && /^\d{4,5}$/.test(felder[1].trim())
+}
+
+function leereOrtZeile(plz: string, ort: string, kreis: string): OrtImportRow {
+  return { _id: generateId(), _valid: true, _errors: [], _sent: false, _vorhanden: false, plz, ort, kreis }
+}
+
+/**
+ * Liest Orte aus einer CSV-Datei mit Kopfzeile (plz, ort, optional kreis) oder direkt
+ * aus dem GeoNames-Postleitzahlen-Dump für Deutschland (DE.txt). Aus GeoNames werden
+ * nur die Orte in Nordrhein-Westfalen übernommen, je PLZ und Ort einmal.
+ *
+ * GeoNames führt auch Großkunden-Postleitzahlen (Ämter, Banken, Firmen) mit deren Namen
+ * statt eines Ortsnamens. Diese haben keine Koordinatengenauigkeit (Spalte 12 leer) und
+ * werden übersprungen. Der Kreis wird aus dem Kreisschlüssel als Kfz-Kennzeichen gesetzt.
+ */
+export async function parseOrteDatei(file: File): Promise<OrteDateiErgebnis> {
+  const text = (await file.text()).replace(/^﻿/, '')
+  const ersteZeile = text.split(/\r?\n/, 1)[0] ?? ''
+
+  if (istGeonamesZeile(ersteZeile)) {
+    const rows: OrtImportRow[] = []
+    const gesehen = new Set<string>()
+    let zeilenGesamt = 0
+    let grosskunden = 0
+    for (const zeile of text.split(/\r?\n/)) {
+      if (!zeile.trim()) continue
+      zeilenGesamt++
+      const f = zeile.split('\t')
+      if (f[0] !== 'DE' || (f[4] !== 'NW' && f[3] !== 'Nordrhein-Westfalen')) continue
+      if (!f[11]?.trim()) {
+        grosskunden++
+        continue
+      }
+      const plz = f[1].trim()
+      const ort = f[2].trim()
+      const schluessel = ortSchluessel(plz, ort)
+      if (gesehen.has(schluessel)) continue
+      gesehen.add(schluessel)
+      // Spalte 9 (admin code3) ist der Kreisschlüssel; daraus wird das Kfz-Kennzeichen
+      rows.push(leereOrtZeile(plz, ort, KFZ_KENNZEICHEN_NRW.get(f[8]?.trim() ?? '') ?? ''))
+    }
+    return { rows, geonames: { zeilenGesamt, zeilenNrw: rows.length, grosskunden } }
+  }
+
+  const results = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+  })
+  if (results.errors.length > 0 && results.data.length === 0) {
+    throw new Error(`CSV-Fehler: ${results.errors[0].message}`)
+  }
+  const rows = results.data.map(record => {
+    const m = buildLookup(record)
+    return leereOrtZeile(
+      get(m, 'plz', 'postleitzahl', 'postalcode', 'zip'),
+      get(m, 'ort', 'ortsname', 'stadt', 'city', 'gemeinde'),
+      get(m, 'kreis', 'kreiskuerzel', 'kreiskürzel'),
+    )
+  })
+  return { rows }
 }
 
 export async function parseAnkreuzkompetenzCsv(file: File): Promise<AnkreuzkompetenzImportRow[]> {
@@ -1094,6 +1169,94 @@ export async function erkenneSprachDatei(file: File): Promise<'belegungen' | 'pr
   return null
 }
 
+// ── Abiturdaten ──────────────────────────────────────────────────────────────
+
+type AbiturZeile = import('@/models/SchuelerAbitur').AbiturImportRow
+
+/** Spaltennamen der Kopfzeile, normalisiert */
+async function kopfSpalten(file: File): Promise<string[]> {
+  const kopf = (await file.slice(0, 4096).text()).replace(/^﻿/, '').split(/\r?\n/)[0] ?? ''
+  return kopf.split(/[;|,\t]/).map(s => normalizeKey(s.replace(/"/g, '').trim()))
+}
+
+/** „2,3“ → „2.3“, „2“ → „2.0“; Unverständliches bleibt stehen und fällt in der Prüfung auf */
+export function normalisiereAbiturNote(raw: string): string {
+  const note = raw.trim().replace(',', '.')
+  return /^[1-4]$/.test(note) ? `${note}.0` : note
+}
+
+const abiturFelder = (t: Spaltenwerte) => {
+  // Schild kennzeichnet einen Rücktritt in der Spalte „Zugelassen“ mit R
+  const zugelassenRoh = t('zugelassen', 'zulassung')
+  const ruecktritt = zugelassenRoh.toUpperCase() === 'R'
+  return {
+    ab1:             t('ab1', 'abifach1', 'lk1'),
+    ab2:             t('ab2', 'abifach2', 'lk2'),
+    ab3:             t('ab3', 'abifach3', 'gks'),
+    ab4:             t('ab4', 'abifach4', 'gkm'),
+    ab5:             t('ab5', 'abifach5'),
+    note:            normalisiereAbiturNote(t('note', 'abiturnote', 'gesamtnote')),
+    zugelassen:      ruecktritt ? '' : zugelassenRoh,
+    bestanden:       t('bestanden'),
+    zurueckgetreten: ruecktritt ? 'J' : t('zurueckgetreten', 'zurückgetreten', 'ruecktritt', 'rücktritt'),
+    _statistik:      '',
+    _abschnitt:      '',
+  }
+}
+
+/**
+ * Abiturdaten — eine CSV mit einer Zeile je Schüler (Spalten ab1 … ab5 bzw. LK1, LK2, GKS, GKM)
+ * oder die Delphi-Dateien SchuelerAbitur.dat (Zulassung, Note) und SchuelerAbiFaecher.dat (je Fach eine
+ * Zeile, Spalte „Abifach“). Die Delphi-Dateien werden je Schüler zu einer Zeile zusammengeführt; Schüler
+ * ohne Prüfungsfächer, Note und Zulassung (in SchuelerAbitur.dat die meisten) entfallen. „Jahr“ und
+ * „Abschnitt“ aus SchuelerAbitur.dat sind der Abschnitt des Exports und werden nicht übernommen; der
+ * Abschnitt der Abiturdaten ergibt sich aus dem letzten Lernabschnitt des Schülers.
+ */
+export async function parseAbiturDateien(files: File[]): Promise<AbiturZeile[]> {
+  const zeilen: AbiturZeile[] = []
+  const delphi = new Map<string, AbiturZeile>()
+  const schluessel = (z: { schuelerId: string; nachname: string; vorname: string; geburtsdatum: string }) =>
+    z.schuelerId || [z.nachname, z.vorname].map(s => s.trim().toLowerCase()).join('|') + `|${z.geburtsdatum}`
+  const fachZeilen: { schluessel: string; nr: number; fach: string; vorlage: AbiturZeile }[] = []
+
+  for (const file of files) {
+    const spalten = await kopfSpalten(file)
+    if (spalten.includes('abifach') && spalten.includes('fach')) {
+      const rows = await parseSchuelerZeilen(file, (t) => ({ ...abiturFelder(t), fach: t('fach'), abifach: t('abifach') }))
+      for (const { fach, abifach, ...row } of rows) {
+        const nr = Number(abifach)
+        if (abifach && Number.isInteger(nr) && nr >= 1 && nr <= 5 && fach) {
+          fachZeilen.push({ schluessel: schluessel(row), nr, fach, vorlage: row })
+        }
+      }
+    } else if (spalten.some(s => ['ab1', 'abifach1', 'lk1'].includes(s))) {
+      zeilen.push(...await parseSchuelerZeilen(file, abiturFelder))
+    } else if (spalten.some(s => ['zugelassen', 'bestanden', 'gesamtnote', 'abiturnote'].includes(s))) {
+      for (const row of await parseSchuelerZeilen(file, abiturFelder)) delphi.set(schluessel(row), row)
+    } else {
+      throw new Error(`${file.name}: unbekanntes Format – erwartet werden Spalten ab1 … ab4 (bzw. LK1, LK2, GKS, GKM) oder die Delphi-Dateien SchuelerAbitur.dat und SchuelerAbiFaecher.dat`)
+    }
+  }
+
+  // Die Fächer gehören zu den Schülern aus SchuelerAbitur.dat; fehlt der Schüler dort, nur mit Fächern
+  for (const { schluessel: key, nr, fach, vorlage } of fachZeilen) {
+    let row = delphi.get(key)
+    if (!row) {
+      row = { ...vorlage, note: '', zugelassen: '', bestanden: '', zurueckgetreten: '' }
+      delphi.set(key, row)
+    }
+    const feld = `ab${nr}` as 'ab1'
+    // Mehrere Fächer mit derselben Nummer bleiben sichtbar und fallen in der Prüfung auf
+    row[feld] = row[feld] ? `${row[feld]}, ${fach}` : fach
+  }
+
+  const hatAngaben = (r: AbiturZeile) =>
+    !!(r.ab1 || r.ab2 || r.ab3 || r.ab4 || r.ab5 || r.note) ||
+    [r.zugelassen, r.bestanden, r.zurueckgetreten].some(v => parseJaNein(v) === true)
+  zeilen.push(...[...delphi.values()].filter(hatAngaben))
+  return zeilen
+}
+
 /** KAoA-Einträge — Schild-NRW hat dafür keinen Export, das Format ist eigens für SVWS-Import festgelegt */
 export function parseKAoACsv(file: File): Promise<import('@/models/SchuelerKAoA').KAoAImportRow[]> {
   return parseSchuelerZeilen(file, (t) => ({
@@ -1197,4 +1360,79 @@ export function parseTeilleistungsartenCsv(file: File): Promise<import('@/models
       },
     })
   })
+}
+
+/**
+ * Liest eine Katalogdatei der Kachel „Weitere Kataloge“. Jede Spalte wird über ihren Feldnamen
+ * oder einen Alias erkannt; fehlt eine Pflichtspalte ganz, wird die Datei abgelehnt.
+ */
+export async function parseKatalogCsv(
+  file: File,
+  spalten: import('@/models/WeitereKataloge').KatalogSpalte[],
+): Promise<import('@/models/WeitereKataloge').KatalogImportRow[]> {
+  const text = (await file.text()).replace(/^﻿/, '')
+  const results = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+  })
+  if (results.errors.length > 0 && results.data.length === 0) {
+    throw new Error(`CSV-Fehler: ${results.errors[0].message}`)
+  }
+  const lookups = results.data.map(buildLookup)
+  const vorhanden = new Set((results.meta.fields ?? []).map(normalizeKey))
+  const namen = (s: import('@/models/WeitereKataloge').KatalogSpalte) => [s.feld, ...(s.aliase ?? [])]
+  const fehlend = spalten.filter(s => s.pflicht && !s.inDateiOptional && !namen(s).some(n => vorhanden.has(normalizeKey(n))))
+  if (fehlend.length > 0) {
+    throw new Error(`Spalte fehlt: ${fehlend.map(s => `„${s.feld}“`).join(', ')}`)
+  }
+  return lookups
+    .map(m => Object.fromEntries(spalten.map(s => [s.feld, get(m, ...namen(s)).trim()])))
+    .filter(werte => Object.values(werte).some(Boolean))
+    .map(werte => ({ _id: generateId(), _valid: false, _errors: [], _sent: false, _vorhanden: false, werte }))
+}
+
+/**
+ * Liest Stammdaten der Schule. Erkannt werden zwei Formen: eine Kopfzeile mit den Feldnamen und
+ * eine Datenzeile, oder zwei Spalten „feld“ und „wert“ mit einer Zeile je Feld.
+ * Leere Werte werden übergangen; unbekannte Spalten bzw. Felder werden gemeldet.
+ */
+export async function parseSchulStammdatenCsv(
+  file: File,
+  felder: import('@/models/SchulStammdatenImport').SchulFeld[],
+): Promise<{ werte: Record<string, string>; unbekannt: string[] }> {
+  const text = (await file.text()).replace(/^﻿/, '')
+  const results = Papa.parse<Record<string, string>>(text, {
+    header: true,
+    skipEmptyLines: true,
+    delimiter: /\.dat$/i.test(file.name) ? '|' : '',
+  })
+  if (results.errors.length > 0 && results.data.length === 0) {
+    throw new Error(`CSV-Fehler: ${results.errors[0].message}`)
+  }
+  const namen = new Map<string, string>()
+  for (const f of felder) {
+    for (const n of [f.feld, ...(f.aliase ?? [])]) namen.set(normalizeKey(n), f.feld)
+  }
+  const spalten = (results.meta.fields ?? []).map(normalizeKey)
+  const werte: Record<string, string> = {}
+  const unbekannt: string[] = []
+  const setze = (name: string, wert: string) => {
+    const feld = namen.get(normalizeKey(name))
+    if (!feld) unbekannt.push(name)
+    else if (wert.trim()) werte[feld] = wert.trim()
+  }
+
+  if (spalten.length === 2 && spalten[0] === 'feld' && spalten[1] === 'wert') {
+    for (const zeile of results.data) {
+      const m = buildLookup(zeile)
+      if (get(m, 'feld').trim()) setze(get(m, 'feld'), get(m, 'wert'))
+    }
+  } else {
+    if (results.data.length !== 1) {
+      throw new Error(`Erwartet wird genau eine Datenzeile, die Datei hat ${results.data.length}`)
+    }
+    for (const [name, wert] of Object.entries(results.data[0])) setze(name, wert ?? '')
+  }
+  return { werte, unbekannt }
 }

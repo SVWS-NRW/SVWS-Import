@@ -116,7 +116,8 @@ src/
 
 examples/
   openAPI/
-    server.json                   # OpenAPI-Beschreibung des SVWS-Servers
+    server.json                   # OpenAPI-Beschreibung des SVWS-Servers (npm run openapi:update)
+    allinone.json                 # Statistikkataloge des SVWS-Servers (npm run openapi:update)
   schuelerdaten.csv               # Beispiel-Schülerdaten
   lehrkraefte.csv                 # Beispiel-Lehrerdaten
   klassen.csv                     # Beispiel-Klassendaten
@@ -136,7 +137,7 @@ docs/adr/                         # 15 Architecture Decision Records (ADR 0001�
 - `POST /db/{schema}/schueler/create` — Body: SchuelerNeu → SchuelerStammdaten
 - `POST /db/{schema}/lehrer/create`   — Body: LehrerStammdaten → LehrerStammdaten
 - Weitere Endpunkte in `services/svwsService.ts` → `ENTITY_ENDPOINTS`
-- Vollständige OpenAPI-Definition: `examples/openAPI/server.json`
+- Vollständige OpenAPI-Definition: `examples/openAPI/server.json`, aktuell halten mit `npm run openapi:update` (README → Server-Beschreibung und Statistikkataloge)
 
 ## Routing
 - `/#/connect` — Einstiegspunkt (requiresAuth: false)

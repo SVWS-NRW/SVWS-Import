@@ -15,6 +15,10 @@
     </div>
 
     <div class="import-cards">
+      <div class="import-card" @click="router.push({ name: 'schule' })" title="Adressdaten, Teilstandorte und Merkmale der eigenen Schule importieren">
+        <i class="pi pi-home card-icon" />
+        <strong>Schule</strong>
+      </div>
       <div class="import-card" @click="router.push({ name: 'schueler' })" title="Schülerinnen und Schüler anlegen">
         <i class="pi pi-users card-icon" />
         <strong>Schülerdaten</strong>
@@ -51,9 +55,9 @@
         <i class="pi pi-building card-icon" />
         <strong>Betriebe</strong>
       </div>
-      <div class="import-card" @click="router.push({ name: 'ortsteile' })" title="Ortsteile anlegen und verwalten">
+      <div class="import-card" @click="router.push({ name: 'orte' })" title="Orte mit PLZ und Ortsteile anlegen">
         <i class="pi pi-map-marker card-icon" />
-        <strong>Ortsteile<br>verwalten</strong>
+        <strong>Orte und<br>Ortsteile</strong>
       </div>
       <div class="import-card" @click="router.push({ name: 'unterricht' })" title="Klassenunterricht und Kursunterricht importieren">
         <i class="pi pi-book card-icon" />
@@ -63,16 +67,35 @@
         <i class="pi pi-percentage card-icon" />
         <strong>Teil-<br>leistungen</strong>
       </div>
+      <div v-if="mitAbitur" class="import-card" @click="router.push({ name: 'abitur' })" title="Prüfungsfächer, Note und Status zum Abitur für die Statistik importieren">
+        <i class="pi pi-graduation-cap card-icon" />
+        <strong>Abiturdaten</strong>
+      </div>
+      <div class="import-card" @click="router.push({ name: 'kataloge' })" title="Förderschwerpunkte, Fachklassen, Konfessionen, Erzieher- und Telefonarten, Haltestellen, Fahrschülerarten, Entlassgründe, Kindergärten und Schulen anlegen">
+        <i class="pi pi-list card-icon" />
+        <strong>Weitere<br>Kataloge</strong>
+      </div>
+      <div class="import-card" @click="router.push({ name: 'statistik' })" title="Importe für fehlende Daten der amtlichen Schulstatistik">
+        <i class="pi pi-chart-bar card-icon" />
+        <strong>Statistik</strong>
+      </div>
     </div>
 
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import { useSchuleStore } from '@/stores/schule'
 
 const router = useRouter()
+const schuleStore = useSchuleStore()
+
+/** Schulformen, an denen das Abitur abgelegt werden kann (Kürzel im SVWS; WB = Weiterbildungskolleg) */
+const SCHULFORMEN_MIT_ABITUR = ['GY', 'GE', 'BK', 'SB', 'WB']
+const mitAbitur = computed(() => SCHULFORMEN_MIT_ABITUR.includes(schuleStore.schulform ?? ''))
 </script>
 
 <style scoped>

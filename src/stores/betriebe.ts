@@ -140,6 +140,11 @@ export const useBetriebeStore = defineStore('betriebe', () => {
     }
   }
 
+  /** Ortskatalog neu laden, z. B. nachdem fehlende Orte angelegt wurden; er wird beim Senden verwendet */
+  async function ladeOrte(): Promise<void> {
+    orteKatalog.value = await fetchOrteKatalog()
+  }
+
   async function uploadBetriebe(selectedIds?: Set<string>): Promise<{ sent: number; failed: number }> {
     uploading.value = true
     let sent = 0
@@ -256,6 +261,7 @@ export const useBetriebeStore = defineStore('betriebe', () => {
   }
 
   return {
+    ladeOrte,
     betriebeRows,
     ansprechpartnerRows,
     existingBetriebe,

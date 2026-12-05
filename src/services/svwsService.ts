@@ -16,6 +16,7 @@ import { fachImportToApi } from '@/models/Faecher'
 import type { ImportModule, MappedRow, ImportContext, EntityType, OrtKatalogEintrag, ReligionKatalogEintrag } from '@/models/ImportSchema'
 import { betriebImportToApi, ansprechpartnerImportToApi, type BetriebImportRow, type BetriebDetails, type AnsprechpartnerImportRow } from '@/models/Betriebe'
 import { ortsteilImportToApi, type OrtsteilImportRow, type OrtsteilDetails } from '@/models/Ortsteile'
+import { ortImportToApi, type OrtImportRow, type OrtDetails } from '@/models/Orte'
 import { loeseSchuelerZuordnung, ortsteilSchluessel, type SchuelerZuordnung, type SchuelerZuordnungKataloge } from '@/utils/schuelerZuordnung'
 import { resolveWohnortId, resolveReligionId, resolveNationalitaetId, resolveVerkehrsspracheId, fetchSchulReligionen, fetchJahrgangAsdKataloge, fetchLernabschnittAsdKataloge } from './katalogService'
 import type { Floskelgruppe, Floskel, FloskelApiPayload } from '@/models/Floskel'
@@ -725,6 +726,16 @@ export async function fetchSchuleStammdaten(): Promise<SchuleStammdaten> {
   return response.data
 }
 
+/** Ändert die Stammdaten der Schule; der Patch enthält nur die geänderten Attribute */
+export async function patchSchuleStammdaten(patch: Record<string, unknown>): Promise<UploadResult> {
+  try {
+    await getApiClient().patch('/schule/stammdaten', patch)
+    return { success: true }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
 /** Setzt den aktuellen Abschnitt der Schule. Der Server prüft die ID nicht, nur vorhandene übergeben. */
 export async function setzeAktuellenSchuljahresabschnitt(idSchuljahresabschnitt: number): Promise<void> {
   await getApiClient().patch('/schule/stammdaten', { idSchuljahresabschnitt })
@@ -789,6 +800,20 @@ export async function createOrtsteil(
     }
     const payload = ortsteilImportToApi(row, ortId)
     const response = await getApiClient().post('/ortsteile/create', payload)
+    return { success: true, id: response.data?.id }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
+
+export async function fetchOrteDetails(): Promise<OrtDetails[]> {
+  const response = await getApiClient().get('/orte')
+  return Array.isArray(response.data) ? response.data : []
+}
+
+export async function createOrt(row: Pick<OrtImportRow, 'plz' | 'ort' | 'kreis'>): Promise<UploadResult> {
+  try {
+    const response = await getApiClient().post('/orte/create', ortImportToApi(row))
     return { success: true, id: response.data?.id }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }
@@ -1791,6 +1816,64 @@ export const createSchuelerKAoA = (idSchueler: number, daten: ImportDaten) =>
 
 export const patchSchuelerKAoA = (idSchueler: number, idEintrag: number, daten: ImportDaten) =>
   sendeEintrag('patch', `/schueler/${idSchueler}/kaoa/${idEintrag}`, daten)
+
+// ── Abiturdaten für die Statistik ───────────────────────────────────────────
+
+/**
+ * Der Endpunkt /schueler/{id}/abiturstatistik ist erst als Entwurf mit dem SVWS-Team abzustimmen
+ * (docs/svws-server/endpunkt-abiturstatistik.md). Bis er im Server vorhanden ist, prüft die Kachel
+ * „Abiturdaten“ nur und sendet nicht.
+ */
+export const ABITURSTATISTIK_ENDPUNKT_VORHANDEN = false
+
+/** Body von GET/PUT /schueler/{id}/abiturstatistik (Entwurf) */
+export interface SchuelerAbiturStatistikdaten {
+  idSchueler: number
+  /** Abschnitt des letzten Lernabschnitts (Q2.2 bzw. letztes Semester) */
+  idSchuljahresabschnitt: number
+  faecher: { abiturFach: number; idFach: number }[]
+  note: string | null
+  istZugelassen: boolean
+  hatBestanden: boolean
+  istZurueckgetreten: boolean
+}
+
+/** null = für den Schüler liegen keine Abiturdaten vor */
+export async function fetchSchuelerAbiturStatistik(idSchueler: number): Promise<SchuelerAbiturStatistikdaten | null> {
+  try {
+    const response = await getApiClient().get<SchuelerAbiturStatistikdaten>(`/schueler/${idSchueler}/abiturstatistik`)
+    return response.data ?? null
+  } catch (error: unknown) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return null
+    throw new Error(toAppError(error).messageUser)
+  }
+}
+
+/**
+ * Legt die Abiturdaten an oder ersetzt sie. daten enthält idFach1 … idFach5 (lückenlos ab 1),
+ * idSchuljahresabschnitt, die Note nur, wenn angegeben, sowie die drei Statusangaben.
+ */
+export async function putSchuelerAbiturStatistik(idSchueler: number, daten: ImportDaten): Promise<UploadResult> {
+  const faecher: SchuelerAbiturStatistikdaten['faecher'] = []
+  for (let nr = 1; typeof daten[`idFach${nr}`] === 'number'; nr++) {
+    faecher.push({ abiturFach: nr, idFach: daten[`idFach${nr}`] as number })
+  }
+  const payload: SchuelerAbiturStatistikdaten = {
+    idSchueler,
+    idSchuljahresabschnitt: daten.idSchuljahresabschnitt as number,
+    faecher,
+    note: typeof daten.note === 'string' ? daten.note : null,
+    istZugelassen: daten.istZugelassen === true,
+    hatBestanden: daten.hatBestanden === true,
+    istZurueckgetreten: daten.istZurueckgetreten === true,
+  }
+  try {
+    await getApiClient().put(`/schueler/${idSchueler}/abiturstatistik`, payload)
+    return { success: true, id: idSchueler }
+  } catch (error: unknown) {
+    return { success: false, error: toAppError(error).messageUser }
+  }
+}
 
 // ── Telefone ─────────────────────────────────────────────────────────────────
 

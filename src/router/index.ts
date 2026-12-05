@@ -14,9 +14,14 @@ import BetriebeView from '@/views/BetriebeView.vue'
 import SchuljahresabschnitteView from '@/views/SchuljahresabschnitteView.vue'
 import FloskelView from '@/views/FloskelView.vue'
 import AnkreuzkompetenzView from '@/views/AnkreuzkompetenzView.vue'
-import OrtsteileView from '@/views/OrtsteileView.vue'
+import OrteView from '@/views/OrteView.vue'
 import UnterrichtView from '@/views/UnterrichtView.vue'
 import TeilleistungenView from '@/views/TeilleistungenView.vue'
+import AbiturView from '@/views/AbiturView.vue'
+import WeitereKatalogeView from '@/views/WeitereKatalogeView.vue'
+import SchuleView from '@/views/SchuleView.vue'
+import StatistikView from '@/views/StatistikView.vue'
+import StatistikImportView from '@/views/StatistikImportView.vue'
 import HelpView from '@/views/HelpView.vue'
 
 declare module 'vue-router' {
@@ -24,6 +29,8 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Benötigter Bereich; ohne Angabe reicht die Anmeldung */
     bereich?: AppBereich
+    /** Eigene Ansicht ohne Navigationsleiste */
+    ohneNavigation?: boolean
   }
 }
 
@@ -50,6 +57,13 @@ const router = createRouter({
       name: 'wizard',
       component: ImportWizardView,
       meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      // vom Anmeldeformular aus, noch ohne Anmeldung: legt erst das Schema an, an dem man sich anmeldet
+      path: '/statistik-import',
+      name: 'statistikImport',
+      component: StatistikImportView,
+      meta: { ohneNavigation: true },
     },
     {
       // ohne Parameter: Kachelübersicht, mit Parameter: Exportseite der Kachel (z. B. /export/schueler)
@@ -113,10 +127,15 @@ const router = createRouter({
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {
-      path: '/ortsteile',
-      name: 'ortsteile',
-      component: OrtsteileView,
+      path: '/orte',
+      name: 'orte',
+      component: OrteView,
       meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      // frühere Adresse der Kachel „Ortsteile verwalten“
+      path: '/ortsteile',
+      redirect: { name: 'orte' },
     },
     {
       path: '/unterricht',
@@ -128,6 +147,30 @@ const router = createRouter({
       path: '/teilleistungen',
       name: 'teilleistungen',
       component: TeilleistungenView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/abitur',
+      name: 'abitur',
+      component: AbiturView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/kataloge',
+      name: 'kataloge',
+      component: WeitereKatalogeView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/schule',
+      name: 'schule',
+      component: SchuleView,
+      meta: { requiresAuth: true, bereich: 'import' },
+    },
+    {
+      path: '/statistik',
+      name: 'statistik',
+      component: StatistikView,
       meta: { requiresAuth: true, bereich: 'import' },
     },
     {

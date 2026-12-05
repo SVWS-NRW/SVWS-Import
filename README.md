@@ -32,12 +32,26 @@ Entwickelt wird gegen den SVWS-Server 1.6.0-SNAPSHOT; Ziel ist die Version 1.6.1
 
 ### Direktimport (Kacheln unter `/import`)
 
+- Schule: Adressdaten und Merkmale (`PATCH /schule/stammdaten`), Teilstandorte (`POST /schule/teilstandort/create`, auch aus der Schuldatei `GET /schuldatei/teilstandorte/{schulnummer}/{idSchuljahresabschnitt}`)
 - Schülerdaten und Lehrerdaten (Reiter siehe unten)
 - Klassen, Jahrgänge, Fächer, Schuljahresabschnitte (anlegen; den aktuellen Abschnitt der Schule auf den vorherigen oder nächsten umschalten, `PATCH /schule/stammdaten`)
 - Floskeln und Ankreuzkompetenzen
-- Betriebe (mit Ansprechpartnern) und Ortsteile
+- Betriebe (mit Ansprechpartnern)
+- Orte und Ortsteile: Orte mit PLZ (CSV oder GeoNames-Datei `DE.txt`, daraus nur NRW) und Ortsteile, `POST /orte/create` bzw. `POST /ortsteile/create`
 - Unterricht (Klassen-, Kurs- und Schülerunterricht)
 - Teilleistungen: Katalog der Teilleistungsarten
+- Weitere Kataloge: Förderschwerpunkte, Fachklassen (BK, SB), Konfessionen, Erzieher- und Telefonarten, Haltestellen, Fahrschülerarten, Entlassgründe, Kindergärten (Schulformen mit Primarstufe), Schulen (auch aus der Landesschulliste)
+- Statistik: Platzhalter für fehlende Importe zur amtlichen Schulstatistik
+- Abiturdaten für die Statistik (nur GY, GE, BK, SB, WB): Prüfungsfächer, Note, Zulassung; CSV oder Delphi-Dateien `SchuelerAbitur.dat` + `SchuelerAbiFaecher.dat`, Beispiel `schueler-abitur.csv`. Senden erst mit dem neuen Server-Endpunkt (Entwurf: [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md)), bis dahin nur Prüfen
+
+### Statistik-Import (`/statistik-import`)
+
+Für Schulen, die alle Daten aus einem Fremdprogramm als CSV-Dateien in einem Ordner liefern. Aufruf in der Anmeldung über **Neue Statistik-Datenbank aufbauen** (braucht nur die Server-URL); eigene View ohne Navigation. Handbuch: [docs/handbuch/statistik-import.md](docs/handbuch/statistik-import.md).
+
+1. **Schema anlegen:** prüft den Namen (`GET /api/schema/root/exists/{schema}`), legt das Schema an (`POST /api/schema/root/create/{schema}`, mit root-Zugang der MariaDB), initialisiert es mit der Schulnummer (`POST /db/{schema}/schule/init/{schulnummer}` als `Admin` ohne Kennwort), setzt optional das Kennwort von `Admin` und meldet sich als `Admin` am neuen Schema an.
+2. **Ordner importieren:** ordnet die Dateien des Ordners den 30 erwarteten Dateien zu (`STATISTIK_DATEIEN` in `models/StatistikImport.ts`) und übernimmt sie in einem Schritt. Jede Datei läuft über den Store ihres Import-Bereichs (`composables/gesamtimportSchritte.ts`); der Schuljahresabschnitt kommt aus `klassen.csv`. Ergebnis je Datei: neu, geändert, vorhanden, Fehler mit den häufigsten Ursachen.
+
+Der Import lässt sich nach Korrektur der Dateien wiederholen: Vorhandene Einträge werden erkannt und nicht doppelt angelegt. Muster für ein Berufskolleg: `examples/statistikdb/`. Der root-Zugang wird nur für den Vorgang abgefragt und nie gespeichert ([ADR 0017](docs/adr/0017-statistik-import-root-zugang.md)).
 
 Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und Betriebe nutzbar. Ein noch nicht fertiges Modul lässt sich mit `comingSoon: true` sichtbar, aber nicht wählbar machen.
 
@@ -88,8 +102,21 @@ Stand der Prüfung gegen 1.6.0-SNAPSHOT (November 2026). Bei neuen Serverversion
 | Vermerke | Datum und Verfasser setzt der Server (Tag des Imports, angemeldeter Benutzer). Eine Anfrage mit diesen Feldern lehnt er ab. |
 | Einwilligungen, Lernplattformen | Die Einträge je Schüler bzw. Lehrkraft legt der Server selbst an, die API ändert sie nur. Benutzername und Initialkennwort der Lernplattformen sind nicht änderbar. |
 | Schüler-Teilleistungen | Keine Endpunkte zum Anlegen. Ändern ist nur über die Notenmodul-Schnittstellen (ENM) möglich, was SVWS-Import nicht nutzt. Der Reiter ist ein Platzhalter. |
+| Abiturdaten | Kein Endpunkt zum Anlegen: `PATCH /gost/schueler/{id}/abiturdaten` ändert nur vorhandene Datensätze, `…/abiturdaten/uebertragen` rechnet aus GOSt-Leistungsdaten. Die Kachel prüft nur; Entwurf für `GET`/`PUT /schueler/{id}/abiturstatistik` in [docs/svws-server/endpunkt-abiturstatistik.md](docs/svws-server/endpunkt-abiturstatistik.md). Freischalten über `ABITURSTATISTIK_ENDPUNKT_VORHANDEN` in `services/svwsService.ts`. |
 
 Nicht durch den Server bedingt: Von den Lernplattform-Einwilligungen bleiben Audio- und Videokonferenz bewusst unverändert.
+
+### Server-Beschreibung und Statistikkataloge
+
+`examples/openAPI/server.json` (OpenAPI-Beschreibung) und `examples/openAPI/allinone.json` (Statistikkataloge) sind Kopien vom SVWS-Server. Entwickelt und geprüft wird immer gegen die aktuelle Fassung: Ist ein SVWS-Server erreichbar, der eine neuere Version hat als die Kopie, werden die Kopien ersetzt.
+
+```bash
+npm run openapi:update
+```
+
+Das Skript lädt beide Dateien von den Adressen `SVWS_OPENAPI` und `SVWS_CATALOGS` aus der `.env` (Vorlage: `.env.example`). Es ersetzt die Kopien, wenn der Server eine neuere Version meldet (`info.version`; ein Release ist neuer als der SNAPSHOT derselben Version) oder bei gleicher Version einen anderen Stand liefert. Einen älteren Server übernimmt es nicht. Ausgegeben werden hinzugekommene und entfallene Endpunkte und Kataloge; danach prüfen, ob `src/` entfallene Endpunkte nutzt.
+
+Eine Version mit `-SNAPSHOT` ist der Entwicklungsstand des nächsten Releases und ändert sich ohne neue Versionsnummer. Änderungen darin (neue, umbenannte oder entfallene Endpunkte und Kataloge) sind für das nächste Release zu bedenken und, wo vorhanden, gleich umzusetzen, ohne Rückfall auf die ältere Version. Beispiel: In 1.6.0-SNAPSHOT heißt der Katalog „Leitungsfunktionen“ jetzt „Schulinterne Funktionen“ (`/schule/schulinterne-funktionen`).
 
 ## Tech-Stack
 
@@ -124,6 +151,7 @@ Die App läuft dann im Vite-Dev-Server (Standard: `http://localhost:5173`).
 - `npm run dev` startet den Entwicklungsserver
 - `npm run build` führt Typecheck (`vue-tsc`) und Production-Build aus
 - `npm run preview` startet eine lokale Vorschau des Build-Ergebnisses
+- `npm run openapi:update` ersetzt `examples/openAPI/server.json` und `allinone.json` durch die Fassungen des SVWS-Servers, wenn dieser neuer ist – siehe [Server-Beschreibung und Statistikkataloge](#server-beschreibung-und-statistikkataloge)
 - `npm run electron:dev` startet die App als Electron-Desktop-App im Entwicklungsmodus (nur Linux)
 - `npm run electron:build` baut die Electron-App für die aktuelle Plattform (Linux → AppImage)
 - `npm run electron:build:win` baut den Windows-Installer (`.exe` via NSIS) – erfordert `wine` auf Linux
@@ -242,6 +270,7 @@ Wichtige Build-Eigenschaften:
 
 - Einstieg über `/#/connect`
 - geschützte Routen mit `meta.requiresAuth`
+- `/statistik-import` kommt ohne Anmeldung aus (Server-URL aus dem Anmeldeformular) und zeigt mit `meta.ohneNavigation` keine Navigation
 - Guard leitet ohne aktive Verbindung auf `connect` zurück
 - `meta.bereich` (`import`/`export`) legt den benötigten Bereich fest; wer welche Bereiche nutzen darf, bestimmt `ermittleBereiche()` in `src/models/Berechtigungen.ts` (derzeit nur Administratoren)
 
@@ -250,6 +279,7 @@ Wichtige Build-Eigenschaften:
 - API-Client wird zur Laufzeit erzeugt (`createApiClient`)
 - Basic-Auth-Header wird aus den eingegebenen Credentials gesetzt
 - Credentials werden nicht persistent gespeichert (nur im Laufzeitkontext)
+- Der root-Zugang der Datenbank für den Statistik-Import gilt nur für einen Vorgang: `createEinmalClient` in `services/apiClient.ts`, Aufrufe in `services/schemaService.ts` (ADR 0017)
 
 ## Verzeichnisstruktur (relevant für Entwicklung)
 
@@ -302,8 +332,8 @@ Gemeinsame Bausteine der neueren Schüler-Reiter:
 | Baustein | Aufgabe | Genutzt von |
 |---|---|---|
 | `utils/schuelerAbgleich.ts` | Schüler über ID oder Name und Geburtsdatum zuordnen; Katalogeinträge über ID oder Name | Vermerke, Einwilligungen, Lernplattformen; Schülerabgleich auch Sprachen, KAoA, Telefone und Betriebe |
-| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone, Betriebe |
-| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores | Sprachen, KAoA, Telefone, Betriebe |
+| `stores/eintragImport.ts` | `defineEintragStore`: Laden, Prüfen, Überspringen oder Überschreiben, Senden | Sprachen, KAoA, Telefone, Betriebe, Abiturdaten |
+| `components/schueler/EintragImportTable.vue` mit `importSpalten.ts` | Werkzeugleiste und Tabelle zu diesen Stores; optional mehrere Dateien gemeinsam (`parseDateien`) und Senden gesperrt (`sendenGesperrt`) | Sprachen, KAoA, Telefone, Betriebe, Abiturdaten |
 | `utils/betriebAehnlichkeit.ts` | Ähnliche Betriebe vorschlagen (Telefonnummer, Adresse, Name) | Betriebe |
 | `stores/personImport.ts` mit `stores/personAbgleich.ts` | `definePersonImportStore`: Angaben zu vorhandenen Personen ändern; die Zuordnung von Schülern bzw. Lehrkräften ist austauschbar | Einwilligungen und Lernplattformen (Schüler und Lehrkräfte), Personaldaten |
 | `components/person/PersonImportTab.vue` | Werkzeugleiste und Tabelle zu diesen Stores | wie oben |

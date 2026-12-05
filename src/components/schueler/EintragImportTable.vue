@@ -32,7 +32,7 @@
           :key="fileKey"
           mode="basic"
           :auto="false"
-          :multiple="false"
+          :multiple="!!parseDateien"
           accept=".csv,.dat"
           chooseLabel="Datei laden"
           chooseIcon="pi pi-folder-open"
@@ -41,10 +41,11 @@
           @select="onFileSelect"
         />
         <Button
+          v-tooltip.top="sendenGesperrt"
           :label="store.uploading ? `${store.uploadProgress} / ${store.uploadTotal}` : selectedCount > 0 ? `${selectedCount} senden` : 'Alles senden'"
           icon="pi pi-upload"
           size="small"
-          :disabled="store.validCount === 0 || store.uploading"
+          :disabled="store.validCount === 0 || store.uploading || !!sendenGesperrt"
           :loading="store.uploading"
           @click="handleUploadAll"
         />
@@ -105,7 +106,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { AgGridVue } from '@ag-grid-community/vue3'
-import type { ColDef, GetRowIdParams, CellValueChangedEvent, CellClickedEvent, GridReadyEvent, GridApi } from '@ag-grid-community/core'
+import { ClientSideRowModelModule } from '@ag-grid-community/client-side-row-model'
+import { ModuleRegistry, type ColDef, type GetRowIdParams, type CellValueChangedEvent, type CellClickedEvent, type GridReadyEvent, type GridApi } from '@ag-grid-community/core'
 import Button from 'primevue/button'
 import FileUpload from 'primevue/fileupload'
 import Message from 'primevue/message'
@@ -117,11 +119,18 @@ import type { DuplikatImportModus, EintragUploadErgebnis } from '@/stores/eintra
 import type { SchuelerImportZeile } from '@/models/SchuelerImportZeile'
 import type { ImportSpalte, EintragStore } from '@/components/schueler/importSpalten'
 
+// Selbst registrieren: die Tabelle wird auch außerhalb von SchuelerView genutzt (z. B. Abiturdaten)
+ModuleRegistry.registerModules([ClientSideRowModelModule])
+
 const props = defineProps<{
   store: EintragStore
   /** Spalten nach den Angaben zum Schüler; Spalten ohne Werte werden ausgeblendet, außer immer = true */
   spalten: ImportSpalte[]
   parse: (file: File) => Promise<SchuelerImportZeile[]>
+  /** Gesetzt = mehrere Dateien auf einmal wählbar, sie werden gemeinsam eingelesen */
+  parseDateien?: (files: File[]) => Promise<SchuelerImportZeile[]>
+  /** Gesetzt = Senden nicht möglich; der Text erscheint als Tooltip */
+  sendenGesperrt?: string
   /** true = die Datei gehört in eine andere Ansicht und wird dorthin weitergereicht */
   istFremdeDatei?: (file: File) => Promise<boolean>
 }>()
@@ -157,6 +166,11 @@ function onSelectionChanged(): void {
 }
 
 async function onFileSelect(event: { files: File[] }): Promise<void> {
+  const parseDateien = props.parseDateien
+  if (parseDateien && event.files.length > 0) {
+    await lade(() => parseDateien(event.files))
+    return
+  }
   const file = event.files[0]
   if (!file) return
   if (await props.istFremdeDatei?.(file)) {
@@ -169,13 +183,17 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
 }
 
 async function ladeDatei(file: File, hinweis = ''): Promise<void> {
+  await lade(() => props.parse(file), hinweis)
+}
+
+async function lade(parse: () => Promise<SchuelerImportZeile[]>, hinweis = ''): Promise<void> {
   parsing.value = true
   parseError.value = ''
   lookupError.value = ''
   info.value = ''
   uploadResult.value = null
   try {
-    const rows = await props.parse(file)
+    const rows = await parse()
     if (rows.length === 0) throw new Error('Keine Datensätze gefunden')
     if (!store.lookupLoaded) {
       const result = await store.loadLookup()

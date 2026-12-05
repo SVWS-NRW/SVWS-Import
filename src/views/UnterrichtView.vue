@@ -537,7 +537,6 @@
 </template>
 
 <script setup lang="ts">
-import { parseJaNein, jaNeinFehler } from '@/utils/jaNein'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { AgGridVue } from '@ag-grid-community/vue3'
@@ -561,12 +560,31 @@ import { useSchuleStore } from '@/stores/schule'
 import { useDarkMode } from '@/composables/useDarkMode'
 import {
   fetchLehrkraefte, fetchFaecher, fetchKlassenDetails, fetchJahrgaenge,
-  fetchSchuelerAuswahlliste, fetchLernabschnittId, createLeistungsdaten, createKurs,
+  fetchSchuelerAuswahlliste, fetchLernabschnittId,
   fetchKurseFuerAbschnitt, createSchuelerLeistungsdaten, patchSchuelerLeistungsdaten,
   fetchLeistungsdatenFuerLernabschnitt, deleteSchuelerLeistungsdaten,
-  type LehrkraftListEntry, type DbKursEintrag, type SchuelerAuswahl, type LeistungsdatenEintrag,
+  type LehrkraftListEntry, type DbKursEintrag, type LeistungsdatenEintrag,
 } from '@/services/svwsService'
 import { fetchKursartenForSchulform } from '@/services/katalogService'
+import {
+  importiereKlassenunterricht,
+  parseKlassenunterrichtCsv,
+  pruefeKlassenunterricht,
+  type KlassenunterrichtRow,
+  type UnterrichtDuplikatModus,
+} from '@/services/klassenunterrichtService'
+import {
+  importiereKurse,
+  importiereSchuelerUnterricht,
+  ladeKursKataloge,
+  ladeSchuelerUnterrichtKataloge,
+  parseKurseCsv,
+  parseSchuelerUnterrichtCsv,
+  pruefeKurse,
+  pruefeSchuelerUnterricht,
+  type KursRow,
+  type SchuelerUnterrichtRow,
+} from '@/services/kursunterrichtService'
 import type { KlasseDetails } from '@/models/Klassen'
 import type { FachDetails } from '@/models/Faecher'
 import type { JahrgangDetails } from '@/models/Jahrgaenge'
@@ -580,80 +598,6 @@ interface BaseRow {
   _valid: boolean
   _errors: string[]
   _sent: boolean
-}
-
-interface KlassenunterrichtRow extends BaseRow {
-  schuljahr: string
-  abschnitt: string
-  klasse: string
-  lehrerKuerzel: string
-  kursart: string
-  fach: string
-  wochenstunden: string
-  aufsZeugnis: string
-  // aufgelöste IDs
-  idSchuljahresabschnitt: number | null
-  idKlasse: number | null
-  idLehrer: number | null
-  idFach: number | null
-  _kursartOk: boolean
-  /** Ergebnis je Schüler der Klasse für die Status-Anzeige */
-  _summary?: { created: number; updated: number; skipped: number; errors: number }
-}
-
-interface KursRow extends BaseRow {
-  schuljahr: string
-  abschnitt: string
-  kuerzel: string
-  lehrerkuerzel: string
-  kursart: string
-  fach: string
-  jahrgaenge: string
-  zeugnisbezeichnung: string
-  wochenstunden: string
-  wochenstundenlehrkraft: string
-  fortschreibungsart: string
-  schienen: string
-  istepochal: string
-  // aufgelöste IDs
-  idSchuljahresabschnitt: number | null
-  idFach: number | null
-  idLehrer: number | null
-  idJahrgaenge: number[]
-  _duplicate: boolean
-}
-
-interface SchuelerUnterrichtRow extends BaseRow {
-  nachname: string
-  vorname: string
-  geburtsdatum: string
-  schuljahr: string
-  abschnitt: string
-  fach: string
-  fachlehrer: string
-  kurs: string
-  kursart: string
-  jahrgaenge: string
-  note: string
-  abiturfach: string
-  wochenstd: string
-  externeschulnr: string
-  zusatzkraft: string
-  wochenstdzusatzkraft: string
-  fehlstd: string
-  unentschfehlstd: string
-  mahnung: string
-  mahndatum: string
-  // resolved
-  idSchuljahresabschnitt: number | null
-  idSchueler: number | null
-  idFach: number | null
-  idKurs: number | null
-  idLehrer: number | null
-  idZusatzkraft: number | null
-  idLernabschnitt: number | null
-  /** Ergebnis des Imports für die Status-Anzeige */
-  _result?: 'angelegt' | 'ueberschrieben' | 'uebersprungen'
 }
 
 interface DbKurs {
@@ -721,7 +665,7 @@ const cachedKursarten = ref<Set<string>>(new Set())
 
 const klasseWarnCount = computed(() => klasseRows.value.filter(r => !r._valid && !r._sent).length)
 // Umgang mit Leistungsdaten, die für ein Fach im Lernabschnitt bereits existieren (Klassen- und Schülerunterricht)
-type DuplikatModus = 'ueberspringen' | 'ueberschreiben' | 'zusaetzlich'
+type DuplikatModus = UnterrichtDuplikatModus
 const DUPLIKAT_OPTIONEN: { label: string; value: DuplikatModus }[] = [
   { label: 'Vorhandene Fächer überspringen',   value: 'ueberspringen' },
   { label: 'Vorhandene Fächer überschreiben',  value: 'ueberschreiben' },
@@ -756,60 +700,6 @@ async function onKlasseFileSelect(event: { files: File[] }): Promise<void> {
   }
 }
 
-function normDate(d: string): string {
-  const m = d.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : d
-}
-
-function parseCsvLine(line: string, sep: string): string[] {
-  const result: string[] = []
-  let current = ''
-  let inQuotes = false
-  for (const ch of line) {
-    if (ch === '"') { inQuotes = !inQuotes }
-    else if (ch === sep && !inQuotes) { result.push(current.trim()); current = '' }
-    else { current += ch }
-  }
-  result.push(current.trim())
-  return result
-}
-
-async function parseKlassenunterrichtCsv(file: File): Promise<KlassenunterrichtRow[]> {
-  const text = await file.text()
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim())
-  if (lines.length < 2) throw new Error('Keine Datenzeilen gefunden')
-  const sep = lines[0].includes(';') ? ';' : lines[0].includes('|') ? '|' : ','
-  const header = parseCsvLine(lines[0], sep).map(h => h.toLowerCase())
-  const col = (names: string[]) => names.reduce((found, n) => found !== -1 ? found : header.indexOf(n), -1)
-
-  const rows: KlassenunterrichtRow[] = []
-  for (let i = 1; i < lines.length; i++) {
-    const c = parseCsvLine(lines[i], sep)
-    const get = (names: string[]) => (c[col(names)] ?? '').trim()
-    rows.push({
-      _id: crypto.randomUUID(),
-      _valid: true,
-      _errors: [],
-      _sent: false,
-      schuljahr:     get(['schuljahr', 'jahr']),
-      abschnitt:     get(['abschnitt']),
-      klasse:        get(['klasse']),
-      lehrerKuerzel: get(['lehrerkuerzel', 'lehrer', 'fachlehrer']),
-      kursart:       get(['kursart']),
-      fach:          get(['fach']),
-      wochenstunden: get(['wochenstunden', 'wochenstd.']),
-      aufsZeugnis:   get(['aufszerugnis', 'aufszeugnis', 'aufszeugnis']),
-      idSchuljahresabschnitt: null,
-      idKlasse: null,
-      idLehrer: null,
-      idFach: null,
-      _kursartOk: false,
-    })
-  }
-  if (rows.length === 0) throw new Error('Keine Datensätze gefunden')
-  return rows
-}
-
 async function loadKlassenunterrichtLookups(_rows: KlassenunterrichtRow[]): Promise<void> {
   loadingKlasseLookups.value = true
   try {
@@ -839,56 +729,17 @@ async function loadKlassenunterrichtLookups(_rows: KlassenunterrichtRow[]): Prom
 
 function resolveKlasseRows(): void {
   const selectedId = idSchuljahresabschnitt.value
-  const selectedSja = selectedId !== null
-    ? schuleStore.abschnitte.find(a => a.id === selectedId)
-    : null
-  const klassen = selectedId !== null ? (cachedKlassenByAbschnitt.value[selectedId] ?? []) : []
-
-  for (const row of klasseRows.value) {
-    row._errors = []
-
-    // Abschnitt: immer der gewählte — nur Plausibilitätswarnung wenn CSV-Wert abweicht
-    row.idSchuljahresabschnitt = selectedId
-    if (selectedId === null) {
-      row._errors.push('Kein Schuljahresabschnitt ausgewählt')
-    } else if (selectedSja && row.schuljahr && row.abschnitt) {
-      const csvMismatch =
-        String(selectedSja.schuljahr) !== row.schuljahr ||
-        String(selectedSja.abschnitt) !== row.abschnitt
-      if (csvMismatch)
-        row._errors.push(
-          `CSV-Abschnitt ${row.schuljahr}/${row.abschnitt} weicht vom gewählten Abschnitt ab`,
-        )
-    }
-
-    const lehrer = cachedLehrkraefte.value.find(
-      l => l.kuerzel.toLowerCase() === row.lehrerKuerzel.toLowerCase(),
-    )
-    row.idLehrer = lehrer?.id ?? null
-    if (!lehrer && row.lehrerKuerzel)
-      row._errors.push(`Lehrer „${row.lehrerKuerzel}" nicht gefunden`)
-
-    const fach = cachedFaecher.value.find(
-      f => f.kuerzel.toLowerCase() === row.fach.toLowerCase(),
-    )
-    row.idFach = fach?.id ?? null
-    if (!fach && row.fach)
-      row._errors.push(`Fach „${row.fach}" nicht gefunden`)
-
-    const klasse = klassen.find(k => k.kuerzel.toLowerCase() === row.klasse.toLowerCase())
-    row.idKlasse = klasse?.id ?? null
-    if (!klasse && row.klasse)
-      row._errors.push(`Klasse „${row.klasse}" nicht im gewählten Abschnitt gefunden`)
-
-    const kursartenKatalog = cachedKursarten.value
-    row._kursartOk = !row.kursart || kursartenKatalog.size === 0 || kursartenKatalog.has(row.kursart)
-    if (row.kursart && kursartenKatalog.size > 0 && !kursartenKatalog.has(row.kursart))
-      row._errors.push(`Kursart „${row.kursart}" für Schulform ${schuleStore.schulform ?? '?'} nicht zulässig`)
-
-    row._errors.push(...jaNeinFehler([[row.aufsZeugnis, 'Aufs Zeugnis']]))
-
-    row._valid = row._errors.length === 0
-  }
+  pruefeKlassenunterricht(
+    klasseRows.value,
+    {
+      lehrkraefte: cachedLehrkraefte.value,
+      faecher: cachedFaecher.value,
+      kursarten: cachedKursarten.value,
+      klassen: selectedId !== null ? (cachedKlassenByAbschnitt.value[selectedId] ?? []) : [],
+    },
+    selectedId !== null ? schuleStore.abschnitte.find(a => a.id === selectedId) : null,
+    schuleStore.schulform,
+  )
 }
 
 async function handleKlasseImport(): Promise<void> {
@@ -900,100 +751,15 @@ async function handleKlasseImport(): Promise<void> {
     .filter(r => r._valid && !r._sent)
   if (rows.length === 0) return
 
-  // Alle Schüler des Abschnitts einmalig laden
-  const alleSchueler = await fetchSchuelerAuswahlliste(abschnittId)
-  // Nur aktive (status 2), nicht gelöschte Schüler
-  const aktiveSchueler = alleSchueler.filter(s => s.status === 2)
-
-  // Lernabschnitt-IDs cachen: ein Schüler kommt bei mehreren Fächern wieder vor
-  const lernabschnittCache = new Map<number, number | null>()
-  async function getLernabschnittId(schuelerId: number): Promise<number | null> {
-    if (lernabschnittCache.has(schuelerId)) return lernabschnittCache.get(schuelerId)!
-    const id = await fetchLernabschnittId(schuelerId, abschnittId)
-    lernabschnittCache.set(schuelerId, id)
-    return id
+  klasseImport.value = { running: true, total: 0, done: 0, errors: 0, created: 0, updated: 0, skipped: 0 }
+  try {
+    await importiereKlassenunterricht(rows, abschnittId, klasseDuplikatModus.value, stand => {
+      klasseImport.value = { running: true, ...stand }
+    })
+  } finally {
+    klasseRows.value = klasseRows.value.map(r => ({ ...r }))
+    klasseImport.value.running = false
   }
-
-  // Gesamtzahl vorberechnen für Fortschrittsanzeige
-  const total = rows.reduce((sum, row) =>
-    sum + aktiveSchueler.filter(s => s.idKlasse === row.idKlasse).length, 0)
-  klasseImport.value = { running: true, total, done: 0, errors: 0, created: 0, updated: 0, skipped: 0 }
-  const modus = klasseDuplikatModus.value
-
-  // Vorhandene Leistungsdaten je Lernabschnitt cachen (für Duplikaterkennung)
-  const vorhandeneLeistungsdaten = new Map<number, Array<{ id: number; fachID: number }>>()
-  async function getVorhandene(lernabschnittId: number) {
-    if (vorhandeneLeistungsdaten.has(lernabschnittId))
-      return vorhandeneLeistungsdaten.get(lernabschnittId)!
-    const data = await fetchLeistungsdatenFuerLernabschnitt(lernabschnittId)
-    vorhandeneLeistungsdaten.set(lernabschnittId, data)
-    return data
-  }
-
-  for (const row of rows) {
-    if (row.idFach === null || row.idKlasse === null) continue
-    const schuelerInKlasse = aktiveSchueler.filter(s => s.idKlasse === row.idKlasse)
-    const summary = { created: 0, updated: 0, skipped: 0, errors: 0 }
-    const fehler = new Set<string>()
-    const wochenstunden = row.wochenstunden ? parseInt(row.wochenstunden) || null : null
-    // null = keine Angabe: beim Überschreiben bleibt der vorhandene Wert, neu angelegt gilt Ja
-    const aufZeugnis = parseJaNein(row.aufsZeugnis)
-
-    for (const schueler of schuelerInKlasse) {
-      const lernabschnittId = await getLernabschnittId(schueler.id)
-      if (lernabschnittId === null) {
-        summary.errors++
-        fehler.add('Lernabschnitt nicht gefunden')
-        continue
-      }
-
-      const vorhandene = modus === 'zusaetzlich' ? [] : await getVorhandene(lernabschnittId)
-      const vorhanden = vorhandene.find(e => e.fachID === row.idFach)
-      if (vorhanden && modus === 'ueberspringen') {
-        summary.skipped++
-        continue
-      }
-      if (vorhanden && modus === 'ueberschreiben') {
-        const patch: Record<string, unknown> = { kursart: row.kursart }
-        if (aufZeugnis !== null) patch.aufZeugnis = aufZeugnis
-        if (row.idLehrer !== null) patch.lehrerID = row.idLehrer
-        if (wochenstunden !== null) patch.wochenstunden = wochenstunden
-        const result = await patchSchuelerLeistungsdaten(vorhanden.id, patch)
-        if (result.success) summary.updated++
-        else { summary.errors++; fehler.add(result.error ?? 'Fehler beim Überschreiben') }
-        continue
-      }
-
-      const result = await createLeistungsdaten({
-        lernabschnittID: lernabschnittId,
-        fachID: row.idFach,
-        kursart: row.kursart,
-        lehrerID: row.idLehrer,
-        wochenstunden,
-        aufZeugnis: aufZeugnis ?? true,
-      })
-      if (result.success) {
-        summary.created++
-        // Lokalen Cache aktualisieren, damit doppelte CSV-Zeilen im gleichen Lauf erkannt werden
-        if (result.id) vorhandene.push({ id: result.id, fachID: row.idFach })
-      } else {
-        summary.errors++
-        fehler.add(result.error ?? 'Fehler beim Anlegen')
-      }
-    }
-
-    klasseImport.value.created += summary.created
-    klasseImport.value.updated += summary.updated
-    klasseImport.value.skipped += summary.skipped
-    klasseImport.value.errors  += summary.errors
-    klasseImport.value.done    += schuelerInKlasse.length
-    row._summary = summary
-    row._errors = [...fehler]
-    row._sent = true
-  }
-
-  klasseRows.value = klasseRows.value.map(r => ({ ...r }))
-  klasseImport.value.running = false
 }
 
 // ── Tab 2: Kursunterricht (Kurse anlegen) ─────────────────────────────────
@@ -1032,168 +798,23 @@ async function onKursFileSelect(event: { files: File[] }): Promise<void> {
   }
 }
 
-async function parseKurseCsv(file: File): Promise<KursRow[]> {
-  const text = await file.text()
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim())
-  if (lines.length < 2) throw new Error('Keine Datenzeilen gefunden')
-  const sep = lines[0].includes(';') ? ';' : lines[0].includes('|') ? '|' : ','
-  const header = parseCsvLine(lines[0], sep).map(h => h.toLowerCase())
-  const col = (names: string[]) => names.reduce((found, n) => found !== -1 ? found : header.indexOf(n), -1)
-
-  const rows: KursRow[] = []
-  for (let i = 1; i < lines.length; i++) {
-    const c = parseCsvLine(lines[i], sep)
-    const get = (names: string[]) => (c[col(names)] ?? '').trim()
-    rows.push({
-      _id: crypto.randomUUID(),
-      _valid: true,
-      _errors: [],
-      _sent: false,
-      schuljahr:             get(['schuljahr', 'jahr']),
-      abschnitt:             get(['abschnitt']),
-      kuerzel:               get(['kuerzel']),
-      lehrerkuerzel:         get(['lehrerkuerzel', 'lehrer', 'fachlehrer']),
-      kursart:               get(['kursart']),
-      fach:                  get(['fach']),
-      jahrgaenge:            get(['jahrgaenge', 'jahrgang']),
-      zeugnisbezeichnung:    get(['zeugnisbezeichnung', 'bezeichnungzeugnis']),
-      wochenstunden:         get(['wochenstunden', 'wochenstd.']),
-      wochenstundenlehrkraft: get(['wochenstundenlehrkraft', 'wochenstundenlehrer']),
-      fortschreibungsart:    get(['fortschreibungsart']),
-      schienen:              get(['schienen']),
-      istepochal:            get(['istepochal', 'istepochalunterricht']),
-      idSchuljahresabschnitt: null,
-      idFach: null,
-      idLehrer: null,
-      idJahrgaenge: [],
-      _duplicate: false,
-    })
-  }
-  if (rows.length === 0) throw new Error('Keine Datensätze gefunden')
-  return rows
-}
-
 async function loadKursLookups(): Promise<void> {
   loadingKursLookups.value = true
   try {
-    const [lehrkraefte, faecher, jahrgaenge] = await Promise.all([
-      cachedLehrkraefte.value.length ? Promise.resolve(cachedLehrkraefte.value) : fetchLehrkraefte(),
-      cachedFaecher.value.length    ? Promise.resolve(cachedFaecher.value)    : fetchFaecher(),
-      cachedJahrgaenge.value.length ? Promise.resolve(cachedJahrgaenge.value) : fetchJahrgaenge(),
-    ])
-    cachedLehrkraefte.value = lehrkraefte
-    cachedFaecher.value     = faecher
-    cachedJahrgaenge.value  = jahrgaenge
-
-    // DB-Kurse für alle eindeutigen Abschnitte aus der CSV laden
-    const abschnittIds = new Set<number>()
-    if (idSchuljahresabschnitt.value !== null) abschnittIds.add(idSchuljahresabschnitt.value)
-    for (const row of kursRows.value) {
-      const sja = schuleStore.abschnitte.find(
-        a => String(a.schuljahr) === row.schuljahr && String(a.abschnitt) === row.abschnitt,
-      )
-      if (sja) abschnittIds.add(sja.id)
-    }
-    await Promise.all(
-      [...abschnittIds]
-        .filter(id => !cachedDbKursByAbschnitt.value[id])
-        .map(async id => {
-          const kurse = await fetchKurseFuerAbschnitt(id)
-          cachedDbKursByAbschnitt.value = {
-            ...cachedDbKursByAbschnitt.value,
-            [id]: kurse,
-          }
-        }),
-    )
-
-    resolveKursRows()
-    checkCsvDuplicates()
+    const kataloge = await ladeKursKataloge(kursRows.value, schuleStore.abschnitte, idSchuljahresabschnitt.value, {
+      lehrkraefte: cachedLehrkraefte.value,
+      faecher: cachedFaecher.value,
+      jahrgaenge: cachedJahrgaenge.value,
+      kurseJeAbschnitt: cachedDbKursByAbschnitt.value,
+    })
+    cachedLehrkraefte.value = kataloge.lehrkraefte
+    cachedFaecher.value = kataloge.faecher
+    cachedJahrgaenge.value = kataloge.jahrgaenge
+    cachedDbKursByAbschnitt.value = kataloge.kurseJeAbschnitt
+    pruefeKurse(kursRows.value, kataloge)
     kursRows.value = [...kursRows.value]
   } finally {
     loadingKursLookups.value = false
-  }
-}
-
-function resolveKursRows(): void {
-  for (const row of kursRows.value) {
-    row._errors = []
-
-    if (row.schuljahr && row.abschnitt) {
-      const sja = schuleStore.abschnitte.find(
-        a => String(a.schuljahr) === row.schuljahr && String(a.abschnitt) === row.abschnitt,
-      )
-      row.idSchuljahresabschnitt = sja?.id ?? null
-      if (!sja)
-        row._errors.push(`Schuljahresabschnitt ${row.schuljahr}/${row.abschnitt} nicht gefunden`)
-    } else {
-      row.idSchuljahresabschnitt = idSchuljahresabschnitt.value
-    }
-
-    const fach = cachedFaecher.value.find(f => f.kuerzel.toLowerCase() === row.fach.toLowerCase())
-    row.idFach = fach?.id ?? null
-    if (!fach && row.fach) row._errors.push(`Fach „${row.fach}" nicht gefunden`)
-
-    const lehrer = cachedLehrkraefte.value.find(
-      l => l.kuerzel.toLowerCase() === row.lehrerkuerzel.toLowerCase(),
-    )
-    row.idLehrer = lehrer?.id ?? null
-    if (!lehrer && row.lehrerkuerzel) row._errors.push(`Lehrer „${row.lehrerkuerzel}" nicht gefunden`)
-
-    row.idJahrgaenge = []
-    const jgRaw = row.jahrgaenge.trim()
-    if (jgRaw) {
-      for (const kuerzel of jgRaw.split(/[,/]/).map(s => s.trim()).filter(Boolean)) {
-        const jg = cachedJahrgaenge.value.find(
-          j => j.kuerzel?.toLowerCase() === kuerzel.toLowerCase() ||
-               j.kuerzelStatistik?.toLowerCase() === kuerzel.toLowerCase(),
-        )
-        if (jg) row.idJahrgaenge.push(jg.id)
-        else    row._errors.push(`Jahrgang „${kuerzel}" nicht gefunden`)
-      }
-    }
-
-    // Duplikat-Check gegen DB — nur wenn kuerzel + idFach + kursart + idJahrgaenge übereinstimmen
-    row._duplicate = false
-    if (row.idSchuljahresabschnitt !== null && row.kuerzel && row.idFach !== null) {
-      const dbKurse = cachedDbKursByAbschnitt.value[row.idSchuljahresabschnitt] ?? []
-      const rowJg = [...row.idJahrgaenge].sort((a, b) => a - b)
-      const isDuplicate = dbKurse.some(k => {
-        if (k.kuerzel.toLowerCase() !== row.kuerzel.toLowerCase()) return false
-        if (k.idFach !== row.idFach) return false
-        if ((k.kursartAllg ?? '').toLowerCase() !== row.kursart.toLowerCase()) return false
-        const dbJg = [...(k.idJahrgaenge ?? [])].sort((a, b) => a - b)
-        return dbJg.length === rowJg.length && dbJg.every((id, i) => id === rowJg[i])
-      })
-      if (isDuplicate) {
-        row._duplicate = true
-        row._errors.push(`Kurs mit Kürzel „${row.kuerzel}", diesem Fach, dieser Kursart und diesen Jahrgängen existiert bereits`)
-      }
-    }
-
-    row._errors.push(...jaNeinFehler([[row.istepochal, 'Epochal']]))
-
-    row._valid = row._errors.length === 0
-  }
-}
-
-function checkCsvDuplicates(): void {
-  const seen = new Map<string, KursRow[]>()
-  for (const row of kursRows.value) {
-    if (!row.kuerzel || row.idSchuljahresabschnitt === null) continue
-    const key = `${row.idSchuljahresabschnitt}::${row.kuerzel.toLowerCase()}`
-    const group = seen.get(key) ?? []
-    group.push(row)
-    seen.set(key, group)
-  }
-  for (const group of seen.values()) {
-    if (group.length < 2) continue
-    for (const row of group) {
-      if (!row._duplicate) {
-        row._duplicate = true
-        row._valid = false
-        row._errors.push(`Kürzel „${row.kuerzel}" kommt in der Datei mehrfach im selben Abschnitt vor`)
-      }
-    }
   }
 }
 
@@ -1204,15 +825,6 @@ function kursStatusCell(p: { data: KursRow }): string {
   return '<span style="color:#f59e0b">● Bereit</span>'
 }
 
-function mapFortschreibungsart(raw: string): number {
-  switch (raw.trim().toLowerCase()) {
-    case 'jghoch':    return 1  // Nur Definition, Jahrgang hochschreiben
-    case 'jghalten':  return 2  // Nur Definition, Jahrgang beibehalten
-    case 'komplett':  return 3  // Komplett
-    default:          return 0  // keine
-  }
-}
-
 async function handleKursImport(): Promise<void> {
   const selected = kursGridApi.value?.getSelectedRows() ?? []
   const rows = (selected.length > 0 ? selected : kursRows.value)
@@ -1220,33 +832,7 @@ async function handleKursImport(): Promise<void> {
   if (rows.length === 0) return
 
   kursImport.value = { running: true, total: rows.length, done: 0, errors: 0 }
-  for (const row of rows) {
-    if (row.idFach === null || row.idSchuljahresabschnitt === null) {
-      kursImport.value.errors++
-      kursImport.value.done++
-      continue
-    }
-    const result = await createKurs({
-      idSchuljahresabschnitt: row.idSchuljahresabschnitt,
-      kuerzel:                row.kuerzel || `${row.fach}${row.kursart}`,
-      idJahrgaenge:           row.idJahrgaenge,
-      idFach:                 row.idFach,
-      idLehrer:               row.idLehrer,
-      kursartAllg:            row.kursart,
-      sortierung:             0,
-      istSichtbar:            true,
-      schienen:               [],
-      wochenstunden:          parseInt(row.wochenstunden) || 0,
-      wochenstundenLehrer:    parseInt(row.wochenstundenlehrkraft) || parseInt(row.wochenstunden) || 0,
-      idKursFortschreibungsart: mapFortschreibungsart(row.fortschreibungsart),
-      schulnummer:            null,
-      istEpochalunterricht:   parseJaNein(row.istepochal) ?? false,
-      bezeichnungZeugnis:     row.zeugnisbezeichnung,
-    })
-    if (!result.success) kursImport.value.errors++
-    else row._sent = true
-    kursImport.value.done++
-  }
+  await importiereKurse(rows, stand => Object.assign(kursImport.value, stand))
   kursRows.value = kursRows.value.map(r => ({ ...r }))
   kursImport.value.running = false
 }
@@ -1261,7 +847,6 @@ const schuelerImport = ref({ running: false, total: 0, done: 0, errors: 0, creat
 const schuelerDuplikatModus = ref<DuplikatModus>('ueberspringen')
 const schuelerGridApi = ref<GridApi<SchuelerUnterrichtRow> | null>(null)
 const schuelerSelectedCount = ref(0)
-const cachedSchuelerListe = ref<SchuelerAuswahl[]>([])
 
 function onSchuelerGridReady(params: { api: GridApi<SchuelerUnterrichtRow> }): void {
   schuelerGridApi.value = params.api
@@ -1277,8 +862,7 @@ async function onSchuelerFileSelect(event: { files: File[] }): Promise<void> {
   parsingSchueler.value = true
   parseError.value = ''
   try {
-    cachedSchuelerListe.value = []
-    schuelerRows.value = await parseSchuelerLeistungsdaten(file)
+    schuelerRows.value = await parseSchuelerUnterrichtCsv(file)
     await loadSchuelerLookups()
   } catch (e) {
     parseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen'
@@ -1287,147 +871,20 @@ async function onSchuelerFileSelect(event: { files: File[] }): Promise<void> {
   }
 }
 
-async function parseSchuelerLeistungsdaten(file: File): Promise<SchuelerUnterrichtRow[]> {
-  const text = await file.text()
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim())
-  if (lines.length < 2) throw new Error('Keine Datenzeilen gefunden')
-  const sep = lines[0].includes(';') ? ';' : lines[0].includes('|') ? '|' : ','
-  const header = parseCsvLine(lines[0], sep).map(h => h.toLowerCase())
-  const col = (names: string[]) => names.reduce((found, n) => found !== -1 ? found : header.indexOf(n), -1)
-  const rows: SchuelerUnterrichtRow[] = []
-  for (let i = 1; i < lines.length; i++) {
-    const c = parseCsvLine(lines[i], sep)
-    const get = (names: string[]) => (c[col(names)] ?? '').trim()
-    rows.push({
-      _id: crypto.randomUUID(),
-      _valid: true,
-      _errors: [],
-      _sent: false,
-      nachname:             get(['nachname']),
-      vorname:              get(['vorname']),
-      geburtsdatum:         get(['geburtsdatum']),
-      schuljahr:            get(['schuljahr', 'jahr']),
-      abschnitt:            get(['abschnitt']),
-      fach:                 get(['fach']),
-      fachlehrer:           get(['fachlehrer']),
-      kurs:                 get(['kurs']),
-      kursart:              get(['kursart']),
-      jahrgaenge:           get(['jahrgaenge', 'jahrgang']),
-      note:                 get(['note']),
-      abiturfach:           get(['abiturfach']),
-      wochenstd:            get(['wochenstd', 'wochenstunden']),
-      externeschulnr:       get(['externeschulnr']),
-      zusatzkraft:          get(['zusatzkraft']),
-      wochenstdzusatzkraft: get(['wochenstdzusatzkraft']),
-      fehlstd:              get(['fehlstd']),
-      unentschfehlstd:      get(['unentschfehlstd']),
-      mahnung:              get(['mahnung']),
-      mahndatum:            get(['mahndatum']),
-      idSchuljahresabschnitt: null,
-      idSchueler: null,
-      idFach: null,
-      idKurs: null,
-      idLehrer: null,
-      idZusatzkraft: null,
-      idLernabschnitt: null,
-    })
-  }
-  if (rows.length === 0) throw new Error('Keine Datensätze gefunden')
-  return rows
-}
-
 async function loadSchuelerLookups(): Promise<void> {
   loadingSchuelerLookups.value = true
   try {
-    const [lehrkraefte, faecher] = await Promise.all([
-      cachedLehrkraefte.value.length ? Promise.resolve(cachedLehrkraefte.value) : fetchLehrkraefte(),
-      cachedFaecher.value.length    ? Promise.resolve(cachedFaecher.value)    : fetchFaecher(),
-    ])
-    cachedLehrkraefte.value = lehrkraefte
-    cachedFaecher.value     = faecher
-
-    const abschnittIds = new Set<number>()
-    for (const row of schuelerRows.value) {
-      if (row.schuljahr && row.abschnitt) {
-        const sja = schuleStore.abschnitte.find(
-          a => String(a.schuljahr) === row.schuljahr && String(a.abschnitt) === row.abschnitt,
-        )
-        if (sja) abschnittIds.add(sja.id)
-      }
-    }
-    if (idSchuljahresabschnitt.value !== null) abschnittIds.add(idSchuljahresabschnitt.value)
-
-    await Promise.all([...abschnittIds].map(async id => {
-      const [kurse, alleSchueler] = await Promise.all([
-        fetchKurseFuerAbschnitt(id),
-        fetchSchuelerAuswahlliste(id),
-      ])
-      cachedDbKursByAbschnitt.value = { ...cachedDbKursByAbschnitt.value, [id]: kurse }
-      for (const s of alleSchueler.filter(s => s.status === 2)) {
-        if (!cachedSchuelerListe.value.some(x => x.id === s.id))
-          cachedSchuelerListe.value.push(s)
-      }
-    }))
-
-    resolveSchuelerRows()
+    const kataloge = await ladeSchuelerUnterrichtKataloge(schuelerRows.value, schuleStore.abschnitte, idSchuljahresabschnitt.value, {
+      lehrkraefte: cachedLehrkraefte.value,
+      faecher: cachedFaecher.value,
+    })
+    cachedLehrkraefte.value = kataloge.lehrkraefte
+    cachedFaecher.value = kataloge.faecher
+    cachedDbKursByAbschnitt.value = { ...cachedDbKursByAbschnitt.value, ...kataloge.kurseJeAbschnitt }
+    pruefeSchuelerUnterricht(schuelerRows.value, kataloge)
     schuelerRows.value = schuelerRows.value.map(r => ({ ...r }))
   } finally {
     loadingSchuelerLookups.value = false
-  }
-}
-
-function resolveSchuelerRows(): void {
-  for (const row of schuelerRows.value) {
-    row._errors = []
-
-    if (row.schuljahr && row.abschnitt) {
-      const sja = schuleStore.abschnitte.find(
-        a => String(a.schuljahr) === row.schuljahr && String(a.abschnitt) === row.abschnitt,
-      )
-      row.idSchuljahresabschnitt = sja?.id ?? null
-      if (!sja) row._errors.push(`Abschnitt ${row.schuljahr}/${row.abschnitt} nicht gefunden`)
-    } else {
-      row.idSchuljahresabschnitt = idSchuljahresabschnitt.value
-    }
-
-    const match = cachedSchuelerListe.value.find(s => {
-      const nOk = s.nachname.toLowerCase() === row.nachname.toLowerCase()
-      const vOk = s.vorname.toLowerCase() === row.vorname.toLowerCase()
-      if (!nOk || !vOk) return false
-      if (!row.geburtsdatum) return true
-      const dbGeb = String((s as Record<string, unknown>).geburtsdatum ?? '')
-      return normDate(dbGeb) === normDate(row.geburtsdatum)
-    })
-    row.idSchueler = match?.id ?? null
-    if (!match) row._errors.push(`Schüler „${row.nachname}, ${row.vorname}" nicht gefunden`)
-
-    const fach = cachedFaecher.value.find(f => f.kuerzel.toLowerCase() === row.fach.toLowerCase())
-    row.idFach = fach?.id ?? null
-    if (!fach && row.fach) row._errors.push(`Fach „${row.fach}" nicht gefunden`)
-
-    const lehrer = cachedLehrkraefte.value.find(
-      l => l.kuerzel.toLowerCase() === row.fachlehrer.toLowerCase(),
-    )
-    row.idLehrer = lehrer?.id ?? null
-    if (!lehrer && row.fachlehrer) row._errors.push(`Lehrer „${row.fachlehrer}" nicht gefunden`)
-
-    const zusatz = cachedLehrkraefte.value.find(
-      l => l.kuerzel.toLowerCase() === row.zusatzkraft.toLowerCase(),
-    )
-    row.idZusatzkraft = zusatz?.id ?? null
-    if (!zusatz && row.zusatzkraft) row._errors.push(`Zusatzkraft „${row.zusatzkraft}" nicht gefunden`)
-
-    row.idKurs = null
-    if (row.kurs && row.idSchuljahresabschnitt !== null) {
-      const dbKurse = cachedDbKursByAbschnitt.value[row.idSchuljahresabschnitt] ?? []
-      const matched = dbKurse.find(k => k.kuerzel.toLowerCase() === row.kurs.toLowerCase())
-      row.idKurs = matched?.id ?? null
-      if (!matched) row._errors.push(`Kurs „${row.kurs}" in diesem Abschnitt nicht gefunden`)
-    }
-
-    row._errors.push(...jaNeinFehler([[row.mahnung, 'Mahnung']]))
-
-    row._valid = row._errors.length === 0
   }
 }
 
@@ -1438,123 +895,7 @@ async function handleSchuelerImport(): Promise<void> {
   if (rows.length === 0) return
 
   schuelerImport.value = { running: true, total: rows.length, done: 0, errors: 0, created: 0, updated: 0, skipped: 0 }
-  const modus = schuelerDuplikatModus.value
-
-  const lernabschnittCache = new Map<string, number | null>()
-  async function getLernabschnittId(schuelerId: number, abschnittId: number): Promise<number | null> {
-    const key = `${schuelerId}:${abschnittId}`
-    if (lernabschnittCache.has(key)) return lernabschnittCache.get(key)!
-    const id = await fetchLernabschnittId(schuelerId, abschnittId)
-    lernabschnittCache.set(key, id)
-    return id
-  }
-
-  // Vorhandene Leistungsdaten je Lernabschnitt cachen (für Duplikaterkennung)
-  const vorhandeneLeistungsdaten = new Map<number, Array<{ id: number; fachID: number }>>()
-  async function getVorhandene(lernabschnittId: number) {
-    if (vorhandeneLeistungsdaten.has(lernabschnittId))
-      return vorhandeneLeistungsdaten.get(lernabschnittId)!
-    const data = await fetchLeistungsdatenFuerLernabschnitt(lernabschnittId)
-    vorhandeneLeistungsdaten.set(lernabschnittId, data)
-    return data
-  }
-
-  for (const row of rows) {
-    if (row.idSchueler === null || row.idFach === null || row.idSchuljahresabschnitt === null) {
-      row._valid = false
-      schuelerImport.value.errors++
-      schuelerImport.value.done++
-      continue
-    }
-
-    const lernabschnittId = await getLernabschnittId(row.idSchueler, row.idSchuljahresabschnitt)
-    if (lernabschnittId === null) {
-      row._errors.push('Lernabschnitt nicht gefunden')
-      row._valid = false
-      schuelerImport.value.errors++
-      schuelerImport.value.done++
-      continue
-    }
-
-    const patch: Record<string, unknown> = {}
-    if (row.idLehrer !== null)         patch.lehrerID                 = row.idLehrer
-    if (row.idKurs !== null)           patch.kursID                   = row.idKurs
-    if (row.kursart)                   patch.kursart                  = row.kursart
-    if (row.note)                      patch.note                     = row.note
-    if (row.abiturfach)                patch.abifach                  = parseInt(row.abiturfach) || null
-    if (row.wochenstd)                 patch.wochenstunden            = parseInt(row.wochenstd) || null
-    if (row.externeschulnr)            patch.koopSchule               = row.externeschulnr
-    if (row.idZusatzkraft !== null)    patch.zusatzkraftID            = row.idZusatzkraft
-    if (row.wochenstdzusatzkraft)      patch.zusatzkraftWochenstunden = parseInt(row.wochenstdzusatzkraft) || null
-    if (row.fehlstd)                   patch.fehlstundenGesamt        = parseInt(row.fehlstd) || 0
-    if (row.unentschfehlstd)           patch.fehlstundenUnentschuldigt = parseInt(row.unentschfehlstd) || 0
-    const mahnung = parseJaNein(row.mahnung)
-    if (mahnung !== null)              patch.istGemahnt               = mahnung
-    if (row.mahndatum)                 patch.mahndatum                = row.mahndatum
-
-    // Vorhandener Eintrag für dieses Fach? Behandlung je nach gewähltem Modus
-    const vorhandene = await getVorhandene(lernabschnittId)
-    const vorhanden = vorhandene.find(e => e.fachID === row.idFach)
-    if (vorhanden && modus === 'ueberspringen') {
-      row._errors.push(`Leistungsdaten für Fach „${row.fach}" bereits vorhanden — übersprungen`)
-      row._result = 'uebersprungen'
-      row._sent = true  // als "bereits erledigt" markieren, Button importiert nicht erneut
-      schuelerImport.value.skipped++
-      schuelerImport.value.done++
-      continue
-    }
-
-    if (vorhanden && modus === 'ueberschreiben') {
-      if (Object.keys(patch).length > 0) {
-        const patchResult = await patchSchuelerLeistungsdaten(vorhanden.id, patch)
-        if (!patchResult.success) {
-          row._errors.push(patchResult.error ?? 'Fehler beim Überschreiben')
-          row._valid = false
-          schuelerImport.value.errors++
-          schuelerImport.value.done++
-          continue
-        }
-      }
-      row._result = 'ueberschrieben'
-      row._sent = true
-      schuelerImport.value.updated++
-      schuelerImport.value.done++
-      continue
-    }
-
-    const createResult = await createSchuelerLeistungsdaten(lernabschnittId, row.idFach)
-    if (!createResult.success || !createResult.id) {
-      row._errors.push(createResult.error ?? 'Fehler beim Anlegen')
-      row._valid = false
-      schuelerImport.value.errors++
-      schuelerImport.value.done++
-      continue
-    }
-
-    if (Object.keys(patch).length > 0) {
-      const patchResult = await patchSchuelerLeistungsdaten(createResult.id, patch)
-      if (!patchResult.success) {
-        // Rollback: soeben angelegten Eintrag wieder löschen
-        await deleteSchuelerLeistungsdaten(createResult.id)
-        row._errors.push(
-          (patchResult.error ?? 'Fehler beim Patchen') + ' — Eintrag wurde rückgängig gemacht',
-        )
-        row._valid = false
-        schuelerImport.value.errors++
-        schuelerImport.value.done++
-        continue
-      }
-    }
-
-    // Lokalen Cache aktualisieren, damit ein zweiter Eintrag im gleichen Lauf erkannt wird
-    vorhandene.push({ id: createResult.id, fachID: row.idFach })
-
-    row._result = 'angelegt'
-    row._sent = true
-    schuelerImport.value.created++
-    schuelerImport.value.done++
-  }
-
+  await importiereSchuelerUnterricht(rows, schuelerDuplikatModus.value, stand => Object.assign(schuelerImport.value, stand))
   schuelerRows.value = schuelerRows.value.map(r => ({ ...r }))
   schuelerImport.value.running = false
 }

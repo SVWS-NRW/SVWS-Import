@@ -29,7 +29,8 @@ Beide Pfade werden aktiv weiterentwickelt. Der Wizard ist kein Ersatz für den I
 | `src/services/svwsService.ts` | SVWS-API-Aufrufe + `ENTITY_ENDPOINTS` |
 | `src/services/columnMatcher.ts` | Auto-Mapping (Levenshtein + Alias) |
 | `src/utils/rawParser.ts` | Generischer CSV/XLSX-Parser (kein Feldmapping) |
-| `examples/openAPI/server.json` | OpenAPI-Beschreibung des SVWS-Servers |
+| `examples/openAPI/server.json` | OpenAPI-Beschreibung des SVWS-Servers (`npm run openapi:update`) |
+| `examples/openAPI/allinone.json` | Statistikkataloge des SVWS-Servers (`npm run openapi:update`) |
 
 ### Neues Import-Modul hinzufügen (3 Schritte)
 1. `src/schemas/meinModulSchema.ts` anlegen (implementiert `ImportModule`)

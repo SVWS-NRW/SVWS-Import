@@ -142,6 +142,7 @@
               <div v-for="hinweis in zielHinweise" :key="hinweis">{{ hinweis }}</div>
               <Button label="Erneut prüfen" icon="pi pi-refresh" text size="small" :loading="zielPruefungLaeuft" @click="ladeZielKataloge" />
             </Message>
+            <FehlendeOrteHinweis v-if="store.totalCount > 0" :pruefung="ortPruefung" />
             <Message v-if="uploadResult" :severity="uploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="uploadResult = null">
               {{ uploadResult.sent }} Schüler angelegt
               <span v-if="uploadResult.updated > 0">, {{ uploadResult.updated }} überschrieben</span>
@@ -342,6 +343,7 @@
             <Message v-if="ezParseError" severity="error" :closable="true" @close="ezParseError = ''">
               {{ ezParseError }}
             </Message>
+            <FehlendeOrteHinweis v-if="ezStore.rows.length > 0" :pruefung="ezOrtPruefung" />
             <Message v-if="ezUploadResult" :severity="ezUploadResult.failed > 0 ? 'warn' : 'success'" :closable="true" @close="ezUploadResult = null">
               {{ ezUploadResult.sent }} Erzieher-Einträge angelegt
               <span v-if="ezUploadResult.updated > 0">, {{ ezUploadResult.updated }} überschrieben</span>
@@ -580,6 +582,8 @@ import { useSprachbelegungenStore, useSprachpruefungenStore } from '@/stores/spr
 import { useVermerkeStore } from '@/stores/vermerke'
 import { useEinwilligungenStore, useSchuelerLernplattformenStore } from '@/stores/zustimmungen'
 import ColumnMappingDialog from '@/components/ColumnMappingDialog.vue'
+import FehlendeOrteHinweis from '@/components/orte/FehlendeOrteHinweis.vue'
+import { useFehlendeOrte } from '@/composables/useFehlendeOrte'
 import { parseSchuelerCsv } from '@/utils/csvParser'
 import { pruefeKlassenUndJahrgaenge } from '@/utils/schuelerZuordnung'
 import { fetchKlassenDetails, fetchJahrgaenge, buildKlassenMap, buildJahrgaengeMap } from '@/services/svwsService'
@@ -664,8 +668,9 @@ async function onFileSelect(event: { files: File[] }): Promise<void> {
     store.setRows(rows, unmappedHeaders)
     store.validateAll()
     if (unmappedHeaders.length > 0) showMappingDialog.value = true
-    // Neu laden, damit inzwischen angelegte Klassen berücksichtigt werden
+    // Neu laden, damit inzwischen angelegte Klassen und Orte berücksichtigt werden
     ladeZielKataloge()
+    ortPruefung.laden()
   } catch (e) {
     parseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen der Datei'
   } finally {
@@ -727,6 +732,21 @@ const zielHinweise = computed(() => {
   )
 })
 
+// ── Vorabprüfung Wohnorte ─────────────────────────────────────────────────────
+const ortPruefung = useFehlendeOrte(
+  computed(() => store.rows),
+  (id, plz, ort) => store.updateRow(id, { plz, ort }),
+)
+
+// Zellfarben hängen vom Ortskatalog ab, den AG Grid nicht beobachtet
+watch(ortPruefung.fehlende, () => {
+  gridApi.value?.refreshCells({ columns: ['plz', 'ort'], force: true })
+})
+
+function ortZellStil(p: { data?: SchuelerImportRow }) {
+  return ortPruefung.ortFehlt(p.data) ? { background: isDark.value ? '#78350f' : '#fef3c7' } : null
+}
+
 function withHeaderTooltips<T>(defs: ColDef<T>[]): ColDef<T>[] {
   return defs.map(c => ({ ...c, headerTooltip: c.headerTooltip ?? c.headerName }))
 }
@@ -777,8 +797,8 @@ const columnDefs = computed<ColDef<SchuelerImportRow>[]>(() => {
     { field: 'strassenname',              headerName: 'Straße',                 width: 180 },
     { field: 'hausnummer',                headerName: 'Hausnr.',                width: 90 },
     { field: 'hausnummerZusatz',          headerName: 'Hausnr. Zusatz',         width: 120,  hide: !has('hausnummerZusatz') },
-    { field: 'plz',                       headerName: 'PLZ',                    width: 80 },
-    { field: 'ort',                       headerName: 'Ort',                    width: 130 },
+    { field: 'plz',                       headerName: 'PLZ',                    width: 80,   cellStyle: ortZellStil },
+    { field: 'ort',                       headerName: 'Ort',                    width: 130,  cellStyle: ortZellStil },
     { field: 'ortsteil',                  headerName: 'Ortsteil',               width: 110 },
     { field: 'telefon',                   headerName: 'Telefon',                width: 140 },
     { field: 'telefonMobil',              headerName: 'Mobiltelefon',           width: 140,  hide: !has('telefonMobil') },
@@ -1182,7 +1202,7 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         const v = params.data.kindergartenBezeichnung?.trim()
         if (!v) return ''
         switch (params.data._kindergartenStatus) {
-          case 'invalid_schulform': return `${v} <span style='color:#94a3b8' title='Schulform der Schule ist keine Primarstufe (G/PS/S) – Feld wird ignoriert'>–</span>`
+          case 'invalid_schulform': return `${v} <span style='color:#94a3b8' title='Schulform der Schule hat keine Primarstufe – Feld wird ignoriert'>–</span>`
           case 'new':               return `${v} <span style='color:#f59e0b' title='Kindergarten wird neu angelegt'>+neu</span>`
           case 'found':             return `${v} <span style='color:#22c55e' title='Kindergarten gefunden'>✔</span>`
           default:                  return v
@@ -1252,6 +1272,23 @@ function onEzSelectionChanged(): void {
   ezSelectedCount.value = ezGridApi.value?.getSelectedRows().length ?? 0
 }
 
+// ── Vorabprüfung Wohnorte der Erzieher ────────────────────────────────────────
+const ezOrtPruefung = useFehlendeOrte(
+  computed(() => ezStore.rows),
+  (id, plz, ort) => ezStore.updateRow(id, { plz, ort }),
+  // Der Store gleicht Wohnorte mit seinem eigenen Ortskatalog ab, auch beim Senden
+  () => ezStore.ladeOrte(),
+)
+
+function ezOrtZellStil(p: { data?: SchuelerErzieherImportRow }) {
+  return ezOrtPruefung.ortFehlt(p.data) ? { background: isDark.value ? '#78350f' : '#fef3c7' } : null
+}
+
+// Zellfarben und ⚠ hängen vom Ortskatalog ab, den AG Grid nicht beobachtet
+watch(ezOrtPruefung.fehlende, () => {
+  ezGridApi.value?.refreshCells({ columns: ['plz', 'ort'], force: true })
+})
+
 async function onEzFileSelect(event: { files: File[] }): Promise<void> {
   const file = event.files[0]
   if (!file) return
@@ -1267,6 +1304,8 @@ async function onEzFileSelect(event: { files: File[] }): Promise<void> {
       if (result.error) ezLookupError.value = `Schülerliste konnte nicht geladen werden: ${result.error} — Abgleich nicht möglich.`
     }
     ezStore.setRows(rows)
+    // Neu laden, damit inzwischen angelegte Orte berücksichtigt werden
+    ezOrtPruefung.laden()
   } catch (e) {
     ezParseError.value = e instanceof Error ? e.message : 'Fehler beim Einlesen der Datei'
   } finally {
@@ -1376,9 +1415,9 @@ const ezColumnDefs = computed<ColDef<SchuelerErzieherImportRow>[]>(() => {
     { field: 'strassenname',     headerName: 'Straße',         width: 180 },
     { field: 'hausnummer',       headerName: 'Hausnr.',        width: 90 },
     { field: 'hausnummerZusatz', headerName: 'Hausnr. Zusatz', width: 120, hide: !has('hausnummerZusatz') },
-    { field: 'plz',              headerName: 'PLZ',            width: 80 },
+    { field: 'plz',              headerName: 'PLZ',            width: 80, cellStyle: ezOrtZellStil },
     {
-      field: 'ort', headerName: 'Ort', width: 140,
+      field: 'ort', headerName: 'Ort', width: 140, cellStyle: ezOrtZellStil,
       cellRenderer: (params: { data: SchuelerErzieherImportRow; value: string }) => {
         if (params.data._wohnortStatus === 'not_found')
           return `<span style="color:#f59e0b" title="PLZ/Ort nicht im Ortskatalog — Adresse wird ohne Wohnort gespeichert">${params.value} ⚠</span>`

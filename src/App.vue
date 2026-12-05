@@ -1,6 +1,6 @@
 <template>
-  <div class="app-shell" :class="{ 'has-nav': auth.isConnected }">
-    <nav v-if="auth.isConnected" class="app-nav">
+  <div class="app-shell" :class="{ 'has-nav': mitNavigation }">
+    <nav v-if="mitNavigation" class="app-nav">
       <div class="nav-brand">SVWS-Import</div>
       <div class="nav-links">
         <RouterLink :to="{ name: 'import' }" class="nav-link" v-if="auth.darfNutzen('import')">
@@ -44,7 +44,7 @@
     </nav>
 
     <Button
-      v-if="!auth.isConnected"
+      v-if="!mitNavigation"
       :icon="themeIcon"
       severity="secondary"
       text
@@ -64,7 +64,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Badge from 'primevue/badge'
 import Toast from 'primevue/toast'
@@ -72,6 +72,7 @@ import { useToast } from 'primevue/usetoast'
 import { useAuthStore } from '@/stores/auth'
 import { useSchuelerStore } from '@/stores/schueler'
 import { useLehrerStore } from '@/stores/lehrer'
+import { useStatistikImportStore } from '@/stores/statistikImport'
 import { useDarkMode } from '@/composables/useDarkMode'
 import { setToastService } from '@/services/errorService'
 
@@ -80,7 +81,11 @@ const { mode, toggle: toggleDark } = useDarkMode()
 const auth = useAuthStore()
 const schuelerStore = useSchuelerStore()
 const lehrerStore = useLehrerStore()
+const statistikImportStore = useStatistikImportStore()
 const router = useRouter()
+const route = useRoute()
+
+const mitNavigation = computed(() => auth.isConnected && !route.meta.ohneNavigation)
 
 const themeIcon = computed(() => {
   if (mode.value === 'dark') return 'pi pi-moon'
@@ -106,6 +111,7 @@ function handleDisconnect(): void {
   auth.disconnect()
   schuelerStore.clear()
   lehrerStore.clear()
+  statistikImportStore.reset()
   router.push({ name: 'connect' })
 }
 </script>

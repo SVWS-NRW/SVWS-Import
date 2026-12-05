@@ -31,9 +31,11 @@
       <button @click="scrollTo('jahrgaenge')">Jahrgänge</button>
       <button @click="scrollTo('betriebe')">Betriebe</button>
       <button @click="scrollTo('teilleistungen')">Teilleistungsarten</button>
+      <button @click="scrollTo('abitur')">Abiturdaten</button>
       <button @click="scrollTo('unterricht')">Unterricht</button>
       <button @click="scrollTo('floskeln')">Floskeln</button>
       <button @click="scrollTo('ankreuz')">Ankreuzkompetenzen</button>
+      <button @click="scrollTo('orte')">Orte</button>
       <button @click="scrollTo('ortsteile')">Ortsteile</button>
     </nav>
 
@@ -400,7 +402,7 @@
           <tr class="cat-row"><td colspan="4">Gemeinsame Adresse</td></tr>
           <tr><td><code>strasse</code></td><td>Adresse</td><td>Text</td><td>Ohne Spalte <code>hausnummer</code> wird die Hausnummer automatisch abgetrennt</td></tr>
           <tr><td><code>hausnummer</code>, <code>hausnummerzusatz</code></td><td>Adresse</td><td>Text</td><td></td></tr>
-          <tr><td><code>plz</code>, <code>ort</code></td><td>Adresse</td><td>Text</td><td>Muss im Ortskatalog vorhanden sein, sonst ohne Wohnort gespeichert</td></tr>
+          <tr><td><code>plz</code>, <code>ort</code></td><td>Adresse</td><td>Text</td><td>Muss im Ortskatalog vorhanden sein, sonst ohne Wohnort gespeichert. Fehlende Orte werden nach dem Laden gemeldet und können über „Fehlende Orte prüfen“ angelegt werden</td></tr>
           <tr><td><code>ortsteil</code></td><td>Adresse</td><td>Text</td><td>Ortsteil des Wohnorts aus dem Ortsteil-Katalog</td></tr>
           <tr><td><code>anschreiben</code></td><td>Eintrag</td><td>Boolean</td><td><code>J</code>/<code>N</code>, <code>ja</code>/<code>nein</code>, <code>true</code>/<code>false</code></td></tr>
           <tr><td><code>bemerkungen</code></td><td>Eintrag</td><td>Text</td><td></td></tr>
@@ -479,6 +481,36 @@
           <tr><td><code>bezeichnung</code> <span class="required-badge">Pflicht</span></td><td>Katalog</td><td>Text</td><td>Höchstens 50 Zeichen</td></tr>
           <tr><td><code>sortierung</code></td><td>Katalog</td><td>Zahl</td><td>Leer = 32000</td></tr>
           <tr><td><code>sichtbar</code></td><td>Katalog</td><td>Boolean</td><td><code>J</code>/<code>N</code>; leer = sichtbar</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── Abiturdaten ────────────────────────────────────────────────────── -->
+    <div id="abitur" class="format-section">
+      <h3>
+        <i class="pi pi-graduation-cap section-icon" /> Abiturdaten
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Abiturdaten für die Statistik, wenn das Abitur nicht im SVWS-Client berechnet wird. Die Kachel gibt es nur
+        bei den Schulformen GY, GE, BK, WB und SB. Beispieldatei: <code>schueler-abitur.csv</code>. Alternativ die
+        Delphi-Dateien <code>SchuelerAbitur.dat</code> und <code>SchuelerAbiFaecher.dat</code> gemeinsam auswählen.
+        Senden ist erst möglich, wenn der SVWS-Server einen Endpunkt dafür anbietet.
+      </p>
+      <p class="section-desc">
+        Die Abiturdaten werden dem letzten Lernabschnitt des Schülers zugeordnet (Q2.2 bzw. letztes Semester).
+        Dort wertet die Statistik sie im Herbst aus, wenn die Abiturienten bereits Abgänger sind.
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Kategorie</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
+          <tr><td><code>ab1</code> bis <code>ab4</code> <span class="required-badge">Pflicht</span></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td>Auch <code>LK1</code>, <code>LK2</code>, <code>GKS</code>, <code>GKM</code>; ersatzweise Statistikkürzel</td></tr>
+          <tr><td><code>ab5</code></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td></td></tr>
+          <tr><td><code>note</code></td><td>Ergebnis</td><td>Text</td><td>1,0 bis 4,0; auch <code>Abiturnote</code></td></tr>
+          <tr><td><code>zugelassen</code>, <code>bestanden</code>, <code>zurueckgetreten</code></td><td>Ergebnis</td><td>Boolean</td><td><code>J</code>/<code>N</code>; <code>zugelassen</code> = <code>R</code> heißt zurückgetreten</td></tr>
         </tbody>
       </table>
     </div>
@@ -1091,7 +1123,7 @@
           <tr><td><code>abschnitt</code></td><td>Zahl</td><td><code>1</code> oder <code>2</code></td></tr>
           <tr><td><code>kuerzel</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Kursbezeichnung, z.&nbsp;B. <code>ER-05</code></td></tr>
           <tr><td><code>lehrerkuerzel</code></td><td>Text</td><td>Kürzel der Kurslehrkraft</td></tr>
-          <tr><td><code>kursart</code></td><td>Text</td><td>z.&nbsp;B. <code>PUT</code> (Pflichtunterricht)</td></tr>
+          <tr><td><code>kursart</code></td><td>Text</td><td>z.&nbsp;B. <code>PUT</code> (Pflichtunterricht für Teile von Klassen); <code>PUK</code> (Klassenverband) ist für Kurse nicht zulässig</td></tr>
           <tr><td><code>fach</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Fachkürzel</td></tr>
           <tr><td><code>jahrgaenge</code></td><td>Text</td><td>Kommagetrennte Jahrgangskürzel, z.&nbsp;B. <code>05,06</code></td></tr>
           <tr><td><code>zeugnisbezeichnung</code></td><td>Text</td><td>Bezeichnung auf dem Zeugnis</td></tr>
@@ -1118,7 +1150,7 @@
           <tr><td><code>fach</code></td><td>Text</td><td>Fachkürzel</td></tr>
           <tr><td><code>fachlehrer</code></td><td>Text</td><td>Kürzel der Lehrkraft</td></tr>
           <tr><td><code>kurs</code></td><td>Text</td><td>Kurskürzel (leer bei Klassenunterricht)</td></tr>
-          <tr><td><code>kursart</code></td><td>Text</td><td></td></tr>
+          <tr><td><code>kursart</code></td><td>Text</td><td>Mit Kurs die Kursart des Kurses, z.&nbsp;B. <code>PUT</code></td></tr>
           <tr><td><code>jahrgaenge</code></td><td>Text</td><td></td></tr>
           <tr><td><code>note</code></td><td>Text</td><td>Note als Zahl oder Kürzel</td></tr>
           <tr><td><code>abiturfach</code></td><td>Text</td><td>Abiturfachnummer (1–4)</td></tr>
@@ -1188,6 +1220,39 @@
       </table>
     </div>
 
+    <!-- ── Orte ───────────────────────────────────────────────────────────── -->
+    <div id="orte" class="format-section">
+      <h3>
+        <i class="pi pi-map-marker section-icon" /> Orte (PLZ und Ortsname)
+        <span class="path-badge direct">Direktimport</span>
+      </h3>
+      <p class="section-desc">
+        Kachel „Orte und Ortsteile“, Reiter „Orte“. Legt Einträge im Ortskatalog an; Wohnorte von Schülern,
+        Lehrkräften, Erziehern und Betrieben sowie Ortsteile verweisen auf diesen Katalog. Neue Orte werden
+        dem Bundesland Nordrhein-Westfalen zugeordnet. Orte, die mit gleicher PLZ und gleichem Namen bereits
+        in der Datenbank stehen, werden nicht erneut gesendet.
+        Beispieldatei: <code>examples/orte/orte.csv</code>
+      </p>
+      <table class="field-table">
+        <thead>
+          <tr><th>Spaltenname</th><th>Typ</th><th>Hinweis</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>plz</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Postleitzahl ohne Leerzeichen, z.&nbsp;B. <code>40210</code>. Alias: <code>postleitzahl</code></td></tr>
+          <tr><td><code>ort</code> <span class="required-badge">Pflicht</span></td><td>Text</td><td>Ortsname, höchstens 50 Zeichen, z.&nbsp;B. <code>Düsseldorf</code>. Alias: <code>ortsname</code>, <code>gemeinde</code></td></tr>
+          <tr><td><code>kreis</code></td><td>Text</td><td>Kfz-Kennzeichen des Kreises, höchstens 3 Zeichen, z.&nbsp;B. <code>D</code>, <code>SU</code>, <code>HSK</code></td></tr>
+        </tbody>
+      </table>
+      <p class="section-desc" style="margin-top: 0.75rem;">
+        <i class="pi pi-info-circle" /> <strong>Alle Postleitzahlen in NRW:</strong> Entpacken Sie
+        <code>examples/orte/DE.zip</code> (aktuelle Fassung: download.geonames.org/export/zip/DE.zip) und wählen Sie
+        die enthaltene <code>DE.txt</code> direkt im Reiter „Orte“ aus. Die Anwendung erkennt das Format, übernimmt nur
+        Orte in Nordrhein-Westfalen und jede Kombination aus PLZ und Ort nur einmal. Großkunden-Postleitzahlen von
+        Ämtern, Banken und Firmen werden übersprungen. Die Daten stehen unter der Lizenz CC&nbsp;BY&nbsp;4.0
+        (Quelle: geonames.org). Den Kreis setzt die Anwendung als Kfz-Kennzeichen aus dem Kreisschlüssel der Datei.
+      </p>
+    </div>
+
     <!-- ── Ortsteile ─────────────────────────────────────────────────────── -->
     <div id="ortsteile" class="format-section">
       <h3>
@@ -1195,7 +1260,8 @@
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
-        Zuordnung von Postleitzahlen zu Ortsteilen. Wird beim Schüler- und Lehrkräfte-Import
+        Kachel „Orte und Ortsteile“, Reiter „Ortsteile“. Der Ort muss im Ortskatalog vorhanden sein
+        (siehe Orte). Zuordnung von Postleitzahlen zu Ortsteilen. Wird beim Schüler- und Lehrkräfte-Import
         genutzt, um die Ortsteilzuordnung automatisch zu befüllen.
         Beispieldateien: <code>plz-ort-ortsteil-do.csv</code> (Dortmund), <code>plz-ort-ortsteil-k.csv</code> (Köln), <code>plz-ort-ortsteile-d.csv</code> (Düsseldorf) u.&nbsp;a.
       </p>

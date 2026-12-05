@@ -56,6 +56,11 @@ Lehrkräfte, Klassen, Schülerstammdaten und Lernabschnitte. Fehlt eine davon, l
 und gesendet wie im zugehörigen Import-Bereich. Der Schuljahresabschnitt kommt aus der Klassendatei
 (Spalten Jahr und Abschnitt); ohne Klassendatei gilt der aktuelle Abschnitt der Schule.
 
+Kursunterricht entsteht in zwei Dateien: `unterricht-kurse.csv` legt die Kurse an, `unterricht-schueler.csv`
+weist danach die Schüler zu. Jede Zeile der zweiten Datei gibt einem Schüler das Fach mit Kurs, Lehrkraft,
+Kursart und Wochenstunden. Hat der Schüler das Fach schon, z. B. aus dem Klassenunterricht, bleibt es unverändert.
+Ein Fach gehört deshalb entweder in den Klassenunterricht oder in einen Kurs.
+
 Die Stammschule einer Lehrkraft (Abschnittsdaten, Spalte `stammschulnummer`) nimmt der Server nur an, wenn die
 Schule im Schulenkatalog des Schemas steht. In einem neuen Schema fehlt dort auch die eigene Schule. Fehlende
 Stammschulen übernimmt SVWS-Import deshalb vor dem Import der Abschnittsdaten aus der Landesschulliste.
@@ -88,7 +93,8 @@ das je Bereich an diesen Angaben:
 | Betriebe | Namen |
 | Ansprechpartner | Betrieb, Namen und Rufnamen |
 | Orte, Kataloge, Teilstandorte, Teilleistungsarten | Schlüssel wie im jeweiligen Import-Bereich |
-| Schüler, Erzieher, Telefonnummern, Schüler-Betriebe, Klassenunterricht | wie im jeweiligen Import-Bereich mit „Überspringen“ |
+| Kurse | Kürzel, Fach, Kursart und Jahrgängen im selben Schuljahresabschnitt |
+| Schüler, Erzieher, Telefonnummern, Schüler-Betriebe, Klassen- und Schülerunterricht | wie im jeweiligen Import-Bereich mit „Überspringen“ |
 
 Ein vorhandener Eintrag aus diesen Bereichen wird nicht geändert. Wer z. B. die Bezeichnung einer Klasse
 ändern will, tut das im SVWS-Client.

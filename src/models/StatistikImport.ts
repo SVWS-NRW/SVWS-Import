@@ -102,6 +102,8 @@ export const STATISTIK_DATEIEN: StatistikDatei[] = [
   { pfad: 'schueler-telefonnummern.csv', titel: 'Telefonnummern', bereich: 'Schüler', pflicht: false },
   { pfad: 'schueler-betriebe.csv', titel: 'Ausbildungs- und Praktikumsbetriebe', bereich: 'Schüler', pflicht: false },
   { pfad: 'unterricht-klassen.csv', titel: 'Klassenunterricht', bereich: 'Unterricht', pflicht: false },
+  { pfad: 'unterricht-kurse.csv', titel: 'Kurse', bereich: 'Unterricht', pflicht: false },
+  { pfad: 'unterricht-schueler.csv', titel: 'Schülerunterricht (Kurszuweisung)', bereich: 'Unterricht', pflicht: false },
   { pfad: 'teilleistungsarten.csv', titel: 'Teilleistungsarten', bereich: 'Teilleistungen', pflicht: false },
 ]
 

@@ -35,6 +35,16 @@ import {
   parseKlassenunterrichtCsv,
   pruefeKlassenunterricht,
 } from '@/services/klassenunterrichtService'
+import {
+  importiereKurse,
+  importiereSchuelerUnterricht,
+  ladeKursKataloge,
+  ladeSchuelerUnterrichtKataloge,
+  parseKurseCsv,
+  parseSchuelerUnterrichtCsv,
+  pruefeKurse,
+  pruefeSchuelerUnterricht,
+} from '@/services/kursunterrichtService'
 import { KATALOG_DEFINITIONEN, type KatalogArt } from '@/models/WeitereKataloge'
 import { SCHUL_FELDER, type SchulFeldGruppe } from '@/models/SchulStammdatenImport'
 import type { Schuljahresabschnitt } from '@/models/Schule'
@@ -341,6 +351,31 @@ export const GESAMTIMPORT_SCHRITTE: Record<string, Schritt> = {
       vorhanden: stand.skipped,
       fehler: stand.errors + (rows.length - gueltig.length),
       meldungen: meldungenAus(rows.map(r => ({ ...r, _sent: false }))),
+    }
+  },
+
+  'unterricht-kurse.csv': async (file, kontext) => {
+    const schule = useSchuleStore()
+    const rows = await parseKurseCsv(file)
+    pruefeKurse(rows, await ladeKursKataloge(rows, schule.abschnitte, kontext.abschnitt.id))
+    // Vorhandene Kurse meldet die Prüfung als Doppelung; hier zählen sie als vorhanden
+    for (const r of rows) if (r._vorhanden) r._errors = []
+    const gesendet = await importiereKurse(rows)
+    return ergebnis(rows, gesendet)
+  },
+
+  'unterricht-schueler.csv': async (file, kontext) => {
+    const schule = useSchuleStore()
+    const rows = await parseSchuelerUnterrichtCsv(file)
+    // Lädt die Kurse neu, damit die eben angelegten Kurse gefunden werden
+    pruefeSchuelerUnterricht(rows, await ladeSchuelerUnterrichtKataloge(rows, schule.abschnitte, kontext.abschnitt.id))
+    const stand = await importiereSchuelerUnterricht(rows, 'ueberspringen')
+    return {
+      angelegt: stand.created,
+      geaendert: stand.updated,
+      vorhanden: stand.skipped,
+      fehler: rows.filter(r => !r._valid).length,
+      meldungen: meldungenAus(rows.filter(r => r._result !== 'uebersprungen').map(r => ({ ...r, _sent: false }))),
     }
   },
 

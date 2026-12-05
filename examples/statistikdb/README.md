@@ -26,6 +26,19 @@ Jahrgänge und Klassen heißen `<Kürzel><Jahr>`, z. B. `KP1`, `FS3`. Der Statis
 Die Kurzbezeichnung der Jahrgänge hat höchstens 2 Zeichen (Vorgabe des Servers): ein Buchstabe je
 Bildungsgang und das Jahr, z. B. `P1` für `KP1`, `G1` für `KG1`.
 
+## Kursunterricht
+
+Religionslehre ist Kursunterricht über alle Jahrgänge eines Bildungsgangs, getrennt nach Konfession:
+`KR-<Kürzel>` (römisch-katholisch), `ER-<Kürzel>` (evangelisch) und `PP-<Kürzel>` (Praktische Philosophie für
+alle anderen), Kursart `PUT`. Dazu kommt der Stützkurs `FU-KPSA` (Förderunterricht, Kursart `SF`) für einen
+Teil der Schüler aus Kinderpflege und Sozialassistenz. Erst werden die Kurse angelegt, dann die Schüler über
+`unterricht-schueler.csv` zugewiesen.
+
+**Absichtliche Fehler:** Die Kurse `ER-SA` und `PP-MF` haben die Kursart `PUK` (Unterricht im Klassenverband).
+Die ist für Kurse nicht zulässig; SVWS-Import meldet beide und legt sie nicht an. Ihre Schüler (9 und 32 Zeilen
+in `unterricht-schueler.csv`) melden danach „Kurs nicht gefunden“. Nach Korrektur auf `PUT` lässt sich der
+Import wiederholen.
+
 ## Dateien in Importreihenfolge
 
 | Datei | Inhalt | Import-Bereich |
@@ -56,7 +69,9 @@ Bildungsgang und das Jahr, z. B. `P1` für `KP1`, `G1` für `KG1`.
 | `schueler-erzieher.csv` | Eltern der minderjährigen Schüler | Schüler → Erzieher |
 | `schueler-telefonnummern.csv` | Mobilnummer, bei Minderjährigen auch Eltern | Schüler → Telefone |
 | `schueler-betriebe.csv` | Ausbildungsverträge der Fachklassen MF und KG | Schüler → Betriebe |
-| `unterricht-klassen.csv` | Klassenunterricht nach Stundentafel | Unterricht → Klassenunterricht |
+| `unterricht-klassen.csv` | Klassenunterricht nach Stundentafel (ohne Religionslehre) | Unterricht → Klassenunterricht |
+| `unterricht-kurse.csv` | 22 Kurse: Religionslehre je Bildungsgang, Stützkurs Förderunterricht | Unterricht → Kursunterricht |
+| `unterricht-schueler.csv` | Kurszuweisung: jeder Schüler in einem Religionskurs, 15 im Förderkurs | Unterricht → Schülerunterricht |
 | `teilleistungsarten.csv` | Teilleistungsarten | Teilleistungen |
 
 Pflicht für den Statistik-Import sind Schulstammdaten, Jahrgänge, Fächer, Lehrkräfte mit Abschnittsdaten,

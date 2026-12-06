@@ -208,8 +208,8 @@ async function openImpressumModal() {
 }
 
 const form = reactive({
-  baseUrl: import.meta.env.DEV ? (import.meta.env.VITE_SVWS_URL ?? '') : '',
-  schema: import.meta.env.DEV ? (import.meta.env.VITE_SVWS_SCHEMA ?? '') : '',
+  baseUrl: import.meta.env.DEV ? (import.meta.env.VITE_SVWS_URL ?? '') : (window.SVWS_TOOLS_CONFIG?.serverUrl ?? ''),
+  schema: import.meta.env.DEV ? (import.meta.env.VITE_SVWS_SCHEMA ?? '') : (window.SVWS_TOOLS_CONFIG?.schema ?? ''),
   username: import.meta.env.DEV ? (import.meta.env.VITE_SVWS_USERNAME ?? '') : '',
   password: import.meta.env.DEV ? (import.meta.env.VITE_SVWS_PASSWORD ?? '') : '',
 })

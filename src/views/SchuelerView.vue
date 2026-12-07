@@ -1598,6 +1598,7 @@ const laColumnDefs = computed<ColDef<SchuelerLernabschnittImportRow>[]>(() => {
     col('schulgliederung', 'Gliederung', 110),
     col('organisationsform', 'Org.-Form', 100),
     col('klassenart', 'Klassenart', 110),
+    col('epJahre', 'EP-Jahre', 100),
     // Förderung
     col('foerderschwerpunkt1', 'Förderschwerpunkt', 150),
     col('foerderschwerpunkt2', '2. Förderschwerpunkt', 170),

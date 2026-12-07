@@ -445,6 +445,7 @@
           <tr><td><code>jahrgang</code>, <code>klasse</code></td><td>Zuordnung</td><td>Text</td><td>Kürzel; die Klasse muss im Abschnitt existieren</td></tr>
           <tr><td><code>tutor</code> / <code>Klassenlehrer</code></td><td>Zuordnung</td><td>Text</td><td>Lehrer-Kürzel</td></tr>
           <tr><td><code>schulgliederung</code>, <code>organisationsform</code> / <code>OrgForm</code>, <code>klassenart</code></td><td>Zuordnung</td><td>Text</td><td>Kürzel, geprüft gegen den im Schuljahr gültigen Katalog</td></tr>
+          <tr><td><code>epJahre</code> / <code>eingangsphase</code></td><td>Zuordnung</td><td>Zahl</td><td>Besuchsjahre in der Schuleingangsphase: <code>1</code>–<code>3</code>; nur in den Jahrgängen 1 und 2 änderbar</td></tr>
           <tr class="cat-row"><td colspan="4">Förderung</td></tr>
           <tr><td><code>foerderschwerpunkt</code>, <code>foerderschwerpunkt2</code></td><td>Förderung</td><td>Text</td><td>Kürzel aus dem Förderschwerpunkt-Katalog der Schule</td></tr>
           <tr><td><code>schwerbehinderung</code> / <code>Schwerstbehinderung</code></td><td>Förderung</td><td>Boolean</td><td><code>J</code>/<code>N</code></td></tr>

@@ -38,6 +38,8 @@ export interface SchuelerLernabschnittImportRow {
   schulgliederung: string
   organisationsform: string
   klassenart: string
+  /** Besuchsjahre in der Schuleingangsphase (1–3); änderbar nur in den Jahrgängen 1 und 2 */
+  epJahre: string
   // Förderung
   foerderschwerpunkt1: string
   foerderschwerpunkt2: string
@@ -70,6 +72,7 @@ export interface LernabschnittIds {
   idSchulgliederung?: number
   idOrganisationsform?: number
   idKlassenart?: number
+  idEpJahre?: number
   foerderschwerpunkt1ID?: number
   foerderschwerpunkt2ID?: number
   idVersetzungsvermerk?: number

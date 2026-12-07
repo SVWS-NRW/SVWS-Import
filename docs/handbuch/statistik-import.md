@@ -107,8 +107,11 @@ Anrechnungen und Funktionen der Lehrkräfte.
 Einzelne Zeilen lassen sich auch in den Import-Bereichen nacharbeiten: **Weiter in SVWS-Import** öffnet die
 Startseite, angemeldet als „Admin“ am neuen Schema.
 
-## Beispiel: Berufskolleg
+## Beispiele: Berufskolleg und Freie Waldorfschule
 
 Im Programmverzeichnis liegt unter `examples/statistikdb` ein vollständiger Satz Musterdateien für ein
 Berufskolleg (Schulnummer 173186, Berufskolleg am Haspel in Wuppertal). Die Personen- und Betriebsdaten
 darin sind erfunden. Aufbau und Reihenfolge der Dateien beschreibt die Datei `README.md` in diesem Ordner.
+
+Unter `examples/statistikdb-waldorf` liegt ein zweiter Satz für eine Freie Waldorfschule (Schulnummer 164112,
+erfundene „Freie Waldorfschule Wuppertal“) mit 200 Schülern in den Jahrgängen 1 bis 13.

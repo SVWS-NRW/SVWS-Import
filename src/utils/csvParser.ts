@@ -851,6 +851,7 @@ export function parseSchuelerLernabschnittCsv(file: File): Promise<import('@/mod
               schulgliederung:   t('schulgliederung', 'gliederung', 'bildungsgang'),
               organisationsform: t('organisationsform', 'orgform'),
               klassenart:        t('klassenart'),
+              epJahre:           t('epjahre', 'eingangsphase', 'jahreeingangsphase'),
               // Förderung
               foerderschwerpunkt1: t('foerderschwerpunkt', 'förderschwerpunkt', 'foerderschwerpunkt1', 'förderschwerpunkt1'),
               foerderschwerpunkt2: t('foerderschwerpunkt2', 'förderschwerpunkt2', '2.förderschwerpunkt', '2.foerderschwerpunkt'),

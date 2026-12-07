@@ -215,6 +215,14 @@ export const useLernabschnitteStore = defineStore('lernabschnitte', () => {
     perMap(row.foerderschwerpunkt1, foerderschwerpunkteMap.value, 'foerderschwerpunkt1', 'Förderschwerpunkt', 'foerderschwerpunkt1ID')
     perMap(row.foerderschwerpunkt2, foerderschwerpunkteMap.value, 'foerderschwerpunkt2', '2. Förderschwerpunkt', 'foerderschwerpunkt2ID')
 
+    // Die IDs des Katalogs der Besuchsjahre (E1–E3) sind die Anzahl der Jahre
+    const ep = row.epJahre.trim()
+    if (ep) {
+      const treffer = /^E?([123])$/i.exec(ep)
+      if (treffer) ids.idEpJahre = Number(treffer[1])
+      else fehler.push({ feld: 'epJahre', text: `EP-Jahre „${ep}" ungültig (1, 2 oder 3)` })
+    }
+
     const vermerk = row.versetzung.trim().toUpperCase()
     if (vermerk) {
       const id = VERSETZUNGSVERMERKE.get(vermerk)

@@ -204,6 +204,7 @@ Hat ein Schüler im Schuljahresabschnitt noch keinen Lernabschnitt, legt SVWS-Im
 | `schulgliederung` | gleich | Gliederung, z. B. `GY9`, `***` = Standard | `***` |
 | `organisationsform` | `OrgForm` | Schlüssel der Organisationsform | `1` |
 | `klassenart` | gleich | Kürzel der Klassenart | `RK` |
+| `epJahre` | `eingangsphase` | Besuchsjahre in der Schuleingangsphase, `1`–`3`. Der Server ändert sie nur in den Jahrgängen 1 und 2. Ab der Sekundarstufe I gehören sie in den Schulbesuch (`grundschuleJahreEingangsphase`) | `2` |
 | `foerderschwerpunkt`, `foerderschwerpunkt2` | `Förderschwerpunkt`, `2. Förderschwerpunkt` | Kürzel aus dem Förderschwerpunkt-Katalog der Schule | `LB` |
 | `schwerbehinderung` | `Schwerstbehinderung` | `J`/`N` | `N` |
 | `gewertet`, `wiederholung` | `Wertung`, `Wiederholung` | `J`/`N` | `J`, `N` |

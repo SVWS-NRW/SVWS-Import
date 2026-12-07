@@ -29,7 +29,7 @@ export interface SchemaAnlage {
 export type SchrittStatus = 'offen' | 'laeuft' | 'ok' | 'fehler' | 'uebersprungen'
 
 export interface AnlageSchritt {
-  id: 'pruefen' | 'anlegen' | 'initialisieren' | 'kennwort' | 'anmelden'
+  id: 'pruefen' | 'anlegen' | 'initialisieren' | 'kennwort' | 'anmelden' | 'vorigerAbschnitt'
   titel: string
   status: SchrittStatus
   meldung?: string
@@ -41,6 +41,7 @@ export const ANLAGE_SCHRITTE: Pick<AnlageSchritt, 'id' | 'titel'>[] = [
   { id: 'initialisieren', titel: 'Schule mit der Schulnummer initialisieren' },
   { id: 'kennwort', titel: 'Kennwort für den SVWS-Benutzer „Admin“ setzen' },
   { id: 'anmelden', titel: 'Als „Admin“ am neuen Schema anmelden' },
+  { id: 'vorigerAbschnitt', titel: 'Vorherigen Schuljahresabschnitt anlegen' },
 ]
 
 /** Name des SVWS-Benutzers, den der Server in jedem neuen Schema ohne Kennwort anlegt */

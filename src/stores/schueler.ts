@@ -1,7 +1,7 @@
 import { jaNeinFehler } from '@/utils/jaNein'
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { ref, computed } from 'vue'
-import { type SchuelerImportRow } from '@/models/Schueler'
+import { istAbgegangen, type SchuelerImportRow } from '@/models/Schueler'
 import { normalisiereDatum } from '@/utils/csvParser'
 import {
   createSchueler,
@@ -183,6 +183,17 @@ export const useSchuelerStore = defineStore('schueler', () => {
       }
     }
 
+    /**
+     * Abschnitt für den Lernabschnitt, den der Server beim Anlegen erzeugt. Schüler mit Status 8 und 9 haben
+     * die Schule im vorherigen Abschnitt verlassen; ihr Lernabschnitt gehört dorthin, nicht in den aktuellen.
+     */
+    function abschnittFuer(row: SchuelerImportRow): number {
+      const aktuell = useSchuleStore().abschnittForId(idSchuljahresabschnitt.value)
+      return istAbgegangen(row.status) && aktuell?.idVorigerAbschnitt != null
+        ? aktuell.idVorigerAbschnitt
+        : idSchuljahresabschnitt.value
+    }
+
     /** Vorhandene Schüler zur Zeile: über die Schüler-ID (mit Gegenprüfung) oder Name + Geburtsdatum */
     function findeVorhandene(row: SchuelerImportRow): { ids: number[]; fehler?: string } {
       const rawId = row.schuelerId?.trim()
@@ -230,7 +241,7 @@ export const useSchuelerStore = defineStore('schueler', () => {
           continue
         }
         if (ids.length === 1) {
-          const result = await updateSchueler(ids[0], row, idSchuljahresabschnitt.value, kataloge)
+          const result = await updateSchueler(ids[0], row, abschnittFuer(row), kataloge)
           if (result.success) {
             updated[i] = { ...row, _sent: true, _result: 'ueberschrieben', _errors: [] }
             ergebnis.updated++
@@ -243,7 +254,7 @@ export const useSchuelerStore = defineStore('schueler', () => {
         }
       }
 
-      const result = await createSchueler(row, idSchuljahresabschnitt.value, kataloge)
+      const result = await createSchueler(row, abschnittFuer(row), kataloge)
       if (result.success) {
         updated[i] = { ...row, _sent: true, _result: 'angelegt', _errors: [] }
         ergebnis.sent++

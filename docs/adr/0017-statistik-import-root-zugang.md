@@ -31,6 +31,10 @@ In einem neuen Schema legt der Server den SVWS-Benutzer „Admin“ ohne Kennwor
   (`meta.ohneNavigation`).
 * Schritt 1 legt das Schema an, initialisiert die Schule und meldet sich danach als „Admin“ am neuen Schema
   an – über die normale Anmeldung (`auth.connect`, ADR 0011).
+* Danach legt Schritt 1 den Schuljahresabschnitt vor dem aktuellen an (`POST /schule/schuljahresabschnitte/vor-erstem`),
+  falls er fehlt. Die Statistik liegt im 1. Halbjahr; Abschlüsse von Schülern mit Status 8 und 9, die im
+  2. Halbjahr vor den Sommerferien gegangen sind, gehören in den vorherigen Abschnitt. Die Dateien
+  `schueler-lernabschnitte.csv` und `schueler-schulbesuch.csv` können sie dort über `schuljahr`/`abschnitt` ablegen. Beim Anlegen eines Schülers mit Status 8 oder 9 übergibt der Import den vorherigen Abschnitt; der Server legt den Lernabschnitt im Abschnitt des Requests an, die Schule muss dafür nicht umgestellt werden. `klassen.csv` darf Klassen mehrerer Abschnitte enthalten; jede Zeile wird im Abschnitt ihrer Spalten `schuljahr`/`abschnitt` angelegt, der jüngste gilt als Abschnitt der übrigen Dateien.
 * Schritt 2 liest den Ordner ein und importiert alle Dateien mit dieser Anmeldung. Jede Datei läuft über den
   Store ihres Import-Bereichs (`composables/gesamtimportSchritte.ts`); es gibt keine zweite Importlogik.
   Logik, die bisher nur in einer View lag, wird dafür in einen Service verschoben

@@ -5,6 +5,7 @@ Vollständiger Satz CSV-Dateien, wie ihn ein Fremdprogramm für den Statistik-Im
 - Schule: **173186, Berufskolleg am Haspel**, Haspeler Straße 25, 42285 Wuppertal (Schulform BK)
 - Teilstandorte: A Haspel (Hauptstandort), B Kothen (Dependance, Schluchtstraße 30)
 - Schuljahr 2026/27, 1. Halbjahr (Abschnitt `2026` / `1`)
+- Der vorherige Abschnitt (2025/2) wird beim Anlegen des Schemas ergänzt. 14 Schüler mit Status `abschluss` (8) oder `abgang` (9) haben dort ihren Lernabschnitt und eine Entlassung vor den Sommerferien 2026; sie haben keine Klasse im aktuellen Abschnitt. Ihre 10 Klassen für 2025/2 stehen in `klassen.csv` (Spalten `schuljahr`/`abschnitt`); der Import legt jede Klasse im Abschnitt ihrer Zeile an. Maßgeblich für alle übrigen Dateien ist der jüngste Abschnitt der Klassendatei.
 - Alle Personen, Betriebe, E-Mail-Adressen und Telefonnummern sind **erfunden**. Domains enden auf `.example`.
 
 Alle Dateien: UTF-8, Semikolon als Trennzeichen, Werte in Anführungszeichen. Spaltennamen wie in den

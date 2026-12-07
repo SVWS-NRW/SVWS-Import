@@ -2,6 +2,8 @@ import { acceptHMRUpdate, defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useAuthStore } from './auth'
 import { useSchuleStore } from './schule'
+import { createSchuljahresabschnitt } from '@/services/svwsService'
+import { abschnittLabel, vergleicheAbschnitte } from '@/models/Schule'
 import { existiertSchema, initialisiereSchule, legeSchemaAn, setzeAdminKennwort } from '@/services/schemaService'
 import { toAppError } from '@/services/errorService'
 import { parseKlassenCsv } from '@/utils/csvParser'
@@ -133,6 +135,11 @@ export const useStatistikImportStore = defineStore('statistikImport', () => {
       }
       await schuleStore.fetch()
       setze('anmelden', 'ok', `Angemeldet als „${SCHEMA_ADMIN}“ am Schema „${schema}“`)
+
+      // Die Statistik liegt im 1. Halbjahr; Schüler mit Status 8 und 9 haben ihren Abschluss im vorherigen Abschnitt
+      schritt = 'vorigerAbschnitt'
+      setze('vorigerAbschnitt', 'laeuft')
+      await legeVorigenAbschnittAn(schuleStore)
       return true
     } catch (e) {
       const fehler = toAppError(e, 'statistikImport')
@@ -140,6 +147,29 @@ export const useStatistikImportStore = defineStore('statistikImport', () => {
       setze(schritt, 'fehler', meldungFuer(schritt, e, fehler.messageUser))
       return false
     }
+  }
+
+  /**
+   * Legt den Abschnitt vor dem aktuellen der Schule an, falls es ihn noch nicht gibt. Der Server legt
+   * Abschnitte nur lückenlos vor dem ersten vorhandenen an; er ist im neuen Schema der aktuelle.
+   */
+  async function legeVorigenAbschnittAn(schuleStore: ReturnType<typeof useSchuleStore>): Promise<void> {
+    const aktuell = schuleStore.abschnittForId(schuleStore.aktuellerAbschnittId ?? -1)
+    if (!aktuell) throw new Error('Der aktuelle Schuljahresabschnitt der Schule ist nicht bekannt.')
+    if (aktuell.idVorigerAbschnitt != null) {
+      setze('vorigerAbschnitt', 'uebersprungen', 'Der vorherige Abschnitt ist schon vorhanden.')
+      return
+    }
+    const erster = [...schuleStore.abschnitte].sort(vergleicheAbschnitte)[0]
+    if (erster.id !== aktuell.id) {
+      // Vor dem aktuellen liegt schon ein Abschnitt, ohne dass er verknüpft ist
+      setze('vorigerAbschnitt', 'uebersprungen', 'Vor dem aktuellen Abschnitt gibt es schon einen Abschnitt.')
+      return
+    }
+    const ergebnis = await createSchuljahresabschnitt('vor-erstem')
+    if (!ergebnis.success) throw new Error(ergebnis.error ?? 'Der Server hat den Abschnitt nicht angelegt.')
+    await schuleStore.fetch()
+    setze('vorigerAbschnitt', 'ok', ergebnis.abschnitt ? `${abschnittLabel(ergebnis.abschnitt)} angelegt` : 'Angelegt')
   }
 
   function meldungFuer(schritt: AnlageSchritt['id'], e: unknown, standard: string): string {
@@ -150,11 +180,15 @@ export const useStatistikImportStore = defineStore('statistikImport', () => {
     return standard
   }
 
-  /** Schuljahresabschnitt der Dateien: aus der Klassendatei, sonst der aktuelle der Schule */
+  /** Schuljahresabschnitt der Dateien: der jüngste der Klassendatei, sonst der aktuelle der Schule */
   async function bestimmeAbschnitt() {
     const schuleStore = useSchuleStore()
     const klassen = dateien.value.find(d => d.pfad === 'klassen.csv')?.datei
-    const zeile = klassen ? (await parseKlassenCsv(klassen)).find(r => r.jahr && r.abschnitt) : undefined
+    // Die Datei kann auch vorherige Abschnitte enthalten; maßgeblich ist der jüngste
+    const zeile = klassen
+      ? (await parseKlassenCsv(klassen)).filter(r => r.jahr && r.abschnitt)
+        .sort((a, b) => Number(b.jahr) - Number(a.jahr) || Number(b.abschnitt) - Number(a.abschnitt))[0]
+      : undefined
     if (!zeile) {
       const aktuell = schuleStore.abschnittForId(schuleStore.aktuellerAbschnittId ?? -1)
       if (!aktuell) throw new Error('Der aktuelle Schuljahresabschnitt der Schule ist nicht bekannt.')

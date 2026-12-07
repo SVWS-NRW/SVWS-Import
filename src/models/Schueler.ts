@@ -100,6 +100,12 @@ const GESCHLECHT_MAP: Record<string, Geschlecht> = {
   'x': 6, 'ohne': 6, '6': 6,
 }
 
+/** Status 8 (Abschluss) und 9 (Abgang): Der Schüler hat die Schule im vorherigen Abschnitt verlassen */
+export function istAbgegangen(raw: string): boolean {
+  const status = parseStatus(raw)
+  return status === 8 || status === 9
+}
+
 function parseStatus(raw: string): SchuelerStatus {
   return STATUS_MAP[raw.toLowerCase().trim()] ?? 2
 }

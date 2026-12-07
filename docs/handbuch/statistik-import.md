@@ -36,6 +36,7 @@ Danach laufen diese Schritte ab; ihr Stand erscheint unter dem Formular:
 3. Schule mit der Schulnummer initialisieren: Name, Anschrift und Schulform kommen aus dem Katalog der Schulen.
 4. Kennwort für „Admin“ setzen, wenn eines angegeben wurde.
 5. Als „Admin“ am neuen Schema anmelden.
+6. Den vorherigen Schuljahresabschnitt anlegen (bei 1. Halbjahr 2026/27 also 2. Halbjahr 2025/26). Die Statistik liegt im 1. Halbjahr; Schüler mit Status 8 (Abschluss) oder 9 (Abgang), die im 2. Halbjahr vor den Sommerferien die Schule verlassen haben, bekommen dort ihren Lernabschnitt mit Abschluss.
 
 Danach sind die Eingaben gesperrt und die Kennwörter aus dem Formular gelöscht. Ein zweites Schema legen Sie
 über die Anmeldung neu an.

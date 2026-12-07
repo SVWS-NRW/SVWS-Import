@@ -237,15 +237,53 @@ export const GESAMTIMPORT_SCHRITTE: Record<string, Schritt> = {
   'klassen.csv': async (file, kontext) => {
     const store = useKlassenStore()
     const jahrgaenge = useJahrgaengeStore()
+    const schule = useSchuleStore()
+    const alle = pruefeLeer(await parseKlassenCsv(file))
+    await jahrgaenge.loadExisting()
+    const lehrkraefte = await fetchLehrkraefte()
+
+    // Die Datei kann mehrere Abschnitte enthalten (z. B. den vorherigen für Schüler mit Status 8 und 9);
+    // Zeilen ohne Angabe gehören zum aktuellen Abschnitt der Dateien
+    const gruppen = new Map<string, typeof alle>()
+    for (const r of alle) {
+      const schluessel = r.jahr.trim() && r.abschnitt.trim() ? `${r.jahr.trim()}/${r.abschnitt.trim()}` : ''
+      gruppen.set(schluessel, [...(gruppen.get(schluessel) ?? []), r])
+    }
+    const summe: SchrittErgebnis = { angelegt: 0, geaendert: 0, vorhanden: 0, fehler: 0, meldungen: [] }
+    const alleZeilen: typeof alle = []
+    for (const [schluessel, zeilen] of gruppen) {
+      const [jahr, nr] = schluessel.split('/')
+      const abschnitt = schluessel === ''
+        ? kontext.abschnitt
+        : schule.abschnitte.find(a => String(a.schuljahr) === jahr && String(a.abschnitt) === nr)
+      if (!abschnitt) {
+        const meldung = `Der Abschnitt ${schluessel} gibt es in der Datenbank nicht`
+        alleZeilen.push(...zeilen.map(z => ({ ...z, _valid: false, _errors: [meldung] })))
+        summe.fehler += zeilen.length
+        summe.meldungen.push(`${zeilen.length}× ${meldung}`)
+        continue
+      }
+      store.idSchuljahresabschnitt = abschnitt.id
+      store.setRows(zeilen)
+      await store.loadExisting()
+      store.resolveJahrgaenge(jahrgaenge.existingJahrgaenge)
+      store.resolveLehrkraefte(lehrkraefte)
+      store.rows = markiereVorhandene(store.rows, store.existingKlassen.map(k => normiere(k.kuerzel)), r => normiere(r.kuerzel))
+      // erst senden: der Store ersetzt dabei seine Zeilen, die Meldungen stehen in den neuen
+      const gesendet = await store.uploadAll()
+      const e = ergebnis(store.rows, gesendet)
+      summe.angelegt += e.angelegt
+      summe.geaendert += e.geaendert
+      summe.vorhanden += e.vorhanden
+      summe.fehler += e.fehler
+      summe.meldungen.push(...e.meldungen)
+      alleZeilen.push(...store.rows)
+    }
+    // Für die Nacharbeit stehen alle Zeilen im Bereich; der Abschnitt bleibt der aktuelle
     store.idSchuljahresabschnitt = kontext.abschnitt.id
-    store.setRows(pruefeLeer(await parseKlassenCsv(file)))
-    const [, lehrkraefte] = await Promise.all([jahrgaenge.loadExisting(), fetchLehrkraefte(), store.loadExisting()])
-    store.resolveJahrgaenge(jahrgaenge.existingJahrgaenge)
-    store.resolveLehrkraefte(lehrkraefte)
-    store.rows = markiereVorhandene(store.rows, store.existingKlassen.map(k => normiere(k.kuerzel)), r => normiere(r.kuerzel))
-    // erst senden: der Store ersetzt dabei seine Zeilen, die Meldungen stehen in den neuen
-    const gesendet = await store.uploadAll()
-    return ergebnis(store.rows, gesendet)
+    store.rows = alleZeilen
+    summe.meldungen = summe.meldungen.slice(0, MAX_MELDUNGEN)
+    return summe
   },
 
   'betriebe.csv': async (file) => {

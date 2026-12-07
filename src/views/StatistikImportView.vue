@@ -11,7 +11,7 @@
     <Message severity="info" :closable="false">
       Für Schulen, deren Daten aus einem anderen Programm stammen: Das Programm liefert alle CSV-Dateien in einem Ordner.
       SVWS-Import legt zuerst ein neues Schema an und initialisiert es mit der Schulnummer. Danach wählen Sie den Ordner
-      und übernehmen alle Dateien in einem Schritt. Ein Muster für ein Berufskolleg liegt im Programmverzeichnis unter <code>examples/statistikdb</code>.
+      und übernehmen alle Dateien in einem Schritt. Ein Muster für ein Berufskolleg liegt im Programmverzeichnis unter <code>examples/statistikdb-bk</code>.
     </Message>
 
     <!-- 1: Schule und Schema -->

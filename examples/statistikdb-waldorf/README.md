@@ -14,7 +14,7 @@ Vollständiger Satz CSV-Dateien, wie ihn ein Fremdprogramm für den Statistik-Im
   `01234`, Domains enden auf `.example`.
 
 Alle Dateien: UTF-8, Semikolon als Trennzeichen, Werte in Anführungszeichen. Reihenfolge und Import-Bereiche
-wie beim Berufskolleg (`../statistikdb/README.md`).
+wie beim Berufskolleg (`../statistikdb-bk/README.md`).
 
 ## Besonderheiten der Schulform
 

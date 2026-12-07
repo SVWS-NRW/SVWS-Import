@@ -128,7 +128,7 @@ Die Anwendung erkennt Duplikate auf zwei Ebenen:
 
 Im [Statistik-Import](statistik-import.md) heißt die Datei `unterricht-kurse.csv`. Sie wird nach dem Klassenunterricht und vor `unterricht-schueler.csv` übernommen, sodass die Zuweisung die neuen Kurse schon findet. Kurse, die es mit gleichem Kürzel, Fach, Kursart und gleichen Jahrgängen schon gibt, zählen dort als „Vorhanden“ und nicht als Fehler.
 
-Die Musterdaten in `examples/statistikdb` enthalten Religionskurse je Bildungsgang (`KR-…`, `ER-…`, `PP-…`) und einen Stützkurs. Zwei Kurse, `ER-SA` und `PP-MF`, haben absichtlich die Kursart `PUK` und zeigen den Fehler oben.
+Die Musterdaten in `examples/statistikdb-bk` enthalten Religionskurse je Bildungsgang (`KR-…`, `ER-…`, `PP-…`) und einen Stützkurs. Zwei Kurse, `ER-SA` und `PP-MF`, haben absichtlich die Kursart `PUK` und zeigen den Fehler oben.
 
 ---
 

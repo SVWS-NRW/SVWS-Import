@@ -1,0 +1,4 @@
+"name";"nameZusatz";"branche";"plz";"ort";"strasse";"hausnummer";"hausnummerZusatz";"telefon1";"telefon2";"fax";"email";"ausbildungsbetrieb";"massnahmentraeger";"belehrungNachISGErforderlich";"erweitertesFuehrungszeugnis";"praktikumsplaetze";"bemerkungen"
+"Tischlerei Musterholz (Beispiel)";"";"Handwerk";"42119";"Wuppertal";"Carnaper Straße";"17";"";"012345 854027";"";"";"praktikum1@betrieb.example";"nein";"";"";"nein";"ja";""
+"Buchhandlung Musterseite (Beispiel)";"";"Handel";"42113";"Wuppertal";"Uellendahler Straße";"118";"";"012345 847399";"";"";"praktikum2@betrieb.example";"nein";"";"";"nein";"ja";""
+"Gärtnerei Mustergrün (Beispiel)";"";"Gartenbau";"42103";"Wuppertal";"Luisenstraße";"71";"";"012345 444271";"";"";"praktikum3@betrieb.example";"nein";"";"";"nein";"ja";""

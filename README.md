@@ -51,7 +51,7 @@ Für Schulen, die alle Daten aus einem Fremdprogramm als CSV-Dateien in einem Or
 1. **Schema anlegen:** prüft den Namen (`GET /api/schema/root/exists/{schema}`), legt das Schema an (`POST /api/schema/root/create/{schema}`, mit root-Zugang der MariaDB), initialisiert es mit der Schulnummer (`POST /db/{schema}/schule/init/{schulnummer}` als `Admin` ohne Kennwort), setzt optional das Kennwort von `Admin` und meldet sich als `Admin` am neuen Schema an.
 2. **Ordner importieren:** ordnet die Dateien des Ordners den 30 erwarteten Dateien zu (`STATISTIK_DATEIEN` in `models/StatistikImport.ts`) und übernimmt sie in einem Schritt. Jede Datei läuft über den Store ihres Import-Bereichs (`composables/gesamtimportSchritte.ts`); der Schuljahresabschnitt kommt aus `klassen.csv`. Ergebnis je Datei: neu, geändert, vorhanden, Fehler mit den häufigsten Ursachen.
 
-Der Import lässt sich nach Korrektur der Dateien wiederholen: Vorhandene Einträge werden erkannt und nicht doppelt angelegt. Muster für ein Berufskolleg: `examples/statistikdb/`. Der root-Zugang wird nur für den Vorgang abgefragt und nie gespeichert ([ADR 0017](docs/adr/0017-statistik-import-root-zugang.md)).
+Der Import lässt sich nach Korrektur der Dateien wiederholen: Vorhandene Einträge werden erkannt und nicht doppelt angelegt. Muster für ein Berufskolleg: `examples/statistikdb-bk/`. Der root-Zugang wird nur für den Vorgang abgefragt und nie gespeichert ([ADR 0017](docs/adr/0017-statistik-import-root-zugang.md)).
 
 Im Wizard sind Schüler- und Lehrerstammdaten, Klassen, Jahrgänge, Fächer und Betriebe nutzbar. Ein noch nicht fertiges Modul lässt sich mit `comingSoon: true` sichtbar, aber nicht wählbar machen.
 

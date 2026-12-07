@@ -143,7 +143,7 @@ Für Kursunterricht gilt diese Reihenfolge:
 
 Der Schüler erhält dann das Fach mit dem Kurs als Leistungsdaten. Ein Fach gehört entweder in den Klassenunterricht oder in einen Kurs: Hat der Schüler das Fach schon aus dem Klassenunterricht, wird die Zeile im Modus „überspringen“ nicht übernommen und der Schüler nicht dem Kurs zugeordnet. Mit „überschreiben“ wird der Kurs in den vorhandenen Datensatz eingetragen.
 
-Beispiel aus den Musterdaten (`examples/statistikdb/unterricht-schueler.csv`), eine Schülerin im Kurs Evangelische Religionslehre der Fachschule:
+Beispiel aus den Musterdaten (`examples/statistikdb-bk/unterricht-schueler.csv`), eine Schülerin im Kurs Evangelische Religionslehre der Fachschule:
 
 ```csv
 "nachname";"vorname";"geburtsdatum";"schuljahr";"abschnitt";"fach";"fachlehrer";"kurs";"kursart";"jahrgaenge";"note";"abiturfach";"wochenstd";"externeschulnr";"zusatzkraft";"wochenstdzusatzkraft";"fehlstd";"unentschfehlstd";"mahnung";"mahndatum"

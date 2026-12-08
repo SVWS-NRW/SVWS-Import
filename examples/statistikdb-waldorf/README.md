@@ -30,13 +30,17 @@ Fachklassen gibt es nicht, deshalb fehlt `kataloge/fachklassen.csv`.
 
 ## Schuleingangsphase und Übergangsempfehlung
 
-- Klasse 1: EP-Jahre `1`, Klasse 2: EP-Jahre `2` im Lernabschnitt (`schueler-lernabschnitte.csv`, Spalte `epJahre`)
-- Die heutigen Klassen 2 und 3 haben zusätzlich ihren Lernabschnitt 2025/2 in Klasse 1 (EP-Jahre `1`) und
-  Klasse 2 (EP-Jahre `2`). Aus dem Abschnitt in Klasse 2 schreibt der Server den Wert in die Klasse 3 fort.
+- EP-Jahre der Klassen 1–4 kommen aus `schueler-lernabschnitte.csv` (Spalte `epJahre`). Sie stehen nur in Abschnitten
+  der Klassen 1 und 2; ab Klasse 3 ist das Feld schreibgeschützt und der Server schreibt den Wert fort.
+- Normalfall: 1 im ersten, 2 im zweiten Jahr. Wer in Klasse 1 oder 2 wiederholt, hat den Wert 3
+  (zwei Kinder in jedem der Klassen 1–4).
+- Dafür enthält die Datei Abschnitte aus 2025/2 und, für die heutige Klasse 4, aus 2024/2. Der Statistik-Import
+  legt die fehlenden Schuljahresabschnitte an.
+- Die Zeilen stehen zeitlich sortiert (älteste zuerst). Erst die Änderung eines späteren Abschnitts schreibt die
+  EP-Jahre fort.
 - Ab Klasse 5 und bei den Ehemaligen: EP-Jahre `2` im Schulbesuch (`schueler-schulbesuch.csv`,
   Spalte `grundschuleJahreEingangsphase`)
 - Klasse 5: Übergangsempfehlung der Grundschule im Schulbesuch
-- Klasse 4 hat keine EP-Jahre: Der Server ändert sie im Lernabschnitt nur in den Jahrgängen 1 und 2.
 
 ## Kursunterricht
 

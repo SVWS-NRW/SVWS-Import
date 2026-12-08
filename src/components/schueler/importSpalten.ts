@@ -79,12 +79,16 @@ export const ABITUR_SPALTEN: ImportSpalte[] = [
   { feld: 'ab3', titel: '3. Abiturfach', breite: 100, immer: true },
   { feld: 'ab4', titel: '4. Abiturfach', breite: 100, immer: true },
   { feld: 'ab5', titel: '5. Abiturfach', breite: 100 },
+  { feld: 'ab6', titel: '6. Abiturfach', breite: 100 },
+  { feld: 'ab7', titel: '7. Abiturfach', breite: 100 },
+  { feld: 'ab8', titel: '8. Abiturfach', breite: 100 },
   { feld: '_statistik', titel: 'Statistikkürzel', breite: 170, immer: true, nurAnzeige: true },
   { feld: 'note', titel: 'Abiturnote', breite: 110, immer: true },
   { feld: 'zugelassen', titel: 'Zugelassen', breite: 115, immer: true },
   { feld: 'bestanden', titel: 'Bestanden', breite: 110, immer: true },
   { feld: 'zurueckgetreten', titel: 'Zurückgetreten', breite: 135 },
-  { feld: '_abschnitt', titel: 'Abiturabschnitt', breite: 140, immer: true, nurAnzeige: true },
+  { feld: '_umfang', titel: 'Fachangaben', breite: 130, nurAnzeige: true },
+  { feld: '_abschnitt', titel: 'Abiturabschnitt', breite: 300, immer: true, nurAnzeige: true },
 ]
 
 export const BELEGUNG_SPALTEN: ImportSpalte[] = [

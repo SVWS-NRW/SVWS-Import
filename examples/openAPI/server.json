@@ -13,6 +13,308 @@
     "basicAuth" : [ ]
   } ],
   "paths" : {
+    "/db/{schema}/abitur/schueler/{id}" : {
+      "get" : {
+        "tags" : [ "Server" ],
+        "summary" : "Gibt die gespeicherten Abiturdaten des Schülers zurück.",
+        "description" : "Gibt die gespeicherten Abiturdaten des Schülers unabhängig von der Prüfungsordnung zurück. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Abiturdaten besitzt.",
+        "operationId" : "getAbiturSchueler",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Die Abiturdaten des Schülers",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchuelerAbitur"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers anzusehen."
+          },
+          "404" : {
+            "description" : "Der Schüler existiert nicht oder hat keine Abiturdaten"
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Server" ],
+        "summary" : "Erstellt die Abiturdaten des Schülers oder ersetzt sie vollständig.",
+        "description" : "Erstellt die Abiturdaten des Schülers unabhängig von der Prüfungsordnung oder ersetzt sie vollständig. Die Ergebnisse werden nicht nachgerechnet. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.",
+        "operationId" : "putAbiturSchueler",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die Abiturdaten",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SchuelerAbitur"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Die Abiturdaten wurden gespeichert"
+          },
+          "400" : {
+            "description" : "Die Abiturdaten sind nicht zulässig"
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu ändern."
+          },
+          "404" : {
+            "description" : "Der Schüler existiert nicht"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Server" ],
+        "summary" : "Ändert die Abiturdaten des Schülers mit Ausnahme der Fächer.",
+        "description" : "Ändert die Abiturdaten des Schülers mit Ausnahme der Fächer. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.",
+        "operationId" : "patchAbiturSchueler",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die zu ändernden Attribute",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SchuelerAbitur"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Die gespeicherten Abiturdaten des Schülers",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchuelerAbitur"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Die Änderungen sind nicht zulässig"
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu ändern."
+          },
+          "404" : {
+            "description" : "Der Schüler existiert nicht oder hat keine Abiturdaten"
+          }
+        }
+      }
+    },
+    "/db/{schema}/abitur/abschnitt/{idAbschnitt}" : {
+      "get" : {
+        "tags" : [ "Server" ],
+        "summary" : "Gibt die Abiturdaten aller Schüler mit einer Abiturprüfung in dem Schuljahresabschnitt zurück.",
+        "description" : "Gibt die Abiturdaten aller Schüler mit einer Abiturprüfung in dem Schuljahresabschnitt zurück. Bei einer nur funktionsbezogenen Kompetenz sind das die Schüler, für die der SVWS-Benutzer zuständig ist. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Abiturdaten besitzt.",
+        "operationId" : "getAbiturSchuelerListe",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "name" : "idAbschnitt",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Die Liste der Abiturdaten",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SchuelerAbitur"
+                  }
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um Abiturdaten anzusehen."
+          },
+          "404" : {
+            "description" : "Der Schuljahresabschnitt existiert nicht"
+          }
+        }
+      }
+    },
+    "/db/{schema}/abitur/schueler/{id}/faecher/{idFach}" : {
+      "patch" : {
+        "tags" : [ "Server" ],
+        "summary" : "Ändert die Abiturdaten des Schülers zu einem Fach.",
+        "description" : "Ändert die Abiturdaten des Schülers zu einem Fach. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.",
+        "operationId" : "patchAbiturSchuelerFach",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "idFach",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die zu ändernden Attribute",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SchuelerAbiturFach"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Die gespeicherten Abiturdaten zu dem Fach",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchuelerAbiturFach"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Die Änderungen sind nicht zulässig"
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten des Schülers zu ändern."
+          },
+          "404" : {
+            "description" : "Der Schüler existiert nicht oder hat zu dem Fach keine Abiturdaten"
+          }
+        }
+      }
+    },
+    "/db/{schema}/abitur" : {
+      "put" : {
+        "tags" : [ "Server" ],
+        "summary" : "Erstellt die Abiturdaten mehrerer Schüler oder ersetzt sie vollständig.",
+        "description" : "Erstellt die Abiturdaten mehrerer Schüler oder ersetzt sie vollständig. Ist ein Eintrag nicht zulässig, so wird keiner gespeichert. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Abiturdaten besitzt.",
+        "operationId" : "putAbiturSchuelerListe",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die Abiturdaten der Schüler",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/SchuelerAbitur"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Die Abiturdaten wurden gespeichert"
+          },
+          "400" : {
+            "description" : "Die Abiturdaten eines Schülers sind nicht zulässig"
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Abiturdaten eines der Schüler zu ändern."
+          },
+          "404" : {
+            "description" : "Einer der Schüler existiert nicht"
+          }
+        }
+      }
+    },
     "/db/{schema}/abschluesse/schueler/{id}/abschnitt/{abschnitt}" : {
       "get" : {
         "tags" : [ "Server" ],
@@ -29830,6 +30132,55 @@
         }
       }
     },
+    "/db/{schema}/schule/schulgliederungen/create" : {
+      "post" : {
+        "tags" : [ "Server" ],
+        "summary" : "Fügt der Schule eine Schulgliederung hinzu und gibt das erstellte Objekt zurück.",
+        "description" : "Fügt der Schule eine Schulgliederung hinzu, insofern die notwendigen Berechtigungen vorliegen. Die Schulgliederung muss im Schuljahr der Schule für deren Schulform gültig und an der Schule noch nicht vorhanden sein.",
+        "operationId" : "addSchuleSchulgliederung",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die Daten der hinzuzufügenden Schulgliederung",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SchuleSchulgliederung"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Die Schulgliederung wurde erfolgreich hinzugefügt.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchuleSchulgliederung"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Die Schulgliederung ist nicht zulässig oder bereits vorhanden."
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um Schulgliederungen hinzuzufügen."
+          },
+          "500" : {
+            "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
+          }
+        }
+      }
+    },
     "/db/{schema}/schule/schulen/create" : {
       "post" : {
         "tags" : [ "Server" ],
@@ -31569,6 +31920,62 @@
           },
           "500" : {
             "description" : "Unspezifizierter Fehler, z. B. beim Datenbankzugriff."
+          }
+        }
+      }
+    },
+    "/db/{schema}/schule/schulgliederungen/delete/multiple" : {
+      "delete" : {
+        "tags" : [ "Server" ],
+        "summary" : "Entfernt mehrere Schulgliederungen der Schule.",
+        "description" : "Entfernt mehrere Schulgliederungen der Schule, insofern die notwendigen Berechtigungen vorhanden sind. Schulgliederungen, die in anderen Tabellen verwendet werden, und die letzte Schulgliederung der Schule werden nicht entfernt.",
+        "operationId" : "deleteSchuleSchulgliederungen",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die IDs der zu entfernenden Schulgliederungen",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Die Lösch-Operationen wurden ausgeführt.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Operation-Antwort-Long-ID"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Die letzte Schulgliederung der Schule kann nicht entfernt werden."
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um Schulgliederungen zu entfernen."
+          },
+          "500" : {
+            "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
           }
         }
       }
@@ -34663,6 +35070,66 @@
           },
           "500" : {
             "description" : "Unspezifizierter Fehler, z. B. beim Datenbankzugriff."
+          }
+        }
+      }
+    },
+    "/db/{schema}/schule/schulgliederungen/{id}" : {
+      "patch" : {
+        "tags" : [ "Server" ],
+        "summary" : "Patched die Schulgliederung der Schule mit der angegebenen ID.",
+        "description" : "Patched die Schulgliederung der Schule mit der angegebenen ID, insofern die notwendigen Berechtigungen vorliegen. Änderbar sind nur die Doppelqualifikation (nur bei den Schulformen BK und SB), die Sortierung und die Sichtbarkeit.",
+        "operationId" : "patchSchuleSchulgliederung",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Der Patch einer Schulgliederung der Schule",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SchuleSchulgliederung"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Der Patch wurde erfolgreich integriert.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SchuleSchulgliederung"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Der Patch ist fehlerhaft aufgebaut."
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern."
+          },
+          "404" : {
+            "description" : "Kein Eintrag mit der angegebenen ID gefunden"
+          },
+          "500" : {
+            "description" : "Unspezifizierter Fehler (z. B. beim Datenbankzugriff)"
           }
         }
       }
@@ -46792,6 +47259,1018 @@
   },
   "components" : {
     "schemas" : {
+      "SchuelerAbitur" : {
+        "required" : [ "faecher" ],
+        "type" : "object",
+        "properties" : {
+          "idSchueler" : {
+            "type" : "integer",
+            "description" : "die ID des Schülers",
+            "format" : "int64",
+            "example" : 4711
+          },
+          "idSchuljahresabschnitt" : {
+            "type" : "integer",
+            "description" : "die ID des Schuljahresabschnitts, in dem die Abiturprüfung stattfindet",
+            "format" : "int64",
+            "nullable" : true,
+            "example" : 42
+          },
+          "fehlstundenSumme" : {
+            "type" : "integer",
+            "description" : "die Summe der Fehlstunden",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 12
+          },
+          "fehlstundenSummeUnentschuldigt" : {
+            "type" : "integer",
+            "description" : "die Summe der unentschuldigten Fehlstunden",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 2
+          },
+          "facharbeitFach" : {
+            "type" : "string",
+            "description" : "das Fach der Facharbeit (nur Berufliches Gymnasium)",
+            "nullable" : true,
+            "example" : "Deutsch"
+          },
+          "facharbeitNotenpunkte" : {
+            "type" : "integer",
+            "description" : "die Notenpunkte der Facharbeit (nur Berufliches Gymnasium)",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 11
+          },
+          "projektkursThema" : {
+            "type" : "string",
+            "description" : "das Thema des Projektkurses, am Beruflichen Gymnasium das Thema der Facharbeit",
+            "nullable" : true,
+            "example" : "Erneuerbare Energien"
+          },
+          "fremdspracheSekIManuellGeprueft" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die zweite Fremdsprache aus der Sekundarstufe I manuell geprüft wurde",
+            "nullable" : true,
+            "example" : false
+          },
+          "block1AnzahlKurse" : {
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der eingebrachten Kurse",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 38
+          },
+          "block1DefiziteGesamt" : {
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der eingebrachten Defizite",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 3
+          },
+          "block1DefiziteLK" : {
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der Defizite in den Leistungskursen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "block1Defizite0Punkte" : {
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der Kurse mit 0 Punkten",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 0
+          },
+          "block1PunktSummeNormiert" : {
+            "type" : "integer",
+            "description" : "Block I: die normierte Punktsumme",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 420
+          },
+          "block1NotenpunkteDurchschnitt" : {
+            "type" : "number",
+            "description" : "Block I: der Notenpunktdurchschnitt der eingebrachten Kurse",
+            "format" : "double",
+            "nullable" : true,
+            "example" : 10.5
+          },
+          "block1PunktSummeGK" : {
+            "type" : "integer",
+            "description" : "Block I: die Summe der Notenpunkte aus den Grundkursen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 300
+          },
+          "block1PunktSummeLK" : {
+            "type" : "integer",
+            "description" : "Block I: die Summe der Notenpunkte aus den Leistungskursen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 180
+          },
+          "block1Zulassung" : {
+            "type" : "string",
+            "description" : "Block I: die Zulassung zur Abiturprüfung (+: zugelassen, -: nicht zugelassen, R: freiwilliger Rücktritt)",
+            "nullable" : true,
+            "example" : "+"
+          },
+          "besondereLernleistungArt" : {
+            "type" : "string",
+            "description" : "die Art der besonderen Lernleistung (K: keine, P: Projektkurs, E: extern)",
+            "nullable" : true,
+            "example" : "K"
+          },
+          "besondereLernleistungNotenpunkte" : {
+            "type" : "integer",
+            "description" : "die Notenpunkte der besonderen Lernleistung in einfacher Wertung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 13
+          },
+          "besondereLernleistungThema" : {
+            "type" : "string",
+            "description" : "das Thema der besonderen Lernleistung",
+            "nullable" : true,
+            "example" : "Jugend forscht"
+          },
+          "block2PunktSumme" : {
+            "type" : "integer",
+            "description" : "Block II: die Punktsumme aus den Abiturprüfungen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 210
+          },
+          "block2DefiziteGesamt" : {
+            "type" : "integer",
+            "description" : "Block II: die Anzahl der Defizite",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "block2DefiziteLK" : {
+            "type" : "integer",
+            "description" : "Block II: die Anzahl der Defizite in den Leistungskursfächern",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 0
+          },
+          "hatBestanden" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die Abiturprüfung bestanden wurde",
+            "nullable" : true,
+            "example" : true
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "die Abiturnote",
+            "nullable" : true,
+            "example" : "2,1"
+          },
+          "gesamtPunkte" : {
+            "type" : "integer",
+            "description" : "die Gesamtpunktzahl aus beiden Blöcken",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 630
+          },
+          "verbesserungAbPunktzahl" : {
+            "type" : "integer",
+            "description" : "die Gesamtpunktzahl, ab der eine bessere Note erreicht würde",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 643
+          },
+          "verbesserungBenoetigtePunkte" : {
+            "type" : "integer",
+            "description" : "die Anzahl der Punkte, die zur nächstbesseren Note fehlen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 13
+          },
+          "faecher" : {
+            "type" : "array",
+            "description" : "die Fächer der Oberstufe mit den Abiturdaten",
+            "items" : {
+              "$ref" : "#/components/schemas/SchuelerAbiturFach"
+            }
+          }
+        },
+        "description" : "Die gespeicherten Abiturdaten eines Schülers, unabhängig von der Prüfungsordnung.",
+        "nullable" : true
+      },
+      "SchuelerAbiturFach" : {
+        "required" : [ "halbjahre" ],
+        "type" : "object",
+        "properties" : {
+          "idFach" : {
+            "type" : "integer",
+            "description" : "die ID des Faches",
+            "format" : "int64",
+            "example" : 17
+          },
+          "abiturFach" : {
+            "type" : "integer",
+            "description" : "die Nummer des Abiturfaches oder null, wenn das Fach kein Prüfungsfach ist",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "kursart" : {
+            "type" : "string",
+            "description" : "das Kürzel der allgemeinen Kursart",
+            "nullable" : true,
+            "example" : "LK"
+          },
+          "idKurs" : {
+            "type" : "integer",
+            "description" : "die ID des zuletzt belegten Kurses",
+            "format" : "int64",
+            "nullable" : true,
+            "example" : 4711
+          },
+          "idFachlehrer" : {
+            "type" : "integer",
+            "description" : "die ID des letzten Fachlehrers bzw. des Prüfers",
+            "format" : "int64",
+            "nullable" : true,
+            "example" : 42
+          },
+          "facharbeitNotenpunkte" : {
+            "type" : "integer",
+            "description" : "die Notenpunkte der in diesem Fach eingebrachten Facharbeit (nur Berufliches Gymnasium)",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 11
+          },
+          "facharbeitFuerBerechnung" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die Facharbeit in die Berechnung eingeht (nur Berufliches Gymnasium)",
+            "nullable" : true,
+            "example" : false
+          },
+          "block1PunktSumme" : {
+            "type" : "integer",
+            "description" : "Block I: die Punktsumme des Faches",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 52
+          },
+          "block1NotenpunkteDurchschnitt" : {
+            "type" : "number",
+            "description" : "Block I: der Notenpunktdurchschnitt des Faches",
+            "format" : "double",
+            "nullable" : true,
+            "example" : 10.5
+          },
+          "block2Notenpunkte" : {
+            "type" : "integer",
+            "description" : "Block II: die Notenpunkte der Abiturprüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 11
+          },
+          "block2PunkteZwischenstand" : {
+            "type" : "integer",
+            "description" : "Block II: die gewichteten Punkte ohne eine zusätzliche mündliche Prüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 55
+          },
+          "block2MuendlichePruefungAbweichung" : {
+            "type" : "boolean",
+            "description" : "Block II: gibt an, ob eine mündliche Abweichungsprüfung nötig ist",
+            "nullable" : true,
+            "example" : false
+          },
+          "block2MuendlichePruefungBestehen" : {
+            "type" : "boolean",
+            "description" : "Block II: gibt an, ob eine mündliche Bestehensprüfung nötig ist",
+            "nullable" : true,
+            "example" : false
+          },
+          "block2MuendlichePruefungFreiwillig" : {
+            "type" : "boolean",
+            "description" : "Block II: gibt an, ob eine freiwillige mündliche Prüfung stattfindet",
+            "nullable" : true,
+            "example" : true
+          },
+          "block2MuendlichePruefungReihenfolge" : {
+            "type" : "integer",
+            "description" : "Block II: die Reihenfolge der zusätzlichen mündlichen Prüfungen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "block2MuendlichePruefungNotenpunkte" : {
+            "type" : "integer",
+            "description" : "Block II: die Notenpunkte der zusätzlichen mündlichen Prüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 12
+          },
+          "block2Punkte" : {
+            "type" : "integer",
+            "description" : "Block II: die gewichteten Punkte einschließlich einer zusätzlichen mündlichen Prüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 57
+          },
+          "halbjahre" : {
+            "type" : "array",
+            "description" : "die belegten Halbjahre des Faches",
+            "items" : {
+              "$ref" : "#/components/schemas/SchuelerAbiturFachHalbjahr"
+            }
+          }
+        },
+        "description" : "Die gespeicherten Abiturdaten eines Schülers zu einem Fach.",
+        "nullable" : true
+      },
+      "SchuelerAbiturFachHalbjahr" : {
+        "type" : "object",
+        "properties" : {
+          "halbjahr" : {
+            "type" : "string",
+            "description" : "das Kürzel des Halbjahres (EF.1 bis Q2.2), am Weiterbildungskolleg für das erste bis sechste Semester",
+            "nullable" : true,
+            "example" : "Q1.1"
+          },
+          "belegungsart" : {
+            "type" : "string",
+            "description" : "die Art der Belegung (M: mündlich, S: schriftlich)",
+            "nullable" : true,
+            "example" : "S"
+          },
+          "notenpunkte" : {
+            "type" : "string",
+            "description" : "die Notenpunkte von 00 bis 15 oder AT (Attest)",
+            "nullable" : true,
+            "example" : "11"
+          },
+          "wochenstunden" : {
+            "type" : "integer",
+            "description" : "die Wochenstunden (nur Qualifikationsphase)",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 5
+          },
+          "markierung" : {
+            "type" : "string",
+            "description" : "die Markierung für Block I (+: gewertet, -: nicht gewertet, /: nicht auf dem Zeugnis; nur Qualifikationsphase)",
+            "nullable" : true,
+            "example" : "+"
+          }
+        },
+        "description" : "Die Belegung eines Faches in einem Halbjahr der Oberstufe in den Abiturdaten eines Schülers.",
+        "nullable" : true
+      },
+      "JsonNullableBoolean" : {
+        "type" : "object",
+        "properties" : {
+          "undefined" : {
+            "type" : "boolean"
+          },
+          "present" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "JsonNullableDouble" : {
+        "type" : "object",
+        "properties" : {
+          "undefined" : {
+            "type" : "boolean"
+          },
+          "present" : {
+            "type" : "boolean"
+          }
+        },
+        "description" : "Anzahl der davon enthaltenen Ergänzungsstunden."
+      },
+      "JsonNullableInteger" : {
+        "type" : "object",
+        "properties" : {
+          "undefined" : {
+            "type" : "boolean"
+          },
+          "present" : {
+            "type" : "boolean"
+          }
+        },
+        "description" : "Das Ende (Minuten ab Mitternacht)."
+      },
+      "JsonNullableLong" : {
+        "type" : "object",
+        "properties" : {
+          "undefined" : {
+            "type" : "boolean"
+          },
+          "present" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "JsonNullableString" : {
+        "type" : "object",
+        "properties" : {
+          "undefined" : {
+            "type" : "boolean"
+          },
+          "present" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SchuelerAbiturPatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "idSchuljahresabschnitt" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "fehlstundenSumme" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "fehlstundenSummeUnentschuldigt" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "facharbeitFach" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "facharbeitNotenpunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "projektkursThema" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "fremdspracheSekIManuellGeprueft" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "block1AnzahlKurse" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1DefiziteGesamt" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1DefiziteLK" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1Defizite0Punkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1PunktSummeNormiert" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1NotenpunkteDurchschnitt" : {
+            "$ref" : "#/components/schemas/JsonNullableDouble"
+          },
+          "block1PunktSummeGK" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1PunktSummeLK" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1Zulassung" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "besondereLernleistungArt" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "besondereLernleistungNotenpunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "besondereLernleistungThema" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "block2PunktSumme" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block2DefiziteGesamt" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block2DefiziteLK" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "hatBestanden" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "note" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "gesamtPunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "verbesserungAbPunktzahl" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "verbesserungBenoetigtePunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          }
+        }
+      },
+      "JsonNullableListSchuelerAbiturFachHalbjahrRequest" : {
+        "type" : "object",
+        "properties" : {
+          "undefined" : {
+            "type" : "boolean"
+          },
+          "present" : {
+            "type" : "boolean"
+          }
+        },
+        "description" : "die belegten Halbjahre des Faches"
+      },
+      "SchuelerAbiturFachPatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "abiturFach" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "kursart" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "idKurs" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "idFachlehrer" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "facharbeitNotenpunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "facharbeitFuerBerechnung" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "block1PunktSumme" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block1NotenpunkteDurchschnitt" : {
+            "$ref" : "#/components/schemas/JsonNullableDouble"
+          },
+          "block2Notenpunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block2PunkteZwischenstand" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block2MuendlichePruefungAbweichung" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "block2MuendlichePruefungBestehen" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "block2MuendlichePruefungFreiwillig" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "block2MuendlichePruefungReihenfolge" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block2MuendlichePruefungNotenpunkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "block2Punkte" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "halbjahre" : {
+            "$ref" : "#/components/schemas/JsonNullableListSchuelerAbiturFachHalbjahrRequest"
+          }
+        }
+      },
+      "SchuelerAbiturFachHalbjahrRequest" : {
+        "required" : [ "belegungsart", "halbjahr" ],
+        "type" : "object",
+        "properties" : {
+          "halbjahr" : {
+            "pattern" : "(EF|Q1|Q2)\\.[12]",
+            "type" : "string",
+            "description" : "das Kürzel des Halbjahres (EF.1 bis Q2.2), am Weiterbildungskolleg für das erste bis sechste Semester",
+            "example" : "Q1.1"
+          },
+          "belegungsart" : {
+            "pattern" : "[MS]",
+            "type" : "string",
+            "description" : "die Art der Belegung (M: mündlich, S: schriftlich)",
+            "example" : "S"
+          },
+          "notenpunkte" : {
+            "pattern" : "0?[0-9]|1[0-5]|AT",
+            "type" : "string",
+            "description" : "die Notenpunkte von 00 bis 15 oder AT (Attest)",
+            "nullable" : true,
+            "example" : "11"
+          },
+          "wochenstunden" : {
+            "maximum" : 40,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Wochenstunden (nur Qualifikationsphase)",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 5
+          },
+          "markierung" : {
+            "pattern" : "[+\\-/]",
+            "type" : "string",
+            "description" : "die Markierung für Block I (+: gewertet, -: nicht gewertet, /: nicht auf dem Zeugnis; nur Qualifikationsphase)",
+            "nullable" : true,
+            "example" : "+"
+          }
+        },
+        "description" : "die belegten Halbjahre des Faches"
+      },
+      "SchuelerAbiturFachPutRequest" : {
+        "required" : [ "halbjahre", "idFach", "kursart" ],
+        "type" : "object",
+        "properties" : {
+          "idFach" : {
+            "type" : "integer",
+            "description" : "die ID des Faches",
+            "format" : "int64",
+            "example" : 17
+          },
+          "abiturFach" : {
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer",
+            "description" : "die Nummer des Abiturfaches oder null, wenn das Fach kein Prüfungsfach ist",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "kursart" : {
+            "pattern" : "LK|GK|ZK|PJK|VTF",
+            "type" : "string",
+            "description" : "das Kürzel der allgemeinen Kursart",
+            "example" : "LK"
+          },
+          "idKurs" : {
+            "type" : "integer",
+            "description" : "die ID des zuletzt belegten Kurses",
+            "format" : "int64",
+            "nullable" : true,
+            "example" : 4711
+          },
+          "idFachlehrer" : {
+            "type" : "integer",
+            "description" : "die ID des letzten Fachlehrers bzw. des Prüfers",
+            "format" : "int64",
+            "nullable" : true,
+            "example" : 42
+          },
+          "facharbeitNotenpunkte" : {
+            "maximum" : 15,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Notenpunkte der in diesem Fach eingebrachten Facharbeit (nur Berufliches Gymnasium)",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 11
+          },
+          "facharbeitFuerBerechnung" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die Facharbeit in die Berechnung eingeht (nur Berufliches Gymnasium)",
+            "nullable" : true,
+            "example" : false
+          },
+          "block1PunktSumme" : {
+            "maximum" : 120,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Punktsumme des Faches",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 52
+          },
+          "block1NotenpunkteDurchschnitt" : {
+            "maximum" : 15,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "description" : "Block I: der Notenpunktdurchschnitt des Faches",
+            "format" : "double",
+            "nullable" : true,
+            "example" : 10.5
+          },
+          "block2Notenpunkte" : {
+            "maximum" : 15,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die Notenpunkte der Abiturprüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 11
+          },
+          "block2PunkteZwischenstand" : {
+            "maximum" : 195,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die gewichteten Punkte ohne eine zusätzliche mündliche Prüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 55
+          },
+          "block2MuendlichePruefungAbweichung" : {
+            "type" : "boolean",
+            "description" : "Block II: gibt an, ob eine mündliche Abweichungsprüfung nötig ist",
+            "nullable" : true,
+            "example" : false
+          },
+          "block2MuendlichePruefungBestehen" : {
+            "type" : "boolean",
+            "description" : "Block II: gibt an, ob eine mündliche Bestehensprüfung nötig ist",
+            "nullable" : true,
+            "example" : false
+          },
+          "block2MuendlichePruefungFreiwillig" : {
+            "type" : "boolean",
+            "description" : "Block II: gibt an, ob eine freiwillige mündliche Prüfung stattfindet",
+            "nullable" : true,
+            "example" : true
+          },
+          "block2MuendlichePruefungReihenfolge" : {
+            "maximum" : 8,
+            "minimum" : 1,
+            "type" : "integer",
+            "description" : "Block II: die Reihenfolge der zusätzlichen mündlichen Prüfungen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "block2MuendlichePruefungNotenpunkte" : {
+            "maximum" : 15,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die Notenpunkte der zusätzlichen mündlichen Prüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 12
+          },
+          "block2Punkte" : {
+            "maximum" : 195,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die gewichteten Punkte einschließlich einer zusätzlichen mündlichen Prüfung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 57
+          },
+          "halbjahre" : {
+            "type" : "array",
+            "description" : "die belegten Halbjahre des Faches",
+            "items" : {
+              "$ref" : "#/components/schemas/SchuelerAbiturFachHalbjahrRequest"
+            }
+          }
+        },
+        "description" : "die Fächer der Oberstufe mit den Abiturdaten"
+      },
+      "SchuelerAbiturPutRequest" : {
+        "required" : [ "faecher", "idSchueler", "idSchuljahresabschnitt" ],
+        "type" : "object",
+        "properties" : {
+          "idSchueler" : {
+            "type" : "integer",
+            "description" : "die ID des Schülers",
+            "format" : "int64",
+            "example" : 4711
+          },
+          "idSchuljahresabschnitt" : {
+            "type" : "integer",
+            "description" : "die ID des Schuljahresabschnitts, in dem die Abiturprüfung stattfindet",
+            "format" : "int64",
+            "example" : 42
+          },
+          "fehlstundenSumme" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Summe der Fehlstunden",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 12
+          },
+          "fehlstundenSummeUnentschuldigt" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Summe der unentschuldigten Fehlstunden",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 2
+          },
+          "facharbeitFach" : {
+            "maxLength" : 130,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "das Fach der Facharbeit (nur Berufliches Gymnasium)",
+            "nullable" : true,
+            "example" : "Deutsch"
+          },
+          "facharbeitNotenpunkte" : {
+            "maximum" : 15,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Notenpunkte der Facharbeit (nur Berufliches Gymnasium)",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 11
+          },
+          "projektkursThema" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "das Thema des Projektkurses, am Beruflichen Gymnasium das Thema der Facharbeit",
+            "nullable" : true,
+            "example" : "Erneuerbare Energien"
+          },
+          "fremdspracheSekIManuellGeprueft" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die zweite Fremdsprache aus der Sekundarstufe I manuell geprüft wurde",
+            "nullable" : true,
+            "example" : false
+          },
+          "block1AnzahlKurse" : {
+            "maximum" : 40,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der eingebrachten Kurse",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 38
+          },
+          "block1DefiziteGesamt" : {
+            "maximum" : 40,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der eingebrachten Defizite",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 3
+          },
+          "block1DefiziteLK" : {
+            "maximum" : 8,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der Defizite in den Leistungskursen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "block1Defizite0Punkte" : {
+            "maximum" : 40,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Anzahl der Kurse mit 0 Punkten",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 0
+          },
+          "block1PunktSummeNormiert" : {
+            "maximum" : 600,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die normierte Punktsumme",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 420
+          },
+          "block1NotenpunkteDurchschnitt" : {
+            "maximum" : 15,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "description" : "Block I: der Notenpunktdurchschnitt der eingebrachten Kurse",
+            "format" : "double",
+            "nullable" : true,
+            "example" : 10.5
+          },
+          "block1PunktSummeGK" : {
+            "maximum" : 600,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Summe der Notenpunkte aus den Grundkursen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 300
+          },
+          "block1PunktSummeLK" : {
+            "maximum" : 600,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block I: die Summe der Notenpunkte aus den Leistungskursen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 180
+          },
+          "block1Zulassung" : {
+            "pattern" : "[+\\-R]",
+            "type" : "string",
+            "description" : "Block I: die Zulassung zur Abiturprüfung (+: zugelassen, -: nicht zugelassen, R: freiwilliger Rücktritt)",
+            "nullable" : true,
+            "example" : "+"
+          },
+          "besondereLernleistungArt" : {
+            "pattern" : "[KPE]",
+            "type" : "string",
+            "description" : "die Art der besonderen Lernleistung (K: keine, P: Projektkurs, E: extern)",
+            "nullable" : true,
+            "example" : "K"
+          },
+          "besondereLernleistungNotenpunkte" : {
+            "maximum" : 15,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Notenpunkte der besonderen Lernleistung in einfacher Wertung",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 13
+          },
+          "besondereLernleistungThema" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "das Thema der besonderen Lernleistung",
+            "nullable" : true,
+            "example" : "Jugend forscht"
+          },
+          "block2PunktSumme" : {
+            "maximum" : 900,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die Punktsumme aus den Abiturprüfungen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 210
+          },
+          "block2DefiziteGesamt" : {
+            "maximum" : 8,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die Anzahl der Defizite",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "block2DefiziteLK" : {
+            "maximum" : 2,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "Block II: die Anzahl der Defizite in den Leistungskursfächern",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 0
+          },
+          "hatBestanden" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die Abiturprüfung bestanden wurde",
+            "nullable" : true,
+            "example" : true
+          },
+          "note" : {
+            "pattern" : "[1-3](,[0-9])?|4(,0)?",
+            "type" : "string",
+            "description" : "die Abiturnote",
+            "nullable" : true,
+            "example" : "2,1"
+          },
+          "gesamtPunkte" : {
+            "maximum" : 900,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Gesamtpunktzahl aus beiden Blöcken",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 630
+          },
+          "verbesserungAbPunktzahl" : {
+            "maximum" : 900,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Gesamtpunktzahl, ab der eine bessere Note erreicht würde",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 643
+          },
+          "verbesserungBenoetigtePunkte" : {
+            "maximum" : 900,
+            "minimum" : 0,
+            "type" : "integer",
+            "description" : "die Anzahl der Punkte, die zur nächstbesseren Note fehlen",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 13
+          },
+          "faecher" : {
+            "type" : "array",
+            "description" : "die Fächer der Oberstufe mit den Abiturdaten",
+            "items" : {
+              "$ref" : "#/components/schemas/SchuelerAbiturFachPutRequest"
+            }
+          }
+        }
+      },
       "Abschlussdaten" : {
         "type" : "object",
         "properties" : {
@@ -46882,39 +48361,6 @@
           }
         },
         "description" : "Der Patch für Informationen zu dem Abschluss in einem Lernabschnitt eines Schülers."
-      },
-      "JsonNullableBoolean" : {
-        "type" : "object",
-        "properties" : {
-          "undefined" : {
-            "type" : "boolean"
-          },
-          "present" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "JsonNullableLong" : {
-        "type" : "object",
-        "properties" : {
-          "undefined" : {
-            "type" : "boolean"
-          },
-          "present" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "JsonNullableString" : {
-        "type" : "object",
-        "properties" : {
-          "undefined" : {
-            "type" : "boolean"
-          },
-          "present" : {
-            "type" : "boolean"
-          }
-        }
       },
       "Abteilung" : {
         "required" : [ "bezeichnung", "klassenzuordnungen" ],
@@ -48237,18 +49683,6 @@
             "$ref" : "#/components/schemas/JsonNullableInteger"
           }
         }
-      },
-      "JsonNullableInteger" : {
-        "type" : "object",
-        "properties" : {
-          "undefined" : {
-            "type" : "boolean"
-          },
-          "present" : {
-            "type" : "boolean"
-          }
-        },
-        "description" : "Das Ende (Minuten ab Mitternacht)."
       },
       "AnkreuzkompetenzKonfigurationPatchRequest" : {
         "required" : [ "textSonstiges", "textStufen" ],
@@ -58908,18 +60342,6 @@
           }
         }
       },
-      "JsonNullableDouble" : {
-        "type" : "object",
-        "properties" : {
-          "undefined" : {
-            "type" : "boolean"
-          },
-          "present" : {
-            "type" : "boolean"
-          }
-        },
-        "description" : "Anzahl der davon enthaltenen Ergänzungsstunden."
-      },
       "MerkmalPatchRequest" : {
         "required" : [ "bezeichnung", "kuerzel" ],
         "type" : "object",
@@ -68306,6 +69728,76 @@
           }
         }
       },
+      "SchuleSchulgliederung" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "description" : "die ID des Eintrags",
+            "format" : "int64",
+            "readOnly" : true,
+            "example" : 1
+          },
+          "idSchulgliederung" : {
+            "type" : "integer",
+            "description" : "die ID des Historieneintrags im Core-Type Schulgliederung",
+            "format" : "int64",
+            "example" : 1001000
+          },
+          "istDoppelqualifikation" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die Schulgliederung am Berufskolleg mit einer Doppelqualifikation abgeschlossen werden kann",
+            "example" : false
+          },
+          "sortierung" : {
+            "type" : "integer",
+            "description" : "die Position in der Sortierreihenfolge",
+            "format" : "int32",
+            "example" : 1
+          },
+          "istSichtbar" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob der Eintrag sichtbar ist",
+            "example" : true
+          },
+          "referenziertInAnderenTabellen" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob der Eintrag in anderen Datenbanktabellen referenziert ist oder nicht",
+            "readOnly" : true,
+            "example" : true
+          }
+        },
+        "description" : "die Informationen zu einer an der Schule vorhandenen Schulgliederung."
+      },
+      "SchuleSchulgliederungCreateRequest" : {
+        "required" : [ "idSchulgliederung" ],
+        "type" : "object",
+        "properties" : {
+          "idSchulgliederung" : {
+            "type" : "integer",
+            "description" : "die ID des Historieneintrags im Core-Type Schulgliederung",
+            "format" : "int64",
+            "example" : 1001000
+          },
+          "istDoppelqualifikation" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob die Schulgliederung mit einer Doppelqualifikation abgeschlossen werden kann (nur BK und SB)",
+            "example" : false
+          },
+          "sortierung" : {
+            "maximum" : 2147483647,
+            "type" : "integer",
+            "description" : "die Position in der Sortierreihenfolge",
+            "format" : "int32",
+            "example" : 1
+          },
+          "istSichtbar" : {
+            "type" : "boolean",
+            "description" : "gibt an, ob der Eintrag sichtbar ist",
+            "example" : true
+          }
+        }
+      },
       "SchulEintrag" : {
         "required" : [ "name" ],
         "type" : "object",
@@ -70310,7 +71802,7 @@
         "description" : "Die Abschnittsinformationen der Schule."
       },
       "SchuleStammdaten" : {
-        "required" : [ "abschnitte", "bezeichnung1", "schuleAbschnitte", "schulform" ],
+        "required" : [ "abschnitte", "bezeichnung1", "schuleAbschnitte", "schulform", "schulgliederungen" ],
         "type" : "object",
         "properties" : {
           "schulNr" : {
@@ -70470,6 +71962,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/Schuljahresabschnitt"
+            }
+          },
+          "schulgliederungen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SchuleSchulgliederung"
             }
           }
         },
@@ -70777,6 +72275,20 @@
           },
           "idReligion" : {
             "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "sortierung" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "istSichtbar" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          }
+        }
+      },
+      "SchuleSchulgliederungPatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "istDoppelqualifikation" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
           },
           "sortierung" : {
             "$ref" : "#/components/schemas/JsonNullableInteger"

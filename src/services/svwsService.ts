@@ -1,4 +1,5 @@
 import { parseJaNein } from '@/utils/jaNein'
+import type { SchuelerAbitur } from '@/models/SchuelerAbitur'
 import { getApiClient, getRootClient } from './apiClient'
 import { toAppError } from './errorService'
 import type { BenutzerRechte } from '@/models/Berechtigungen'
@@ -1222,14 +1223,12 @@ export interface KatalogEntlassgrund {
   istSichtbar?: boolean
 }
 
-export async function fetchEntlassgruende(): Promise<Set<number>> {
+export async function fetchEntlassgruende(): Promise<KatalogEntlassgrund[]> {
   try {
     const response = await getApiClient().get<KatalogEntlassgrund[]>('/entlassgruende')
-    const set = new Set<number>()
-    for (const e of response.data) if (e.id) set.add(e.id)
-    return set
+    return response.data.filter(e => e.id)
   } catch {
-    return new Set()
+    return []
   }
 }
 
@@ -1817,31 +1816,12 @@ export const createSchuelerKAoA = (idSchueler: number, daten: ImportDaten) =>
 export const patchSchuelerKAoA = (idSchueler: number, idEintrag: number, daten: ImportDaten) =>
   sendeEintrag('patch', `/schueler/${idSchueler}/kaoa/${idEintrag}`, daten)
 
-// ── Abiturdaten für die Statistik ───────────────────────────────────────────
-
-/**
- * Der Endpunkt /schueler/{id}/abiturstatistik ist erst als Entwurf mit dem SVWS-Team abzustimmen
- * (docs/svws-server/endpunkt-abiturstatistik.md). Bis er im Server vorhanden ist, prüft die Kachel
- * „Abiturdaten“ nur und sendet nicht.
- */
-export const ABITURSTATISTIK_ENDPUNKT_VORHANDEN = false
-
-/** Body von GET/PUT /schueler/{id}/abiturstatistik (Entwurf) */
-export interface SchuelerAbiturStatistikdaten {
-  idSchueler: number
-  /** Abschnitt des letzten Lernabschnitts (Q2.2 bzw. letztes Semester) */
-  idSchuljahresabschnitt: number
-  faecher: { abiturFach: number; idFach: number }[]
-  note: string | null
-  istZugelassen: boolean
-  hatBestanden: boolean
-  istZurueckgetreten: boolean
-}
+// ── Abiturdaten ─────────────────────────────────────────────────────────────
 
 /** null = für den Schüler liegen keine Abiturdaten vor */
-export async function fetchSchuelerAbiturStatistik(idSchueler: number): Promise<SchuelerAbiturStatistikdaten | null> {
+export async function fetchSchuelerAbitur(idSchueler: number): Promise<SchuelerAbitur | null> {
   try {
-    const response = await getApiClient().get<SchuelerAbiturStatistikdaten>(`/schueler/${idSchueler}/abiturstatistik`)
+    const response = await getApiClient().get<SchuelerAbitur>(`/abitur/schueler/${idSchueler}`)
     return response.data ?? null
   } catch (error: unknown) {
     if ((error as { response?: { status?: number } })?.response?.status === 404) return null
@@ -1849,27 +1829,11 @@ export async function fetchSchuelerAbiturStatistik(idSchueler: number): Promise<
   }
 }
 
-/**
- * Legt die Abiturdaten an oder ersetzt sie. daten enthält idFach1 … idFach5 (lückenlos ab 1),
- * idSchuljahresabschnitt, die Note nur, wenn angegeben, sowie die drei Statusangaben.
- */
-export async function putSchuelerAbiturStatistik(idSchueler: number, daten: ImportDaten): Promise<UploadResult> {
-  const faecher: SchuelerAbiturStatistikdaten['faecher'] = []
-  for (let nr = 1; typeof daten[`idFach${nr}`] === 'number'; nr++) {
-    faecher.push({ abiturFach: nr, idFach: daten[`idFach${nr}`] as number })
-  }
-  const payload: SchuelerAbiturStatistikdaten = {
-    idSchueler,
-    idSchuljahresabschnitt: daten.idSchuljahresabschnitt as number,
-    faecher,
-    note: typeof daten.note === 'string' ? daten.note : null,
-    istZugelassen: daten.istZugelassen === true,
-    hatBestanden: daten.hatBestanden === true,
-    istZurueckgetreten: daten.istZurueckgetreten === true,
-  }
+/** Legt die Abiturdaten an oder ersetzt sie vollständig; nicht übergebene Werte und Fächer entfallen */
+export async function putSchuelerAbitur(daten: SchuelerAbitur): Promise<UploadResult> {
   try {
-    await getApiClient().put(`/schueler/${idSchueler}/abiturstatistik`, payload)
-    return { success: true, id: idSchueler }
+    await getApiClient().put(`/abitur/schueler/${daten.idSchueler}`, daten)
+    return { success: true, id: daten.idSchueler }
   } catch (error: unknown) {
     return { success: false, error: toAppError(error).messageUser }
   }

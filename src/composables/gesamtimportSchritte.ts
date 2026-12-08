@@ -23,6 +23,7 @@ import {
 } from '@/utils/csvParser'
 import {
   createSchuleInKatalog,
+  createSchuljahresabschnitt,
   fetchAllgemeineSchulen,
   fetchLehrkraefte,
   fetchStatistikSchulnummern,
@@ -47,7 +48,7 @@ import {
 } from '@/services/kursunterrichtService'
 import { KATALOG_DEFINITIONEN, type KatalogArt } from '@/models/WeitereKataloge'
 import { SCHUL_FELDER, type SchulFeldGruppe } from '@/models/SchulStammdatenImport'
-import type { Schuljahresabschnitt } from '@/models/Schule'
+import { vergleicheAbschnitte, type Schuljahresabschnitt } from '@/models/Schule'
 import { useSchuleStore } from '@/stores/schule'
 import { useSchuleStammdatenImportStore } from '@/stores/schuleStammdatenImport'
 import { useKatalogImportStore } from '@/stores/weitereKataloge'
@@ -159,6 +160,30 @@ function katalog(art: KatalogArt): Schritt {
     // erst senden: der Store ersetzt dabei seine Zeilen, die Meldungen stehen in den neuen
     const gesendet = await store.uploadAll()
     return ergebnis(store.rows, gesendet)
+  }
+}
+
+/** Obergrenze gegen Tippfehler beim Schuljahr: sechs Schuljahre zurück */
+const MAX_FRUEHERE_ABSCHNITTE = 12
+
+/**
+ * Legt die Abschnitte an, die vor dem ersten vorhandenen liegen und in den Lernabschnitten vorkommen
+ * (z. B. die Schuleingangsphase der heutigen 4. Klassen). Der Server legt sie nur lückenlos an.
+ */
+async function legeFruehereAbschnitteAn(rows: { schuljahr: string; abschnitt: string }[]): Promise<void> {
+  const schule = useSchuleStore()
+  const genannt = rows
+    .map(r => ({ schuljahr: Number(r.schuljahr), abschnitt: Number(r.abschnitt) }))
+    .filter(a => a.schuljahr > 0 && (a.abschnitt === 1 || a.abschnitt === 2))
+    .sort((a, b) => a.schuljahr - b.schuljahr || a.abschnitt - b.abschnitt)[0]
+  if (!genannt) return
+  for (let i = 0; i < MAX_FRUEHERE_ABSCHNITTE; i++) {
+    const erster = [...schule.abschnitte].sort(vergleicheAbschnitte)[0]
+    if (!erster || genannt.schuljahr > erster.schuljahr
+      || (genannt.schuljahr === erster.schuljahr && genannt.abschnitt >= erster.abschnitt)) return
+    const angelegt = await createSchuljahresabschnitt('vor-erstem')
+    if (!angelegt.success) throw new Error(`Früherer Schuljahresabschnitt konnte nicht angelegt werden: ${angelegt.error}`)
+    await schule.fetch()
   }
 }
 
@@ -328,6 +353,7 @@ export const GESAMTIMPORT_SCHRITTE: Record<string, Schritt> = {
   'schueler-lernabschnitte.csv': async (file) => {
     const store = useLernabschnitteStore()
     const rows = pruefeLeer(await parseSchuelerLernabschnittCsv(file))
+    await legeFruehereAbschnitteAn(rows)
     await ladeLookup(store.loadSchuelerLookup(true))
     await store.setRows(rows)
     // Der Lernabschnitt entsteht mit dem Schüler; die Angaben der Datei ergänzen ihn

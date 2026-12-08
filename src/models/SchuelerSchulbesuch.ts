@@ -69,6 +69,25 @@ function parseId(raw: string): number | null {
   return isNaN(n) ? null : n
 }
 
+/** Entlassgründe der Schule: IDs und Bezeichnung (kleingeschrieben) → ID */
+export interface EntlassgrundKatalog {
+  ids: Set<number>
+  nachBezeichnung: Map<string, number>
+}
+
+/**
+ * ID zu einer Angabe in der Spalte Entlassgrund: Zahl = ID, sonst Bezeichnung.
+ * Ist der Katalog leer (nicht ladbar), entscheidet bei Zahlen der Server.
+ */
+export function findeEntlassgrundId(raw: string, katalog: EntlassgrundKatalog): number | null {
+  const wert = raw.trim()
+  const name = katalog.nachBezeichnung.get(wert.toLowerCase())
+  if (name !== undefined) return name
+  if (!/^\d+$/.test(wert)) return null
+  const id = Number(wert)
+  return katalog.ids.size === 0 || katalog.ids.has(id) ? id : null
+}
+
 export interface Abschluss {
   allgemeinbildend: string
   berufsbildend: string | null
@@ -140,16 +159,13 @@ export function schulbesuchImportToApiPatch(row: SchuelerSchulbesuchImportRow): 
   // vorigeAllgHerkunft und vorigeArtLetzteVersetzung — werden im Store gegen die Kataloge aufgelöst
   if (str(row.vorigeEntlassdatum))            patch.entlassdatumVorherigeSchule                          = str(row.vorigeEntlassdatum)
   if (str(row.vorigeEntlassjahrgang))         patch.kuerzelEntlassjahrgangVorherigeSchule                = str(row.vorigeEntlassjahrgang)
-  const idVorigeGrund = parseId(row.vorigeEntlassgrundID)
-  if (idVorigeGrund !== null)                 patch.idEntlassgrundVorherigeSchule                        = idVorigeGrund
+  // idEntlassgrundVorherigeSchule und idEntlassgrundDieseSchule — der Store löst ID oder Bezeichnung auf
   if (str(row.vorigeBemerkung))               patch.bemerkungVorherigeSchule                             = str(row.vorigeBemerkung)
   if (str(row.vorigeAbschlussartID))                patch.schluesselAbschlussartAllgemeinbildendVorherigeSchule = str(row.vorigeAbschlussartID)
 
   // Entlassung von dieser Schule
   if (str(row.entlassungDatum))               patch.entlassdatumDieseSchule               = str(row.entlassungDatum)
   // idEntlassjahrgangDieseSchule — Kürzel wird im Store per schulJahrgaengeMap in DB-ID aufgelöst
-  const idEntlGrund = parseId(row.entlassungGrundID)
-  if (idEntlGrund !== null)                   patch.idEntlassgrundDieseSchule             = idEntlGrund
   // Höchster Abschluss an dieser Schule — beide CSV-Spalten meinen denselben Wert
   const abschluss = parseAbschluss(row.schluesselHoechsterSchulabschluss) ?? parseAbschluss(row.entlassungAbschlussartID)
   if (abschluss) {

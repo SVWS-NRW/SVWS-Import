@@ -16,21 +16,34 @@
       :spalten="ABITUR_SPALTEN"
       :parse="(file: File) => parseAbiturDateien([file])"
       :parseDateien="parseAbiturDateien"
-      :sendenGesperrt="sendenGesperrt"
     >
       <template #meldungen>
-        <Message v-if="sendenGesperrt" severity="warn" :closable="false">
-          {{ sendenGesperrt }}
+        <Message v-if="abweichungen" severity="warn" :closable="false">
+          Bei {{ abweichungen }} {{ abweichungen === 1 ? 'Schüler liegen' : 'Schülern liegen' }} die vorhandenen
+          Abiturdaten in einem anderen Abschnitt als dem letzten, z.&nbsp;B. nach einer Wiederholung. Beim
+          Überschreiben bleibt dieser Abschnitt erhalten, siehe Spalte <strong>Abiturabschnitt</strong>.
         </Message>
       </template>
-      Abiturdaten für die Statistik, wenn das Abitur nicht im SVWS-Client berechnet wird: je Schüler die
-      Prüfungsfächer, die Abiturnote und ob er zugelassen ist, bestanden hat oder zurückgetreten ist.
-      Möglich ist eine CSV-Datei mit einer Zeile je Schüler (z.&nbsp;B. <strong>schueler-abitur.csv</strong>,
-      Spalten <strong>ab1</strong> bis <strong>ab4</strong>, optional <strong>ab5</strong>) oder die beiden
-      Delphi-Dateien <strong>SchuelerAbitur.dat</strong> und <strong>SchuelerAbiFaecher.dat</strong> – dann
-      beide zusammen auswählen. Die Fächer werden über das Fachkürzel der Schule zugeordnet, ersatzweise über
-      das Statistikkürzel. Die Abiturdaten werden dem letzten Lernabschnitt des Schülers zugeordnet (Q2.2 bzw.
-      letztes Semester); dort wertet die Statistik sie im Herbst aus.
+      Abiturdaten, wenn das Abitur nicht im SVWS-Client berechnet wird. Drei Formate sind möglich:
+      <ul>
+        <li>
+          <strong>Eine Zeile je Schüler</strong> (<strong>schueler-abitur.csv</strong>): Spalten
+          <strong>ab1</strong> bis <strong>ab4</strong>, optional <strong>ab5</strong>, Note und Status. Das
+          genügt für die Statistik.
+        </li>
+        <li>
+          <strong>Eine Zeile je Schüler und Fach</strong> (<strong>schueler-abitur-faecher.csv</strong>): Spalten
+          <strong>fach</strong> und <strong>abiturfach</strong>, dazu Halbjahresnoten, Prüfungsergebnisse und die
+          Ergebnisse beider Blöcke.
+        </li>
+        <li>
+          Die Delphi-Dateien <strong>SchuelerAbitur.dat</strong> und <strong>SchuelerAbiFaecher.dat</strong> –
+          beide zusammen auswählen.
+        </li>
+      </ul>
+      Die Fächer werden über das Fachkürzel der Schule zugeordnet, ersatzweise über das Statistikkürzel. Die
+      Abiturdaten werden dem letzten Lernabschnitt des Schülers in einem 2. Halbjahr zugeordnet (am
+      Weiterbildungskolleg dem letzten Semester).
     </EintragImportTable>
 
     <ConfirmDialog />
@@ -38,22 +51,19 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Message from 'primevue/message'
 import EintragImportTable from '@/components/schueler/EintragImportTable.vue'
 import { ABITUR_SPALTEN } from '@/components/schueler/importSpalten'
-import { ABITURSTATISTIK_ENDPUNKT_VORHANDEN } from '@/services/svwsService'
 import { useAbiturStore } from '@/stores/abitur'
 import { parseAbiturDateien } from '@/utils/csvParser'
 
 const router = useRouter()
 const store = useAbiturStore()
-
-const sendenGesperrt = ABITURSTATISTIK_ENDPUNKT_VORHANDEN
-  ? undefined
-  : 'Senden ist noch nicht möglich: Der SVWS-Server bietet noch keinen Endpunkt zum Speichern der Abiturdaten. Die Daten können bereits geladen und geprüft werden.'
+const abweichungen = computed(() => store.rows.filter(r => r._abschnittAbweichung && !r._sent).length)
 </script>
 
 <style scoped>

@@ -1108,7 +1108,7 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         const v = params.data.vorigeEntlassgrundID?.trim()
         if (!v) return ''
         return params.data._vorigeEntlassgrundStatus === 'invalid'
-          ? `${v} <span style='color:#ef4444' title='Keine gültige Entlassgrund-ID'>✘</span>`
+          ? `${v} <span style='color:#ef4444' title='Entlassgrund nicht im Katalog'>✘</span>`
           : `${v} <span style='color:#22c55e' title='Gültige ID'>✔</span>`
       },
     },
@@ -1143,7 +1143,7 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         const v = params.data.entlassungGrundID?.trim()
         if (!v) return ''
         return params.data._entlassungGrundStatus === 'invalid'
-          ? `${v} <span style='color:#ef4444' title='Keine gültige Entlassgrund-ID'>✘</span>`
+          ? `${v} <span style='color:#ef4444' title='Entlassgrund nicht im Katalog'>✘</span>`
           : `${v} <span style='color:#22c55e' title='Gültige ID'>✔</span>`
       },
     },

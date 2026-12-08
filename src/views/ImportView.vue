@@ -67,7 +67,7 @@
         <i class="pi pi-percentage card-icon" />
         <strong>Teil-<br>leistungen</strong>
       </div>
-      <div v-if="mitAbitur" class="import-card" @click="router.push({ name: 'abitur' })" title="Prüfungsfächer, Note und Status zum Abitur für die Statistik importieren">
+      <div v-if="mitAbitur" class="import-card" @click="router.push({ name: 'abitur' })" title="Abiturdaten importieren: Prüfungsfächer, Note und Status oder alle Fächer mit Noten">
         <i class="pi pi-graduation-cap card-icon" />
         <strong>Abiturdaten</strong>
       </div>
@@ -94,7 +94,7 @@ const router = useRouter()
 const schuleStore = useSchuleStore()
 
 /** Schulformen, an denen das Abitur abgelegt werden kann (Kürzel im SVWS; WB = Weiterbildungskolleg) */
-const SCHULFORMEN_MIT_ABITUR = ['GY', 'GE', 'BK', 'SB', 'WB']
+const SCHULFORMEN_MIT_ABITUR = ['GY', 'GE', 'SG', 'FW', 'WF', 'HI', 'BK', 'SB', 'WB']
 const mitAbitur = computed(() => SCHULFORMEN_MIT_ABITUR.includes(schuleStore.schulform ?? ''))
 </script>
 

@@ -20,25 +20,25 @@ export interface EintragUploadErgebnis {
 }
 
 /** Vorhandener Eintrag beim Schüler; mehrdeutig = mehrere passen, Überschreiben nicht möglich */
-export type Vorhanden =
+export type Vorhanden<D = ImportDaten> =
   | { art: 'keiner' }
-  | { art: 'einer'; ueberschreibe: (daten: ImportDaten) => Promise<UploadResult> }
+  | { art: 'einer'; ueberschreibe: (daten: D) => Promise<UploadResult> }
   | { art: 'mehrdeutig' }
 
-export interface EintragQuelle<R extends SchuelerImportZeile, K> {
+export interface EintragQuelle<R extends SchuelerImportZeile, K, D = ImportDaten> {
   ladeKataloge: () => Promise<K>
   /** Lädt Angaben, die für die Prüfung je Schüler nötig sind; _schuelerId ist dann gesetzt */
   vorbereiten?: (rows: R[]) => Promise<void>
-  pruefe: (row: R, kataloge: K) => { daten: ImportDaten; fehler: FeldFehler[] }
+  pruefe: (row: R, kataloge: K) => { daten: D; fehler: FeldFehler[] }
   /** Innerhalb einer Datei darf je Schüler und Schlüssel nur eine Zeile vorkommen; null = noch unbestimmt */
-  schluessel: (daten: ImportDaten) => string | null
+  schluessel: (daten: D) => string | null
   doppelt: { feld: string; text: string }
   mehrdeutig: string
-  suche: (idSchueler: number, daten: ImportDaten) => Promise<Vorhanden>
-  legeAn: (idSchueler: number, daten: ImportDaten) => Promise<UploadResult>
+  suche: (idSchueler: number, daten: D) => Promise<Vorhanden<D>>
+  legeAn: (idSchueler: number, daten: D) => Promise<UploadResult>
 }
 
-export function defineEintragStore<Id extends string, R extends SchuelerImportZeile, K>(storeId: Id, quelle: EintragQuelle<R, K>) {
+export function defineEintragStore<Id extends string, R extends SchuelerImportZeile, K, D = ImportDaten>(storeId: Id, quelle: EintragQuelle<R, K, D>) {
   return defineStore(storeId, () => {
     const rows = ref<R[]>([])
     const uploading = ref(false)
@@ -161,7 +161,7 @@ export function defineEintragStore<Id extends string, R extends SchuelerImportZe
         if (idSchueler === null || !k) { fail(row, 'Schüler nicht zugeordnet'); continue }
         const { daten } = quelle.pruefe(row, k)
 
-        let vorhanden: Vorhanden
+        let vorhanden: Vorhanden<D>
         try {
           vorhanden = await quelle.suche(idSchueler, daten)
         } catch (e) {

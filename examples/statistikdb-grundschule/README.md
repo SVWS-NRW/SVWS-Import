@@ -22,8 +22,13 @@ Erfundene Daten für den [Statistik-Import](../../docs/handbuch/statistik-import
 
 ## Schuleingangsphase
 
-- EP-Jahre stehen in `schueler-lernabschnitte.csv` (Spalte `epJahre`): Jahrgang 1 mit 1, Jahrgang 2 mit 2,
-  drei Kinder im Jahrgang 2 mit 3.
-- Für die heutigen Jahrgänge 2 und 3 gibt es zusätzlich den Abschnitt 2025/2.
-- Der Jahrgang 4 hat keine EP-Jahre: Der Server lässt sie nur in Abschnitten der Jahrgänge 1 und 2 ändern, und
-  ein so weit zurückliegender Abschnitt wird nicht angelegt.
+EP-Jahre stehen in `schueler-lernabschnitte.csv` (Spalte `epJahre`), nur in Abschnitten der Jahrgänge 1 und 2.
+In den Jahrgängen 3 und 4 ist das Feld schreibgeschützt, der Server schreibt den Wert aus den früheren
+Abschnitten fort.
+
+- Normalfall: im Jahrgang 1 der Wert 1, im Jahrgang 2 der Wert 2.
+- Wer im Jahrgang 1 oder 2 wiederholt, hat den Wert 3: je drei Kinder in allen vier heutigen Jahrgängen.
+- Dafür enthält die Datei Abschnitte aus früheren Jahren: 2025/2, für die heutigen 4. Klassen 2024/2 und für die
+  Abgänger 2023/2. Der Statistik-Import legt die fehlenden Schuljahresabschnitte an.
+- Die Zeilen stehen zeitlich sortiert (älteste zuerst). Erst die Änderung eines späteren Abschnitts schreibt die
+  EP-Jahre in die Jahrgänge 3 und 4 fort.

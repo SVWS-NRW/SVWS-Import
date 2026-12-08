@@ -250,11 +250,21 @@ KAoA-Einträge für Schüler der Jahrgänge 8 bis EF aus `schueler-stammdaten.cs
 
 ### `schueler-abitur.csv`
 
-**Verwendung:** Import-Bereich → Kachel „Abiturdaten" (nur GY, GE, BK, WB, SB)
+**Verwendung:** Import-Bereich → Kachel „Abiturdaten" (nur GY, GE, SG, FW, WF, HI, BK, SB, WB)
 
 Abiturdaten für die Statistik zu Schülern der Q2 aus `schueler-stammdaten.csv` mit Fächern aus `faecher.csv`: bestanden (einmal mit 5. Abiturfach), zurückgetreten, nicht zugelassen. Die Delphi-Dateien `examples/export/SchuelerAbitur.dat` und `SchuelerAbiFaecher.dat` zeigen das zweite Format; ihre Schüler gehören zu einem anderen Datenbestand.
 
 **Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `ab1` bis `ab4`, `note`, `zugelassen`, `bestanden`
+
+---
+
+### `schueler-abitur-faecher.csv`
+
+**Verwendung:** Import-Bereich → Kachel „Abiturdaten"
+
+Vollständige Abiturdaten für zwei Schüler aus `schueler-stammdaten.csv`: eine Zeile je Fach mit Halbjahresnoten und Prüfungsergebnissen, die Ergebnisse beider Blöcke in der ersten Zeile des Schülers. Die Punktwerte sind erfunden und nicht nach der Prüfungsordnung berechnet.
+
+**Wichtige Spalten:** `nachname`, `vorname`, `geburtsdatum`, `fach`, `abiturfach`, `kursart`, `q11_art`, `q11_punkte`
 
 ---
 

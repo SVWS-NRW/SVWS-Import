@@ -41,11 +41,10 @@
           @select="onFileSelect"
         />
         <Button
-          v-tooltip.top="sendenGesperrt"
           :label="store.uploading ? `${store.uploadProgress} / ${store.uploadTotal}` : selectedCount > 0 ? `${selectedCount} senden` : 'Alles senden'"
           icon="pi pi-upload"
           size="small"
-          :disabled="store.validCount === 0 || store.uploading || !!sendenGesperrt"
+          :disabled="store.validCount === 0 || store.uploading"
           :loading="store.uploading"
           @click="handleUploadAll"
         />
@@ -129,8 +128,6 @@ const props = defineProps<{
   parse: (file: File) => Promise<SchuelerImportZeile[]>
   /** Gesetzt = mehrere Dateien auf einmal wählbar, sie werden gemeinsam eingelesen */
   parseDateien?: (files: File[]) => Promise<SchuelerImportZeile[]>
-  /** Gesetzt = Senden nicht möglich; der Text erscheint als Tooltip */
-  sendenGesperrt?: string
   /** true = die Datei gehört in eine andere Ansicht und wird dorthin weitergereicht */
   istFremdeDatei?: (file: File) => Promise<boolean>
 }>()

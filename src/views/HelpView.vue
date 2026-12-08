@@ -335,14 +335,14 @@
           <tr><td><code>vorigeEntlassdatum</code></td><td>Vorherige Schule</td><td>Datum</td><td></td></tr>
           <tr><td><code>vorigeEntlassjahrgang</code></td><td>Vorherige Schule</td><td>Text</td><td>z.&nbsp;B. <code>04</code>, <code>10</code></td></tr>
           <tr><td><code>vorigeArtLetzteVersetzung</code></td><td>Vorherige Schule</td><td>Text</td><td>Kürzel (z.&nbsp;B. <code>Versetzung</code>, <code>Vorversetzung in höheren Jahrgang</code>), eindeutiger Schlüssel (z.&nbsp;B. <code>03</code>, <code>3R</code>) oder Katalog-ID aus <code>Herkunftsarten</code>. <code>11</code> gilt als Versetzung. Gültig ist der Stand des Schuljahres von <code>vorigeEntlassdatum</code>, ohne Datum der aktuelle. Alias: <code>versetzungsart</code>, <code>letzteversetzung</code>, <code>herkunftsart</code></td></tr>
-          <tr><td><code>vorigeEntlassgrund</code></td><td>Vorherige Schule</td><td>Text</td><td>Schlüsselwert (z.&nbsp;B. <code>1</code>, <code>2</code>)</td></tr>
+          <tr><td><code>vorigeEntlassgrund</code></td><td>Vorherige Schule</td><td>Text</td><td>Bezeichnung oder ID aus dem Katalog der Entlassgründe</td></tr>
           <tr><td><code>vorigeBemerkung</code></td><td>Vorherige Schule</td><td>Text</td><td></td></tr>
           <tr><td><code>vorigeAbschlussartAllgemeinbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>Schlüssel des allgemeinbildenden Abschlusses, z.&nbsp;B. <code>A</code>, <code>B</code></td></tr>
           <tr><td><code>vorigeAbschlussartBerufsbildend</code></td><td>Vorherige Schule</td><td>Text</td><td>Wird nicht übertragen: Die SVWS-API hat dafür kein Feld</td></tr>
           <tr class="cat-row"><td colspan="4">Entlassung (aktuelle Schule)</td></tr>
           <tr><td><code>entlassungDatum</code></td><td>Entlassung</td><td>Datum</td><td></td></tr>
           <tr><td><code>entlassjahrgang</code></td><td>Entlassung</td><td>Text</td><td></td></tr>
-          <tr><td><code>entlassungGrund</code></td><td>Entlassung</td><td>Text</td><td>Schlüsselwert</td></tr>
+          <tr><td><code>entlassungGrund</code></td><td>Entlassung</td><td>Text</td><td>Bezeichnung oder ID aus dem Katalog der Entlassgründe</td></tr>
           <tr><td><code>entlassungAbschlussart</code></td><td>Entlassung</td><td>Text</td><td>Gleicher Wert wie <code>schluesselHoechsterSchulabschluss</code> (siehe Abschluss); nur eine der Spalten ist nötig</td></tr>
           <tr class="cat-row"><td colspan="4">Aufnehmende Schule</td></tr>
           <tr><td><code>aufnehmendeSchule</code></td><td>Aufnehmende Schule</td><td>Text</td><td>Schulnummer</td></tr>
@@ -493,14 +493,18 @@
         <span class="path-badge direct">Direktimport</span>
       </h3>
       <p class="section-desc">
-        Abiturdaten für die Statistik, wenn das Abitur nicht im SVWS-Client berechnet wird. Die Kachel gibt es nur
-        bei den Schulformen GY, GE, BK, WB und SB. Beispieldatei: <code>schueler-abitur.csv</code>. Alternativ die
-        Delphi-Dateien <code>SchuelerAbitur.dat</code> und <code>SchuelerAbiFaecher.dat</code> gemeinsam auswählen.
-        Senden ist erst möglich, wenn der SVWS-Server einen Endpunkt dafür anbietet.
+        Abiturdaten, wenn das Abitur nicht im SVWS-Client berechnet wird. Die Kachel gibt es nur bei den
+        Schulformen GY, GE, SG, FW, WF, HI, BK, SB und WB. Beispieldatei: <code>schueler-abitur.csv</code> (eine
+        Zeile je Schüler, Tabelle unten). Für alle Fächer mit Halbjahresnoten und Prüfungsergebnissen:
+        <code>schueler-abitur-faecher.csv</code> mit einer Zeile je Schüler und Fach (Spalten <code>fach</code>,
+        <code>abiturfach</code>, <code>kursart</code>, <code>q11_art</code>, <code>q11_punkte</code> …; alle Spalten im
+        Handbuch). Alternativ die Delphi-Dateien <code>SchuelerAbitur.dat</code> und <code>SchuelerAbiFaecher.dat</code>
+        gemeinsam auswählen; sie werden vollständig mit allen Fächern und Noten übernommen.
       </p>
       <p class="section-desc">
-        Die Abiturdaten werden dem letzten Lernabschnitt des Schülers zugeordnet (Q2.2 bzw. letztes Semester).
-        Dort wertet die Statistik sie im Herbst aus, wenn die Abiturienten bereits Abgänger sind.
+        Die Abiturdaten werden dem letzten Lernabschnitt des Schülers in einem 2. Halbjahr zugeordnet (am
+        Weiterbildungskolleg dem letzten Semester). Beim Überschreiben bleiben ein vorhandener Abschnitt und die Werte
+        erhalten, zu denen die Datei nichts angibt.
       </p>
       <table class="field-table">
         <thead>
@@ -510,6 +514,7 @@
           <tr><td><code>schuelerId</code> bzw. <code>nachname</code>, <code>vorname</code>, <code>geburtsdatum</code> <span class="required-badge">Pflicht</span></td><td>Identifikation</td><td>verschieden</td><td></td></tr>
           <tr><td><code>ab1</code> bis <code>ab4</code> <span class="required-badge">Pflicht</span></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td>Auch <code>LK1</code>, <code>LK2</code>, <code>GKS</code>, <code>GKM</code>; ersatzweise Statistikkürzel</td></tr>
           <tr><td><code>ab5</code></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td></td></tr>
+          <tr><td><code>ab6</code> bis <code>ab8</code></td><td>Prüfungsfächer</td><td>Fachkürzel</td><td>Nur Waldorfschulen</td></tr>
           <tr><td><code>note</code></td><td>Ergebnis</td><td>Text</td><td>1,0 bis 4,0; auch <code>Abiturnote</code></td></tr>
           <tr><td><code>zugelassen</code>, <code>bestanden</code>, <code>zurueckgetreten</code></td><td>Ergebnis</td><td>Boolean</td><td><code>J</code>/<code>N</code>; <code>zugelassen</code> = <code>R</code> heißt zurückgetreten</td></tr>
         </tbody>

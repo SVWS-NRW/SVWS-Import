@@ -121,3 +121,6 @@ erfundene „Klinikschule Wuppertal“) mit 50 Schülern in jahrgangsübergreife
 
 Unter `examples/statistikdb-grundschule` liegt ein vierter Satz für eine Grundschule (Schulnummer 105983,
 erfundene „Grundschule Wuppertal“) mit 220 Schülern in zehn Klassen.
+
+Nennt `schueler-lernabschnitte.csv` Abschnitte, die vor dem ersten vorhandenen liegen (etwa die Schuleingangsphase
+der heutigen 4. Klassen), legt der Import die fehlenden Schuljahresabschnitte an.

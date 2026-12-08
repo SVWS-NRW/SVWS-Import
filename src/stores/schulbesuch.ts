@@ -17,7 +17,7 @@ import {
   type SchulenKatalogEintrag,
 } from '@/services/svwsService'
 import { fetchAllinoneSchulenKataloge, type JahrgangKatalogEintrag } from '@/services/katalogService'
-import { type SchuelerSchulbesuchImportRow, schulbesuchImportToApiPatch, parseAbschluss, loeseHerkunftAuf } from '@/models/SchuelerSchulbesuch'
+import { type SchuelerSchulbesuchImportRow, schulbesuchImportToApiPatch, parseAbschluss, loeseHerkunftAuf, findeEntlassgrundId, type EntlassgrundKatalog } from '@/models/SchuelerSchulbesuch'
 import { normalisiereDatum } from '@/utils/csvParser'
 import type { HerkunftKataloge } from '@/models/Herkunft'
 import { SCHULFORMEN_MIT_PRIMARSTUFE } from '@/models/WeitereKataloge'
@@ -39,7 +39,7 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
   const schulformenMap = ref<Map<string, number>>(new Map())
   const schulformKuerzelMap = ref<Map<string, string>>(new Map())
   const jahrgaengeMap = ref<Map<string, JahrgangKatalogEintrag>>(new Map())
-  const entlassgruendeSet              = ref<Set<number>>(new Set())
+  const entlassgrundKatalog            = ref<EntlassgrundKatalog>({ ids: new Set(), nachBezeichnung: new Map() })
   const schulJahrgaengeMap             = ref<Map<string, number>>(new Map())
   const schulabschlussAllgemeinbildendSet  = ref<Set<string>>(new Set())
   const schulabschlussBerufsbildendSet     = ref<Set<string>>(new Set())
@@ -107,7 +107,10 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
         if (kg.bezeichnung) kgMap.set(kg.bezeichnung.trim().toLowerCase(), kg.id)
       }
       kindergaertenMap.value = kgMap
-      entlassgruendeSet.value                 = entlassgruende
+      entlassgrundKatalog.value               = {
+        ids: new Set(entlassgruende.map(g => g.id)),
+        nachBezeichnung: new Map(entlassgruende.filter(g => g.bezeichnung).map(g => [g.bezeichnung.trim().toLowerCase(), g.id])),
+      }
       schulJahrgaengeMap.value                = buildJahrgaengeMap(jahrgaenge)
 
       lookupLoaded.value = true
@@ -166,9 +169,7 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
 
         const validateGrund = (raw: string) => {
           if (!raw.trim()) return 'empty' as const
-          const id = parseInt(raw.trim(), 10)
-          if (isNaN(id)) return 'invalid' as const
-          return entlassgruendeSet.value.size === 0 || entlassgruendeSet.value.has(id) ? 'valid' as const : 'invalid' as const
+          return findeEntlassgrundId(raw, entlassgrundKatalog.value) !== null ? 'valid' as const : 'invalid' as const
         }
         row._vorigeEntlassgrundStatus = validateGrund(row.vorigeEntlassgrundID)
         row._entlassungGrundStatus    = validateGrund(row.entlassungGrundID)
@@ -228,9 +229,9 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
       if (row._lookupStatus === 'ambiguous')  errors.push('Schüler nicht eindeutig (mehrere Treffer)')
       if (row._lookupStatus === 'pending')    errors.push('Schüler noch nicht abgeglichen')
       if (row._vorigeEntlassgrundStatus === 'invalid')
-        errors.push(`Entlassgrund vorige Schule "${row.vorigeEntlassgrundID.trim()}" ist keine gültige ID`)
+        errors.push(`Entlassgrund vorige Schule "${row.vorigeEntlassgrundID.trim()}" steht weder als Bezeichnung noch als ID im Katalog`)
       if (row._entlassungGrundStatus === 'invalid')
-        errors.push(`Entlassgrund diese Schule "${row.entlassungGrundID.trim()}" ist keine gültige ID`)
+        errors.push(`Entlassgrund diese Schule "${row.entlassungGrundID.trim()}" steht weder als Bezeichnung noch als ID im Katalog`)
       if (row._entlassJahrgangStatus === 'invalid')
         errors.push(`Entlassjahrgang "${row.entlassjahrgang.trim()}" ist kein gültiges Kürzel für diese Schule`)
       const abschlussHinweis = 'ist ungültig (erwartet z. B. „D“ oder „3D“)'
@@ -342,6 +343,10 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
       const patch = schulbesuchImportToApiPatch(row)
       if (idVorherigeSchule !== undefined) patch.idVorherigeSchule = idVorherigeSchule
       Object.assign(patch, loeseHerkunftAuf(row, herkunftKataloge.value).patch)
+      const idVorigerGrund = findeEntlassgrundId(row.vorigeEntlassgrundID, entlassgrundKatalog.value)
+      if (idVorigerGrund !== null) patch.idEntlassgrundVorherigeSchule = idVorigerGrund
+      const idGrund = findeEntlassgrundId(row.entlassungGrundID, entlassgrundKatalog.value)
+      if (idGrund !== null) patch.idEntlassgrundDieseSchule = idGrund
 
       if (idAufnehmendeSchule !== undefined) patch.idAufnehmendeSchule = idAufnehmendeSchule
       const jgKuerzel = row.entlassjahrgang?.trim()

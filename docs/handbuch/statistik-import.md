@@ -122,5 +122,9 @@ erfundene „Klinikschule Wuppertal“) mit 50 Schülern in jahrgangsübergreife
 Unter `examples/statistikdb-grundschule` liegt ein vierter Satz für eine Grundschule (Schulnummer 105983,
 erfundene „Grundschule Wuppertal“) mit 220 Schülern in zehn Klassen.
 
+Unter `examples/statistikdb-ge` liegt ein fünfter Satz für eine Gesamtschule (Schulnummer 189066,
+erfundene „Gesamtschule Wuppertal“) mit 1350 Schülern in den Jahrgängen 05 bis Q2 und den Abgängern der Klasse 10
+und der Q2. Die Abiturdaten (`schueler-abitur-faecher.csv`) importieren Sie danach unter **Abiturdaten**.
+
 Nennt `schueler-lernabschnitte.csv` Abschnitte, die vor dem ersten vorhandenen liegen (etwa die Schuleingangsphase
 der heutigen 4. Klassen), legt der Import die fehlenden Schuljahresabschnitte an.

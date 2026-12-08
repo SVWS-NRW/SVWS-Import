@@ -1185,7 +1185,7 @@ const sbColumnDefs = computed<ColDef<SchuelerSchulbesuchImportRow>[]>(() => {
         const v = params.data.kuerzelGrundschuleUebergangsempfehlung?.trim()
         if (!v) return ''
         return params.data._uebergangsempfehlungStatus === 'invalid'
-          ? `${v} <span style='color:#ef4444' title='Kein gültiges Kürzel (Uebergangsempfehlung)'>✘</span>`
+          ? `${v} <span style='color:#ef4444' title='Kürzel ungültig oder Katalog nicht geladen (Uebergangsempfehlung)'>✘</span>`
           : `${v} <span style='color:#22c55e' title='Gültiges Kürzel'>✔</span>`
       },
     },

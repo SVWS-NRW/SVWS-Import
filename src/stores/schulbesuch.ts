@@ -201,9 +201,7 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
         if (!ueKuerzel) {
           row._uebergangsempfehlungStatus = 'empty'
         } else {
-          row._uebergangsempfehlungStatus = uebergangsempfehlungMap.value.size === 0 || uebergangsempfehlungMap.value.has(ueKuerzel)
-            ? 'valid'
-            : 'invalid'
+          row._uebergangsempfehlungStatus = uebergangsempfehlungMap.value.has(ueKuerzel) ? 'valid' : 'invalid'
         }
 
         const kgBez = row.kindergartenBezeichnung?.trim()
@@ -244,7 +242,9 @@ export const useSchulbesuchStore = defineStore('schulbesuch', () => {
       if (hoechster && beiEntlassung && hoechster !== beiEntlassung)
         errors.push(`Höchster Abschluss "${hoechster}" und Abschluss bei Entlassung "${beiEntlassung}" widersprechen sich (beide meinen denselben Wert)`)
       if (row._uebergangsempfehlungStatus === 'invalid')
-        errors.push(`Übergangsempfehlung "${row.kuerzelGrundschuleUebergangsempfehlung.trim()}" ist kein gültiges Kürzel`)
+        errors.push(uebergangsempfehlungMap.value.size === 0
+          ? 'Übergangsempfehlung kann nicht geprüft werden (Katalog nicht geladen)'
+          : `Übergangsempfehlung "${row.kuerzelGrundschuleUebergangsempfehlung.trim()}" ist kein gültiges Kürzel`)
       errors.push(...jaNeinFehler([
         [row.aufnehmendBestaetigt, 'Wechsel bestätigt'],
         [row.verpflichtungSprachfoerderkurs, 'Sprachförderpflicht'],

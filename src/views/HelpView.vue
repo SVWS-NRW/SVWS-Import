@@ -352,7 +352,7 @@
           <tr><td><code>grundschuleEinschulungsjahr</code></td><td>Grundschule</td><td>Zahl</td><td>Vierstellige Jahreszahl</td></tr>
           <tr><td><code>grundschuleEinschulungsart</code></td><td>Grundschule</td><td>Text</td><td>Schlüsselwert</td></tr>
           <tr><td><code>grundschuleJahreEingangsphase</code></td><td>Grundschule</td><td>Zahl</td><td>Anzahl Jahre in der Eingangsphase</td></tr>
-          <tr><td><code>kuerzelGrundschuleUebergangsempfehlung</code></td><td>Grundschule</td><td>Text</td><td>z.&nbsp;B. <code>R</code>, <code>G</code>, <code>H</code></td></tr>
+          <tr><td><code>kuerzelGrundschuleUebergangsempfehlung</code></td><td>Grundschule</td><td>Text</td><td><code>H</code>, <code>H/R</code>, <code>R</code>, <code>R/GY</code>, <code>GY</code>, <code>OHNE</code></td></tr>
           <tr class="cat-row"><td colspan="4">Sek I / Sek II</td></tr>
           <tr><td><code>sekIWechsel</code></td><td>Bildungsweg</td><td>Zahl</td><td>Jahr des Wechsels in Sek I</td></tr>
           <tr><td><code>sekIErsteSchulform</code></td><td>Bildungsweg</td><td>Text</td><td>z.&nbsp;B. <code>GE</code>, <code>GY</code></td></tr>

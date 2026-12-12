@@ -31,6 +31,7 @@ Klicken Sie auf der Startseite auf eine der Kacheln:
 - **Betriebe** – der Katalog der Ausbildungs- und Praktikumsbetriebe
 - **Kataloge** – schulinterne Kataloge als JSON-Dateien (siehe [Kataloge](#kataloge))
 - **SVWS-Server** – Open-API-Spezifikation und Statistikkataloge des Servers (siehe [SVWS-Server](#svws-server))
+- **Klassen** – die Klassentabelle eines oder mehrerer Schuljahresabschnitte (siehe [Klassen](#klassen))
 - **Zeugnisdruck** – Steuerdateien je Klasse für Word-Serienbriefe (siehe [Zeugnisdruck mit Word](zeugnisdruck.md))
 
 ### 2. Format wählen
@@ -191,6 +192,27 @@ Jede Zeile ist ein Erzieher-Eintrag mit bis zu zwei Personen und gemeinsamer Adr
 | Merkmale | Ausbildungsbetrieb, Maßnahmenträger, Praktikumsplätze, Belehrung nach ISG, Erweitertes Führungszeugnis, Sichtbar, Sortierung |
 
 Die Spaltenüberschriften passen zum Betriebe-Import. Ansprechpartner und die Zuordnung zu Schülern sind nicht enthalten.
+
+---
+
+## Klassen
+
+Die Kachel **Klassen** exportiert die Klassentabelle der gewählten Schuljahresabschnitte als **CSV** oder **JSON**. Sie hat keine Feldauswahl und keine Exportmasken.
+
+1. Wählen Sie die Schuljahresabschnitte per Checkbox. Es geht ein einzelner Abschnitt, jede beliebige Auswahl oder über **„Alle"** jeder vorhandene Abschnitt. Vorgewählt ist der aktuelle Abschnitt.
+2. Wählen Sie das Format.
+3. Klicken Sie auf **„Klassen von … exportieren"**.
+
+Alle gewählten Abschnitte landen in **einer Datei**, z. B. `klassen_export_2025-26_1_bis_2026-27_2_2026-12-12.csv`. Jede Zeile ist eine Klasse. Die Spalten *Schuljahr* und *Abschnitt* zeigen, zu welchem Abschnitt sie gehört; die Zeilen sind nach Abschnitt und Sortierung geordnet. Kann ein Abschnitt nicht geladen werden, wird er gemeldet und die übrigen Abschnitte werden trotzdem exportiert.
+
+| Gruppe | Spalten |
+|--------|---------|
+| Abschnitt | Schuljahr, Abschnitt |
+| Klasse | Kürzel, Beschreibung, Jahrgang, Parallelität, Folgeklasse, Vorgängerklasse, Sortierung, Teilstandort, Prüfungsordnung, Klassenleitung |
+| Einstellungen | Noteneingabe gesperrt, Ankreuzkompetenzen, Beginn Sommersemester |
+| Zusätzlich | Klassen-ID, Anzahl Schüler |
+
+Jahrgang und Klassenleitung erscheinen als Kürzel. Mehrere Klassenleitungen stehen durch Komma getrennt in einer Zelle. Die Spaltenüberschriften passen zum Klassen-Import.
 
 ---
 

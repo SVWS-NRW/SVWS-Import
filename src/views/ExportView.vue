@@ -254,6 +254,9 @@
       <!-- Zeugnisdruck -->
       <ZeugnisdruckBereich v-if="selectedTile === 'zeugnisdruck'" class="config-section" />
 
+      <!-- Klassen -->
+      <KlassenExportBereich v-if="selectedTile === 'klassen'" class="config-section" />
+
       <!-- Kataloge -->
       <div v-if="selectedTile === 'kataloge'" class="config-section">
         <div class="section-header">
@@ -643,6 +646,7 @@ import type { BetriebDetails } from '@/models/Betriebe'
 import { exportAsCsv, exportAsJson, exportRawJson, downloadBlob } from '@/utils/exportUtils'
 import ExportMaskenLeiste from '@/components/export/ExportMaskenLeiste.vue'
 import ZeugnisdruckBereich from '@/components/export/ZeugnisdruckBereich.vue'
+import KlassenExportBereich from '@/components/export/KlassenExportBereich.vue'
 import type { ExportFormat } from '@/models/ExportMaske'
 import { useSchuleStore } from '@/stores/schule'
 import { useAuthStore } from '@/stores/auth'
@@ -915,6 +919,12 @@ const TILES: ExportTile[] = [
     ],
   },
   {
+    id: 'klassen',
+    label: 'Klassen',
+    description: 'Klassentabelle ausgewählter Schuljahresabschnitte als CSV oder JSON exportieren',
+    icon: 'pi pi-sitemap',
+  },
+  {
     id: 'zeugnisdruck',
     label: 'Zeugnisdruck',
     description: 'Steuerdateien für Zeugnisse als Word-Serienbrief erzeugen',
@@ -1165,7 +1175,7 @@ const verfuegbareFelder = computed(() => activeTile.value?.fields?.map(f => f.ke
 
 /** Kacheln ohne Format- und Feldauswahl */
 const hatEigenenExportBereich = computed(() =>
-  ['lernplattformen', 'kataloge', 'svws-server', 'zeugnisdruck'].includes(selectedTile.value ?? ''),
+  ['lernplattformen', 'kataloge', 'svws-server', 'zeugnisdruck', 'klassen'].includes(selectedTile.value ?? ''),
 )
 
 /** Kacheln, deren Export über die Schülerliste (Auswahl + Filter) gesteuert wird */
